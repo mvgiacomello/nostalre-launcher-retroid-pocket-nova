@@ -1,0 +1,2 @@
+# the table generators read rAthena's YAML databases (scripts/rathena_data.py)
+PyYAML==6.0.3

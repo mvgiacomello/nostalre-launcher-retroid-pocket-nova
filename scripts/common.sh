@@ -35,6 +35,9 @@ ERA="${NOSTALRE_ERA:-renewal}"
 if [ "$ERA" = classic ]; then ERA_SUFFIX=-classic; else ERA_SUFFIX=""; fi
 HOST_BIN="$OUT/host/bin$ERA_SUFFIX"
 HOST_DB="$OUT/db$ERA_SUFFIX"
+# the project's own Python, with what the table generators need (make setup), else the system's
+PYTHON="$ROOT/out/venv/bin/python3"
+[ -x "$PYTHON" ] || PYTHON=python3
 # skill spam test: one cast every this many ms
 SKILL_SPAM_CAST_MS=800
 

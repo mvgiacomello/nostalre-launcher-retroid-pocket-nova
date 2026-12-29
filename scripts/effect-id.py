@@ -14,7 +14,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from kro_ids import INTERNAL, code_effects, prim_ported
+from kro_ids import CLIENT, INTERNAL, code_effects, prim_ported
 
 ROOT = Path(__file__).resolve().parent.parent
 RATHENA = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "server"
@@ -68,7 +68,7 @@ def server_effects():
 # numbers (the server's id space: rAthena names them as it reaches them), named by number: the exe registers them by
 # id alone. They are the STR classes of the client's `kro_str` table; the ones rAthena's enum already has keep
 # its names
-KRO_STR_TABLE = ROOT / "client" / "lib" / "effects" / "src" / "kro_str" / "generated.rs"
+KRO_STR_TABLE = CLIENT / "lib" / "effects" / "src" / "kro_str" / "generated.rs"
 # and kRO's older effects its primitive port draws and the classes its code ports (scripts/kro_ids.py)
 
 

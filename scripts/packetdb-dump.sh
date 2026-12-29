@@ -11,8 +11,8 @@ source "$(dirname "$0")/common.sh"
 
 build="$OUT/build/server-host"
 [ -f "$build/build.ninja" ] || { echo "no $build, run scripts/build-server.sh host first" >&2; exit 1; }
-out="${1:-$ROOT/client/lib/network/data/rathena-$PACKETVER.tsv}"
+out="${1:-$CLIENT/lib/network/data/rathena-$PACKETVER.tsv}"
 work="$OUT/packetdb-dump"
 mkdir -p "$work" "$(dirname "$out")"
 
-python3 -I "$ROOT/scripts/packetdb_dump.py" "$ROOT/server/src" "$build/build.ninja" "$work" "$out" "$PACKETVER"
+python3 -I "$ROOT/scripts/packetdb_dump.py" "$RATHENA/src" "$build/build.ninja" "$work" "$out" "$PACKETVER"
