@@ -36,11 +36,11 @@ class SettingsScreen(
 	private val onSave: ( SaveAction ) -> Unit,
 	private val onClose: ( changed: Boolean ) -> Unit,
 ) {
-	/** What can be done with the save ([Saves]): a copy to keep, another one in its place, or an earlier one of this one */
+	/** What can be done with the save ([Saves]): a copy to keep, another one in its place, or an earlier one of this one (%s: the folder) */
 	enum class SaveAction( val label: String, val button: String, val about: String ) {
 		EXPORT( "Export the save", "Export", "Your characters and these settings in one file, to keep or to take to another device." ),
 		IMPORT( "Import a save", "Import", "Replaces your characters and settings with an exported save, or with a ragnarok.db. Yours are backed up first." ),
-		RESTORE( "Automatic backups", "Backups", "Goes back to an automatic backup. They are in the \"nostalRE Nova\" folder, and stay there if you uninstall the app." ),
+		RESTORE( "Automatic backups", "Backups", "Goes back to an automatic backup. They are in the \"%s\" folder, and stay there if you uninstall the app." ),
 	}
 
 	private val saved = ServerSettings.load( context )
@@ -418,7 +418,7 @@ class SettingsScreen(
 			}
 		}
 		return SaveAction.entries.map { action ->
-			actionRow( action.label, action.about, action.button, state.takeIf { action == SaveAction.RESTORE } ) { onSave( action ) }
+			actionRow( action.label, action.about.format( Saves.folder( context.packageName ) ), action.button, state.takeIf { action == SaveAction.RESTORE } ) { onSave( action ) }
 		}
 	}
 

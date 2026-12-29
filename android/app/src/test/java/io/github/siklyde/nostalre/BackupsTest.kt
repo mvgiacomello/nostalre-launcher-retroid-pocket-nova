@@ -55,6 +55,15 @@ class BackupsTest {
 		assertEquals( emptyList<String>(), Backups.expired( List( 40 ) { "mine-$it.zip" } ) )
 	}
 
+	@Test fun eachAppHasItsOwnFolder() {
+		assertEquals( "nostalRE Nova", Saves.folder( "com.nostalre.nova" ) )
+		assertEquals( "nostalRE Nova test", Saves.folder( "com.nostalre.nova.test" ) )
+		val ids = listOf( "com.nostalre.nova", "com.nostalre.nova.test", "com.nostalre.nova.a.b", "a.b", "com.nostalre.novatest", "io.github.siklyde.nostalre" )
+		assertEquals( ids.size, ids.map { Saves.folder( it ).lowercase() }.toSet().size )
+		// a folder in the shared storage, not a path to somewhere else
+		assertTrue( ids.none { '/' in Saves.folder( it ) } )
+	}
+
 	@Test fun whatIsWrittenReadsBack() {
 		val file = File( folder.root, "a.zip" )
 		val database = database()

@@ -160,6 +160,22 @@ class StartTest {
 		assertEquals( "the settings come back too", 5, ServerSettings.load( app )[ServerSettings.BASE_EXP] )
 	}
 
+	/** The test build beside the player's app: its many sessions must not push the player's backups out. */
+	@Test fun rotationLeavesAnotherAppsBackupsAlone() {
+		save( "Leaf" )
+		val mine = Saves.backups( app ).apply { mkdirs() }
+		val others = listOf( "com.nostalre.nova", "com.nostalre.nova.test" ).filter { it != app.packageName }
+			.map { File( mine.parentFile!!.parentFile, "${Saves.folder( it )}/saves" ).apply { mkdirs() } }
+		assertTrue( others.isNotEmpty() && mine !in others )
+		val names = ( 1..28 ).map { "nostalre-202601%02d-120000-session.zip".format( it ) }
+		for( dir in others + mine )
+			names.forEach { File( dir, it ).writeText( "old" ) }
+		Saves.snapshot( app, Backups.Reason.SESSION )
+		assertTrue( "this app's own are rotated", names.any { !File( mine, it ).exists() } )
+		for( dir in others )
+			assertEquals( names, dir.list()!!.sorted() )
+	}
+
 	@Test fun aNewerSaveIsLeftToTheNewerApp() {
 		save( "Leaf" )
 		installed()

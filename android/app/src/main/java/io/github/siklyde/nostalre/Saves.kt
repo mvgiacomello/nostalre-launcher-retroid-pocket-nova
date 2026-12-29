@@ -20,9 +20,22 @@ object Saves {
 
 	fun store( context: Context ) = SaveStore( SaveDb.file( context ), File( context.cacheDir, "save" ) )
 
+	/** The app players have; a test build installs beside it with a longer ID ([folder]) */
+	private const val APP_ID = "com.nostalre.nova"
+
+	/**
+	 * The folder in the shared storage that [appId]'s backups go to. One for each app: with a shared one, a test app
+	 * would offer the player's characters as its own, and its backups would push the player's out ([Backups.expired]).
+	 */
+	fun folder( appId: String ): String = when {
+		appId == APP_ID -> "nostalRE Nova"
+		appId.startsWith( "$APP_ID." ) -> "nostalRE Nova ${appId.removePrefix( "$APP_ID." )}"
+		else -> "nostalRE Nova ($appId)"
+	}
+
 	/** Where the rolling backups go: the shared storage, which outlives the app; its own files only without access to that. */
 	fun backups( context: Context ): File =
-		if( Environment.isExternalStorageManager() ) File( Environment.getExternalStorageDirectory(), "nostalRE Nova/saves" )
+		if( Environment.isExternalStorageManager() ) File( Environment.getExternalStorageDirectory(), "${folder( context.packageName )}/saves" )
 		else File( context.filesDir, "backups" )
 
 	fun lowSpace( context: Context ) = context.filesDir.usableSpace < LOW_SPACE
