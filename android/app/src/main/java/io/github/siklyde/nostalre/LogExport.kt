@@ -31,7 +31,7 @@ object LogExport {
 		AlertDialog.Builder( context, android.R.style.Theme_DeviceDefault_Dialog_Alert )
 			.setTitle( "Export logs" )
 			.setMessage( "The game's and the servers' logs, with your device model and Android version, to attach to a " +
-				"bug report on GitHub or Discord.\n\nThey show your account name and game folder, nothing else private.\n\n" +
+				"bug report on GitHub or Discord.\n\nThey show your account and character names and your game folder, nothing else private.\n\n" +
 				"Copy fits a GitHub issue. Share sends the full logs as a file." )
 			.setNegativeButton( "Cancel", null )
 			.setNeutralButton( "Copy" ) { _, _ -> build( context, Logs.COPY_LIMIT, { it } ) { copy( context, it ) } }

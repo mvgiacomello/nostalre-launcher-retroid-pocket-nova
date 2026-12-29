@@ -35,7 +35,8 @@ import kotlin.math.abs
  * open. Touch: swipe or tap a neighbour to step, and the buttons along the bottom.
  * [onRestart] starts the servers again with new server settings, then the hub selecting a character. [onEnglish]
  * installs (or with true removes) the English text ([EnglishText]), then restarts the servers. [onSave] exports,
- * imports or restores the save ([Saves]). [onWorld] goes to another [World]: L2, with more than one to choose from.
+ * imports or restores the save ([Saves]). [onWorld] goes to another [World]: L2, with more than one to choose from;
+ * restart: this one's settings were changed on the way, so staying after all restarts its servers.
  *
  * The character last played comes first, and Play reads Continue on it. With the game still open ([GameSession.open]),
  * Continue goes back to it whoever is chosen.
@@ -48,7 +49,7 @@ class Hub(
 	private val onRestart: ( selectId: Int ) -> Unit,
 	private val onEnglish: ( selectId: Int, remove: Boolean ) -> Unit,
 	private val onSave: ( SettingsScreen.SaveAction ) -> Unit,
-	private val onWorld: ( World ) -> Unit = { },
+	private val onWorld: ( World, restart: Boolean ) -> Unit = { _, _ -> },
 ) {
 
 	companion object {
@@ -169,7 +170,7 @@ class Hub(
 			addView( Ui.hint( context, listOf( "≡" ), "Settings" ) { settings() } )
 		}
 		// which world these characters are in, and the way to the other one
-		val title = otherWorld?.let { other -> Ui.hint( context, listOf( "L2" ), world.label ) { onWorld( other ) } }
+		val title = otherWorld?.let { other -> Ui.hint( context, listOf( "L2" ), world.label ) { onWorld( other, false ) } }
 			?: Ui.breadcrumb( context, null, "CHARACTERS" )
 		select = Ui.screen( context, title, corner, body, help, listOf(
 			Ui.hint( context, listOf( "L1", "R1" ), "character" ),
@@ -357,7 +358,7 @@ class Hub(
 			KeyEvent.KEYCODE_BUTTON_Y -> { { characters.getOrNull( selected )?.let { confirmDelete( it ) } } }
 			KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> { { settings() } }
 			KeyEvent.KEYCODE_BUTTON_SELECT -> { { openHelp() } }
-			KeyEvent.KEYCODE_BUTTON_L2 -> { { otherWorld?.let { onWorld( it ) } } }
+			KeyEvent.KEYCODE_BUTTON_L2 -> { { otherWorld?.let { onWorld( it, false ) } } }
 			else -> return false
 		}
 		// held left/right keeps stepping; the rest act once

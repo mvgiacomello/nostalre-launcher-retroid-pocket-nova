@@ -301,6 +301,19 @@ class WorldTest {
 		waitFor( "Leaf" )
 	}
 
+	/** Settings changed on the way to the World tab are saved: staying after all, the servers have to take them. */
+	@Test fun stayingAfterChangedSettingsRestartsTheServers() {
+		save( World.RENEWAL, "Leaf" )
+		Installer.run( app )
+		start()
+		waitFor( "Leaf" )
+		MainActivity::class.java.getDeclaredMethod( "offerWorld", World::class.java, Boolean::class.java ).apply { isAccessible = true }.invoke( activity!!.get(), World.CLASSIC, true )
+		waitFor( "Stay in Renewal" ).performClick()
+		waitFor( "Restarting server" )
+		serversStop()
+		waitFor( "Leaf" )
+	}
+
 	/** After an update, the world not being played meets the new servers later: its backup and upgrade wait for then. */
 	@Test fun theOtherWorldsSaveIsUpgradedWhenItIsNextPlayed() {
 		save( World.RENEWAL, "Leaf" )

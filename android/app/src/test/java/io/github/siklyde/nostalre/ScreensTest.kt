@@ -124,8 +124,8 @@ class ScreensTest {
 	@Test fun theWorldTabIsThereWithTheClassicServers() {
 		assertFalse( settings().let { texts().any { it.text.toString() == "WORLD" } } )
 		bothWorlds()
-		var picked: World? = null
-		val screen = SettingsScreen( activity, Account.Group.ADVENTURER, { }, { }, { picked = it } ) { closed = it }
+		var picked: Pair<World, Boolean>? = null
+		val screen = SettingsScreen( activity, Account.Group.ADVENTURER, { }, { }, { world, restart -> picked = world to restart } ) { closed = it }
 		show( screen.view() )
 		open( screen, "World" )
 		draw( "settings-world" )
@@ -134,7 +134,13 @@ class ScreensTest {
 		assertEquals( "it is in Renewal already", null, picked )
 		press( screen, KeyEvent.KEYCODE_DPAD_DOWN )
 		press( screen, KeyEvent.KEYCODE_BUTTON_A )
-		assertEquals( World.CLASSIC, picked )
+		assertEquals( World.CLASSIC to false, picked )
+		open( screen, "Rates" )
+		press( screen, KeyEvent.KEYCODE_DPAD_RIGHT )
+		open( screen, "World" )
+		press( screen, KeyEvent.KEYCODE_DPAD_DOWN )
+		press( screen, KeyEvent.KEYCODE_BUTTON_A )
+		assertEquals( "with settings the servers have yet to take", World.CLASSIC to true, picked )
 	}
 
 	@Test fun everyClassicSettingFits() {
@@ -158,7 +164,7 @@ class ScreensTest {
 		Paths( activity ).server.mkdirs()
 		ServerOverrides.of( activity ).apply( File( activity.cacheDir, "server_override" ) )
 		val problems = listOf( "npc/mine/a_script_with_quite_a_long_name_to_read_1.txt, line 3: parse_line: expect command, missing function name or calling undeclared function" )
-		val screen = SettingsScreen( activity, Account.Group.ADVENTURER, { }, { }, { }, problems ) { closed = it }
+		val screen = SettingsScreen( activity, Account.Group.ADVENTURER, { }, { }, { _, _ -> }, problems ) { closed = it }
 		show( screen.view() )
 		open( screen, "Server files" )
 		draw( "settings-server-files" )
@@ -217,6 +223,16 @@ class ScreensTest {
 		press( screen, KeyEvent.KEYCODE_BUTTON_START )
 		assertEquals( true, closed )
 		assertFalse( ServerSettings.load( activity ) == ServerSettings.defaults )
+	}
+
+	/** Choosing another game folder leaves the screen, and starts the servers anew: the settings go along. */
+	@Test fun changingTheFolderKeepsWhatWasPicked() {
+		val screen = settings()
+		open( screen, "Rates" )
+		press( screen, KeyEvent.KEYCODE_DPAD_RIGHT )
+		open( screen, "Storage" )
+		press( screen, KeyEvent.KEYCODE_BUTTON_A )
+		assertEquals( 2, ServerSettings.load( activity )[ServerSettings.BASE_EXP] )
 	}
 
 	@Test fun discardSavesNothing() {

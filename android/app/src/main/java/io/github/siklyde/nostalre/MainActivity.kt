@@ -5,6 +5,9 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.sqlite.SQLiteDiskIOException
+import android.database.sqlite.SQLiteException
+import android.database.sqlite.SQLiteFullException
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -224,12 +227,21 @@ class MainActivity : Activity() {
 		if( health == SaveStore.Health.Missing )
 			Installer.createSave( this )
 		if( outdated || health == SaveStore.Health.Missing )
-			Installer.upgradeSave( this )
+			try {
+				Installer.upgradeSave( this )
+			} catch( e: SQLiteException ) {
+				if( e is SQLiteFullException || e is SQLiteDiskIOException )
+					throw SaveException( "The storage is full or can't be written. Free some space.", e )
+				// trying again won't help: a backup or another save may
+				val backups = Saves.restorable( this )
+				return { recover( SaveStore.Health.Damaged( e.message ?: e.toString() ), backups ) }
+			}
 		if( health == SaveStore.Health.Missing )
 			Account.carryOver( this, world )
 		if( updated )
 			Installer.run( this )
 		// asked again at the next start if the database is not ready for it
+		runCatching { Account.settle( this ) }
 		runCatching { Account.migrateGroup( this ) }
 		ServerService.start( this, gameDir )
 		return null
@@ -358,8 +370,7 @@ class MainActivity : Activity() {
 			val error = runCatching {
 				if( !ServerService.awaitStopped() )
 					throw SaveException( "The servers did not stop." )
-				for( ( world, candidate ) in candidates )
-					Saves.replace( this, candidate, world )
+				Saves.replace( this, candidates )
 				// to where the characters are
 				if( World.current( this ) !in candidates )
 					World.switch( this, candidates.keys.first() )
@@ -371,9 +382,9 @@ class MainActivity : Activity() {
 		}
 	}
 
-	/** To the other [world], once the player has read what that means. */
-	private fun offerWorld( world: World ) {
-		val back = "Stay in ${World.current( this ).label}" to { showHub() }
+	/** To the other [world], once the player has read what that means. Staying, the servers [restart] if this one's settings changed. */
+	private fun offerWorld( world: World, restart: Boolean ) {
+		val back = "Stay in ${World.current( this ).label}" to { if( restart ) restartServers( 0 ) else showHub() }
 		if( GameSession.open( this ) )
 			return menu( "Your game is still open. Leave it first (its menu, then Exit): only one world runs at a time.", listOf( back ) )
 		menu( "Go to the ${world.label} world?\n${world.about}\n\nIt has its own characters, settings and backups. " +
@@ -504,7 +515,7 @@ class MainActivity : Activity() {
 		val selected = if( selectId != 0 ) selectId else GameSession.character( this )
 		val hub = Hub( this, selected, { play( it ) }, { showHub( it ) }, { restartServers( it ) }, { id, remove ->
 			if( remove ) removeEnglish( id ) else installEnglish( id )
-		}, { onSaveAction( it ) }, { offerWorld( it ) } )
+		}, { onSaveAction( it ) }, { world, restart -> offerWorld( world, restart ) } )
 		this.hub = hub
 		setContentView( hub.view() )
 	}
@@ -523,21 +534,25 @@ class MainActivity : Activity() {
 		}
 		val gameDir = GameDir.get( this ) ?: return proceed()
 		busy = true
-		// stopped from the notification, or given up on since: Play means start
-		if( !ServerService.status.alive )
+		// stopped (or stopping) from the notification, or given up on since: Play means start
+		if( !ServerService.status.alive || ServerService.status is ServerStatus.Stopping )
 			ServerService.start( this, gameDir )
 		if( stay != null )
 			waiting( "Continuing your game…" )
 		thread( name = "play" ) {
 			val deadline = SystemClock.elapsedRealtime() + START_TIMEOUT_MS
 			var shown: ServerStatus? = null
+			var stopped = 0L
 			// by their status, not their ports: another app's servers could be the ones that answer
 			while( ServerService.status !== ServerStatus.Running ) {
 				if( stay?.get() == true )
 					return@thread
 				val status = ServerService.status
 				val failed = status as? ServerStatus.Failed
-				if( failed != null || !status.alive || SystemClock.elapsedRealtime() > deadline ) {
+				// stopped for a moment: between the end of the last run and the start that waited for it
+				if( status.alive ) stopped = 0
+				else if( stopped == 0L ) stopped = SystemClock.elapsedRealtime()
+				if( failed != null || ( stopped > 0 && SystemClock.elapsedRealtime() - stopped > 1000 ) || SystemClock.elapsedRealtime() > deadline ) {
 					runOnUiThread {
 						if( stay?.get() == true )
 							return@runOnUiThread
@@ -669,11 +684,13 @@ class MainActivity : Activity() {
 		ServerService.stop( this )
 		thread( name = "restart" ) {
 			val stopped = ServerService.awaitStopped()
-			if( stopped )
-				ServerService.start( this, gameDir )
+			// Android refuses it to an app that went to the background meanwhile
+			val refused = stopped && runCatching { ServerService.start( this, gameDir ) }.isFailure
 			runOnUiThread {
 				busy = false
-				if( stopped && ( Account.name( this ) == null || !PlayStyle.asked( this ) ) )
+				if( refused )
+					screen( "The server starts again once you are back.", "Continue" ) { proceed() } // as onResume does
+				else if( stopped && ( Account.name( this ) == null || !PlayStyle.asked( this ) ) )
 					enter() // English installed from the first folder pick, before any username
 				else if( stopped )
 					showHub( selectId )

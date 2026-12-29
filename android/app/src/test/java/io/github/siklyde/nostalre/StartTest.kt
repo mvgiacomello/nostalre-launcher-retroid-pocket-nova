@@ -1,6 +1,7 @@
 package io.github.siklyde.nostalre
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Environment
 import android.view.KeyEvent
@@ -11,7 +12,9 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -27,10 +30,12 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowContextImpl
 import org.robolectric.shadows.ShadowEnvironment
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 import java.util.Date
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** Access to all files, which Robolectric has no switch for. */
 @Implements( Environment::class )
@@ -40,9 +45,23 @@ class AllFilesEnvironment : ShadowEnvironment() {
 	}
 }
 
+/** An app Android sees in the background, while [refuses]. */
+@Implements( className = "android.app.ContextImpl" )
+class BackgroundContext : ShadowContextImpl() {
+	companion object {
+		@Volatile var refuses = false
+	}
+
+	@Implementation override fun startForegroundService( service: Intent ): ComponentName? {
+		if( refuses )
+			throw IllegalStateException( "startForegroundService() not allowed" )
+		return super.startForegroundService( service )
+	}
+}
+
 /** What the app does with the save before the servers get to it. Needs the staged assets (scripts/build-apk.sh). */
 @RunWith( RobolectricTestRunner::class )
-@Config( shadows = [AllFilesEnvironment::class] )
+@Config( shadows = [AllFilesEnvironment::class, BackgroundContext::class] )
 class StartTest {
 	@get:Rule val folder = TemporaryFolder()
 
@@ -302,6 +321,81 @@ class StartTest {
 		start()
 		waitFor( "newer version of the app" )
 		assertFalse( startedServers() )
+	}
+
+	/** Found out before the player's own save is put away, not by servers that then can't use the new one. */
+	@Test fun aSaveThatCanNotBeBroughtUpToDateIsNotImported() {
+		save( "Fern" )
+		// a table the servers need can't be added: something else has its name
+		SaveDb.open( app ).use { it.execSQL( "DROP TABLE guild" ); it.execSQL( "CREATE VIEW guild AS SELECT 1" ) }
+		val file = Saves.store( app ).export( File( folder.root, "fern.zip" ) ) { BackupInfo( Date(), "0.4.0", 1, "renewal", it, emptyMap() ) }
+		save( "Leaf" )
+		installed()
+		assertThrows( Exception::class.java ) { Saves.replace( app, Saves.store( app ).inspect( file ) ) }
+		assertEquals( listOf( "Leaf" ), characters() )
+	}
+
+	/** An update the save can't follow is not a dead end: backups and imports are offered as for a damaged one. */
+	@Test fun aSaveThatCanNotBeBroughtUpToDateIsNoDeadEnd() {
+		save( "Leaf" )
+		SaveDb.open( app ).use { it.execSQL( "DROP TABLE guild" ); it.execSQL( "CREATE VIEW guild AS SELECT 1" ) }
+		installed()
+		shadowOf( app.packageManager ).getInternalMutablePackageInfo( app.packageName ).lastUpdateTime = 1
+		start()
+		waitFor( "Your save is damaged" )
+		waitFor( "Import a save" )
+		assertFalse( startedServers() )
+		assertEquals( listOf( "Leaf" ), characters() )
+	}
+
+	/** The app can be killed right after another save took the place of this one: the game must still get in. */
+	@Test fun anImportCutShortStillLogsIn() {
+		save( "Fern" )
+		Account.setName( app, "someone" )
+		val file = Saves.store( app ).export( File( folder.root, "fern.zip" ) ) { BackupInfo( Date(), "0.4.0", 1, "renewal", it, emptyMap() ) }
+		save( "Leaf" )
+		installed()
+		Saves.store( app ).let { it.replace( it.inspect( file ) ) }
+		assertEquals( "player", Account.name( app ) )
+		start()
+		until( "servers started" ) { startedServers() }
+		assertEquals( listOf( "Fern" ), characters() )
+		assertEquals( "someone", Account.name( app ) )
+	}
+
+	@Test fun aNewSaveHasTheAccountTheAppLogsInWith() {
+		save( "Leaf" )
+		installed()
+		SaveDb.file( app ).parentFile!!.deleteRecursively()
+		start()
+		until( "servers started" ) { startedServers() }
+		assertNotNull( "an account for ${Account.name( app )}", Account.id( app ) )
+	}
+
+	/** Android refuses a service to an app that went to the background: while the servers were stopping, say. */
+	@Test fun leavingWhileTheServersRestartIsNoCrash() {
+		save( "Leaf" )
+		installed()
+		start()
+		waitFor( "CHARACTERS" )
+		val crashes = CopyOnWriteArrayList<Throwable>()
+		val before = Thread.getDefaultUncaughtExceptionHandler()
+		Thread.setDefaultUncaughtExceptionHandler { _, error -> crashes += error }
+		try {
+			BackgroundContext.refuses = true
+			MainActivity::class.java.getDeclaredMethod( "restartServers", Int::class.java ).apply { isAccessible = true }.invoke( activity!!.get(), 0 )
+			Robolectric.buildService( ServerService::class.java, Intent( ServerService.ACTION_STOP ) ).create().startCommand( 0, 1 )
+			waitFor( "Continue" )
+			BackgroundContext.refuses = false
+			while( shadowOf( app ).nextStartedService != null ) continue
+			activity!!.pause().resume()
+			until( "servers started" ) { startedServers() }
+			waitFor( "CHARACTERS" )
+		} finally {
+			BackgroundContext.refuses = false
+			Thread.setDefaultUncaughtExceptionHandler( before )
+		}
+		assertEquals( emptyList<Throwable>(), crashes.toList() )
 	}
 
 	@Test fun importingReplacesTheSaveAndBacksUpTheOldOne() {

@@ -34,8 +34,8 @@ class SettingsScreen(
 	/** Install / update (false) or remove (true) the English text: the settings are saved first, the servers restart */
 	private val onEnglish: ( remove: Boolean ) -> Unit,
 	private val onSave: ( SaveAction ) -> Unit,
-	/** To another world: the settings are saved first, for this one */
-	private val onWorld: ( World ) -> Unit = { },
+	/** To another world: the settings are saved first, for this one, and restart tells whether they changed */
+	private val onWorld: ( World, restart: Boolean ) -> Unit = { _, _ -> },
 	/** What the servers say is wrong in the player's own files ([ServerOverrides]) */
 	private val fileProblems: List<String> = emptyList(),
 	private val onClose: ( changed: Boolean ) -> Unit,
@@ -432,7 +432,7 @@ class SettingsScreen(
 		pickRow( world.label, world.about, { this.world == world } ) {
 			if( world != this.world ) {
 				save()
-				onWorld( world )
+				onWorld( world, changed )
 			}
 		}
 	}
@@ -479,7 +479,11 @@ class SettingsScreen(
 		fun row( label: String, about: String, value: View, below: View ) = Row( label, about, below ).apply { line.addView( value ) }
 		return listOf(
 			row( "Game files", "Yours, only ever read. A opens the folder picker, for when you move them.", game, gameNote ).apply {
-				onPress = { context.startActivity( GameSession.chooseFolderIntent( context ) ) }
+				onPress = {
+					// the servers start anew with the folder: what was picked here goes along
+					save()
+					context.startActivity( GameSession.chooseFolderIntent( context ) )
+				}
 				line.addView( pill( "Change" ) { onPress() }.apply { background = Ui.choice( context, true ) },
 					LinearLayout.LayoutParams( -2, Ui.dp( context, 34f ) ).apply { marginStart = Ui.dp( context, 12f ) } )
 			},
