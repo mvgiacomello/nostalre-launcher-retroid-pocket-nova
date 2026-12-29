@@ -1,22 +1,32 @@
 package io.github.siklyde.nostalre
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import io.github.siklyde.nostalre.ServerSettings.Setting
 import io.github.siklyde.nostalre.Ui.fit
 import io.github.siklyde.nostalre.Ui.pad
 import java.text.DateFormat
 import kotlin.concurrent.thread
 
 /**
- * The hub's settings, a screen like character creation's: the servers' rates, world and town helpers ([ServerConf]),
- * GM commands ([Account]), the English text ([EnglishText]) and the save ([Saves]). GM commands save at once; the rest when the screen closes, [onClose] told whether it
- * changed (the servers restart with it).
+ * The hub's settings, a screen like character creation's, in tabs: the server's ([ServerSettings.categories]), then
+ * the app's own (GM commands, [Account]; the English text, [EnglishText]; the save, [Saves]). Server settings save
+ * when the screen closes, [onClose] told whether they changed (the servers restart with them); GM commands save at once.
  *
- * Controller: the D-pad moves between choices, A sets the one it is on, B or Start goes back ([Hub]). Touch: tap.
+ * Controller: L1/R1 change tab, the D-pad goes up and down the rows and left and right changes the one it is on, A sets
+ * it, Y puts the tab's settings back to the official ones, X leaves without saving, B or Start saves and goes back
+ * ([Hub]). Touch: tap.
  */
 class SettingsScreen(
 	private val context: Context,
@@ -27,94 +37,106 @@ class SettingsScreen(
 	private val onClose: ( changed: Boolean ) -> Unit,
 ) {
 	/** What can be done with the save ([Saves]): a copy to keep, another one in its place, or an earlier one of this one */
-	enum class SaveAction( val label: String, val about: String ) {
-		EXPORT( "Export", "Your characters and these settings in one file, to keep or to take to another device." ),
-		IMPORT( "Import", "Replaces your characters and settings with an exported save, or with a ragnarok.db. Yours are backed up first." ),
-		RESTORE( "Backups", "Goes back to an automatic backup. They are in the \"nostalRE Nova\" folder, and stay there if you uninstall the app." ),
+	enum class SaveAction( val label: String, val button: String, val about: String ) {
+		EXPORT( "Export the save", "Export", "Your characters and these settings in one file, to keep or to take to another device." ),
+		IMPORT( "Import a save", "Import", "Replaces your characters and settings with an exported save, or with a ragnarok.db. Yours are backed up first." ),
+		RESTORE( "Automatic backups", "Backups", "Goes back to an automatic backup. They are in the \"nostalRE Nova\" folder, and stay there if you uninstall the app." ),
 	}
 
-	private val ratesBefore: ServerConf.Rates = ServerConf.rates( context )
-	private var rates: ServerConf.Rates = ratesBefore
-	private val worldBefore: ServerConf.World = ServerConf.world( context )
-	private var world: ServerConf.World = worldBefore
-	private val offBefore: Set<ServerConf.Helper> = ServerConf.helpersOff( context )
-	private val off: MutableSet<ServerConf.Helper> = offBefore.toMutableSet()
+	private val saved = ServerSettings.load( context )
+	private var draft = saved
 	private var gm = isGm
 
-	private val changed: Boolean get() = rates != ratesBefore || world != worldBefore || off != offBefore
+	private val changed: Boolean get() = draft != saved
 
-	private val help = Ui.text( context, 13f ).fit( 10, 13 )
-	private val helpersOn = Ui.text( context, 11f, Ui.DIM )
-	private val back = Ui.hint( context, listOf( "B" ), "Back" ) { close() }.apply { isFocusable = true }
+	/** A tab: a server category (saved on leaving, the server restarting with it) or, without [settings], one of the app's. */
+	private class Tab( val title: String, val about: String, val settings: List<Setting<*>>?, val rows: () -> List<Row> ) {
+		lateinit var label: TextView
+		lateinit var bar: View
+		lateinit var header: View
+		lateinit var page: View
+		var built: List<Row> = emptyList()
+	}
+
+	private val tabs = ServerSettings.categories.map { category ->
+		Tab( category.title, category.about, category.settings ) { category.settings.map { settingRow( it ) } }
+	} + listOf(
+		Tab( "Account", "Your account on the app's server.", null ) {
+			listOf( toggleRow( "GM commands", "@ commands in chat, like @warp and @item. Saved now; from your next game.", { gm } ) { setGm( it ) } )
+		},
+		Tab( "Game text", "The language of the game's own text.", null ) { englishRows() },
+		Tab( "Save", "Your characters: copies of them, and going back to one.", null ) { saveRows() },
+	)
+	private var current = 0
+
+	private val help = Ui.text( context, 13f ).apply { maxLines = 3 }
+	private val back = Ui.hint( context, listOf( "B" ), "Back" ) { close() }
 	private val backLabel = Ui.hintLabel( back )
+	private val reset = Ui.hint( context, listOf( "Y" ), "Reset tab" ) { resetTab() }
+	private val discard = Ui.hint( context, listOf( "X" ), "Discard" ) { discard() }
 	private val account = Ui.text( context, 12f, Ui.DIM ).apply { text = Account.name( context ).orEmpty() }
+	private val strip = LinearLayout( context ).apply { gravity = Gravity.CENTER_VERTICAL }
+	private val stripScroll = HorizontalScrollView( context ).apply {
+		isHorizontalScrollBarEnabled = false
+		addView( strip )
+	}
+	private val pages = FrameLayout( context )
+	private val refreshers = mutableListOf<() -> Unit>()
 
 	fun view(): View {
-		val left = LinearLayout( context ).apply {
+		for( ( i, tab ) in tabs.withIndex() ) {
+			if( i > 0 && tabs[i - 1].settings != null && tab.settings == null )
+				strip.addView( View( context ).apply { setBackgroundColor( 0x40D2EAFC ) },
+					LinearLayout.LayoutParams( Ui.dp( context, 1f ), Ui.dp( context, 18f ) ).apply { marginStart = Ui.dp( context, 8f ); marginEnd = Ui.dp( context, 8f ) } )
+			strip.addView( tabHeader( tab, i ) )
+			tab.built = tab.rows()
+			wire( tab.built )
+			tab.page = page( tab.built, if( tab.settings != null ) RESTART_NOTE else null )
+			pages.addView( tab.page, FrameLayout.LayoutParams( -1, -1 ) )
+		}
+		val tabBar = LinearLayout( context ).apply {
+			gravity = Gravity.CENTER_VERTICAL
+			addView( Ui.glyph( context, "L1" ), LinearLayout.LayoutParams( -2, -2 ).apply { marginEnd = Ui.dp( context, 6f ) } )
+			addView( stripScroll, LinearLayout.LayoutParams( 0, -2, 1f ) )
+			addView( Ui.glyph( context, "R1" ), LinearLayout.LayoutParams( -2, -2 ).apply { marginStart = Ui.dp( context, 6f ) } )
+		}
+		val body = LinearLayout( context ).apply {
 			orientation = LinearLayout.VERTICAL
-			addView( section( "SERVER RATES" ) )
-			addView( rateRow( "Base EXP", "Base experience from monsters (MVPs too), times the official rate.",
-				{ rates.baseExp } ) { rates = rates.copy( baseExp = it ) } )
-			addView( rateRow( "Job EXP", "Job experience from monsters, times the official rate.",
-				{ rates.jobExp } ) { rates = rates.copy( jobExp = it ) } )
-			addView( rateRow( "Item drops", "How often monsters drop items (all but cards). Each drop tops out at 100%.",
-				{ rates.drop } ) { rates = rates.copy( drop = it ) } )
-			addView( rateRow( "Card drops", "How often monsters drop their cards.",
-				{ rates.card } ) { rates = rates.copy( card = it ) } )
-			addView( section( "WORLD" ).spaced() )
-			addView( toggleRow( "AI players", "Other adventurers who hunt, chat and sell around you. Only on the map you are on.",
-				{ world.ai } ) { world = world.copy( ai = it ) } )
-			addView( stepRow( "Max AI players", "The most AI players at once, in the whole world. Fewer is lighter on the phone.",
-				ServerConf.World.MAX_STEPS, ServerConf.World().maxShells, { "$it" }, { world.maxShells } ) { world = world.copy( maxShells = it ) } )
-			addView( stepRow( "How busy", "How many AI players a map gets, against its usual crowd.",
-				ServerConf.World.DENSITY_STEPS, ServerConf.World().density, { "$it%" }, { world.density } ) { world = world.copy( density = it ) } )
-			addView( stepRow( "Monsters", "How many monsters each map has, against the official count.",
-				ServerConf.World.MONSTER_STEPS, ServerConf.World().monsters, { "$it%" }, { world.monsters } ) { world = world.copy( monsters = it ) } )
-			addView( stepRow( "Respawn speed", "How fast killed monsters come back, times the official speed. Not MVPs or plants.",
-				ServerConf.World.RESPAWN_STEPS, ServerConf.World().respawn, { "${it}x" }, { world.respawn } ) { world = world.copy( respawn = it ) } )
-			addView( toggleRow( "Starter wings", "New characters start with an Infinite Fly Wing and a Butterfly Wing. Butterfly Wings are then never used up, and can't be sold or dropped.",
-				{ world.starterWings } ) { world = world.copy( starterWings = it ) } )
-			addView( section( "ACCOUNT" ).spaced() )
-			addView( toggleRow( "GM commands", "@ commands in chat, like @warp and @item. Saved now; from your next game.",
-				{ gm } ) { setGm( it ) } )
-			addView( section( "ENGLISH TEXT" ).spaced() )
-			addView( englishRow() )
+			addView( tabBar, LinearLayout.LayoutParams( -1, -2 ).apply { bottomMargin = Ui.dp( context, 6f ) } )
+			addView( pages, LinearLayout.LayoutParams( -1, 0, 1f ) )
+			// above the buttons, the whole width: what a setting does takes more than the space beside them
+			addView( help, LinearLayout.LayoutParams( -1, Ui.dp( context, 50f ) ).apply { topMargin = Ui.dp( context, 6f ) } )
 		}
-		val right = LinearLayout( context ).apply {
-			orientation = LinearLayout.VERTICAL
-			addView( section( "TOWN HELPERS", helpersOn ) )
-			for( helper in ServerConf.Helper.entries )
-				addView( toggleRow( helper.label, helperHelp( helper ), { helper !in off } ) { on ->
-					if( on ) off -= helper else off += helper
-				} )
-			addView( section( "SAVE" ).spaced() )
-			addView( saveRow() )
-			addView( Ui.text( context, 12f, Ui.DIM ).apply {
-				text = "Rates, world and helpers take effect when you leave this screen: the server restarts with them."
-				setPadding( 0, Ui.dp( context, 8f ), 0, 0 )
-			} )
-		}
-		val body = ScrollView( context ).apply {
-			isVerticalScrollBarEnabled = false
-			addView( LinearLayout( context ).apply {
-				addView( left, LinearLayout.LayoutParams( 0, -2, 1f ) )
-				addView( right, LinearLayout.LayoutParams( 0, -2, 1f ).apply { marginStart = Ui.dp( context, 36f ) } )
-			} )
-		}
-		refresh()
-		help.text = DEFAULT_HELP
+		select( 0, focus = false )
 		return Ui.screen( context,
 			Ui.breadcrumb( context, "CHARACTERS ›", "SETTINGS" ),
 			account,
 			body,
-			help,
-			listOf( Ui.hint( context, listOf( "✥" ), "choose" ), Ui.hint( context, listOf( "A" ), "set" ), back ),
+			Ui.hint( context, listOf( "✥" ), "choose, change" ),
+			listOf( reset, discard, back ),
 		)
 	}
 
-	/** The first rate's ‹, so the controller starts on the screen (as character creation starts on the name). */
-	fun focusFirst() {
-		first?.requestFocus()
+	/** The first row of the tab, so the controller starts on the screen (as character creation starts on the name). */
+	fun focusFirst() = select( current )
+
+	/** Opens the tab called [title] (the hub's way to one). */
+	fun open( title: String ) = select( tabs.indexOfFirst { it.title == title }.coerceAtLeast( 0 ) )
+
+	/** The screen's own buttons (the rows take the D-pad and A); false for the rest. */
+	fun onKey( event: KeyEvent ): Boolean {
+		val act: () -> Unit = when( event.keyCode ) {
+			KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> { { close() } }
+			KeyEvent.KEYCODE_BUTTON_X -> { { if( changed ) discard() } }
+			KeyEvent.KEYCODE_BUTTON_Y -> { { resetTab() } }
+			KeyEvent.KEYCODE_BUTTON_L1 -> { { select( ( current - 1 ).mod( tabs.size ) ) } }
+			KeyEvent.KEYCODE_BUTTON_R1 -> { { select( ( current + 1 ).mod( tabs.size ) ) } }
+			else -> return false
+		}
+		// on the press: the release of the Start press that opened the screen must not close it again
+		if( event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 )
+			act()
+		return true
 	}
 
 	/** B, Back or Start: saves what changed and goes back. */
@@ -124,84 +146,227 @@ class SettingsScreen(
 	}
 
 	private fun save() {
-		if( changed ) {
-			ServerConf.saveRates( context, rates )
-			ServerConf.saveWorld( context, world )
-			ServerConf.saveHelpersOff( context, off )
-		}
+		if( changed )
+			ServerSettings.save( context, draft )
 	}
 
-	/** Its state, then Update and Remove (installed) or Install; the translation's credit below */
-	private fun englishRow(): View {
-		val status = EnglishText.status( EnglishText.Dirs( context ) )
-		val about = "Item, skill and game text in English: downloads ROenglishRE (about 100 MB) and converts it. " +
-			"${EnglishText.CREDIT}, ${EnglishText.LINK}"
-		val label = if( status is EnglishText.Status.Installed ) "Installed (ROenglishRE ${status.sha.take( 7 )})" else "Not installed"
-		// Update only when this app pins another commit than the installed one: else it would fetch the same 100 MB
-		val actions = when {
-			status !is EnglishText.Status.Installed -> listOf( "Install" to false )
-			status.sha != English.SHA -> listOf( "Update" to false, "Remove" to true )
-			else -> listOf( "Remove" to true )
-		}
-		return LinearLayout( context ).apply {
-			orientation = LinearLayout.VERTICAL
-			addView( row( label ).apply {
-				for( ( text, remove ) in actions )
-					addView( Ui.text( context, 14f ).apply {
-						this.text = text
-						gravity = Gravity.CENTER
-						isFocusable = true
-						isClickable = true
-						background = Ui.choice( context, false )
-						pad( context, 12f, 0f )
-						onFocus( about )
-						setOnClickListener {
-							// getting it back costs a 100 MB download: Remove takes a second tap
-							if( remove && this.text != CONFIRM_REMOVE ) {
-								this.text = CONFIRM_REMOVE
-								return@setOnClickListener
-							}
-							save()
-							onEnglish( remove )
-						}
-					}, LinearLayout.LayoutParams( -2, Ui.dp( context, 34f ) ).apply { marginStart = Ui.dp( context, 4f ) } )
-			} )
-			addView( credit( context ) )
-		}
+	/** X: back without the server settings changed here (GM commands are in already). */
+	private fun discard() = onClose( false )
+
+	/** Y: the tab's server settings back to the official ones. */
+	private fun resetTab() {
+		val settings = tabs[current].settings ?: return
+		draft = draft.reset( settings )
+		refresh()
 	}
 
-	/** When the save was last backed up, then what can be done with it. */
-	private fun saveRow(): View {
-		val ( last, error ) = Saves.lastBackup( context )
-		val state = when {
-			error != null -> "The last backup failed. $error"
-			last != null -> "Backed up ${DateFormat.getDateTimeInstance( DateFormat.MEDIUM, DateFormat.SHORT ).format( last )}"
-			else -> "Backed up after each session"
-		}
-		return LinearLayout( context ).apply {
-			orientation = LinearLayout.VERTICAL
-			addView( LinearLayout( context ).apply {
-				gravity = Gravity.CENTER_VERTICAL
-				minimumHeight = Ui.dp( context, 44f )
-				for( action in SaveAction.entries )
-					addView( Ui.text( context, 14f ).apply {
-						text = action.label
-						gravity = Gravity.CENTER
-						isFocusable = true
-						isClickable = true
-						background = Ui.choice( context, false )
-						pad( context, 12f, 0f )
-						onFocus( action.about )
-						setOnClickListener { onSave( action ) }
-					}, LinearLayout.LayoutParams( 0, Ui.dp( context, 34f ), 1f ).apply { marginEnd = Ui.dp( context, 4f ) } )
-			} )
-			addView( Ui.text( context, 12f, if( error != null ) Ui.ERROR else Ui.DIM ).apply { text = state } )
-		}
+	private fun select( index: Int, focus: Boolean = true ) {
+		current = index
+		tabs.forEachIndexed { i, tab -> tab.page.visibility = if( i == index ) View.VISIBLE else View.GONE }
+		refresh()
+		val header = tabs[index].header
+		stripScroll.post { stripScroll.smoothScrollTo( header.left - ( stripScroll.width - header.width ) / 2, 0 ) }
+		if( focus )
+			tabs[index].built.firstOrNull()?.requestFocus()
+		help.text = tabs[index].about
 	}
 
-	private fun update() {
-		helpersOn.text = "${ServerConf.Helper.entries.size - off.size} of ${ServerConf.Helper.entries.size} on"
+	private fun refresh() {
+		refreshers.forEach { it() }
+		val settings = tabs[current].settings
+		reset.visibility = if( settings != null && !draft.atDefaults( settings ) ) View.VISIBLE else View.GONE
+		discard.visibility = if( changed ) View.VISIBLE else View.GONE
 		backLabel.text = if( changed ) "Save and restart server" else "Back"
+		for( ( i, tab ) in tabs.withIndex() ) {
+			val chosen = i == current
+			tab.label.text = SpannableStringBuilder( tab.title.uppercase() ).apply {
+				if( tab.settings != null && draft.differs( saved, tab.settings ) )
+					append( " •", ForegroundColorSpan( Ui.ACCENT ), 0 )
+			}
+			tab.label.setTextColor( if( chosen ) Ui.PARCHMENT else Ui.DIM )
+			tab.label.typeface = if( chosen ) Ui.bold( context ) else Ui.regular( context )
+			tab.bar.visibility = if( chosen ) View.VISIBLE else View.INVISIBLE
+		}
+	}
+
+	/** A tab's name over the bar that marks the open one; a tap opens it (the controller has L1/R1). */
+	private fun tabHeader( tab: Tab, index: Int ) = LinearLayout( context ).apply {
+		orientation = LinearLayout.VERTICAL
+		gravity = Gravity.CENTER_HORIZONTAL
+		isClickable = true
+		background = Ui.focusable( context, 0, 8f )
+		pad( context, 10f, 6f )
+		tab.label = Ui.text( context, 13f, Ui.DIM ).apply { letterSpacing = 0.15f }
+		tab.bar = View( context ).apply { background = Ui.rounded( context, Ui.ACCENT, 1f ) }
+		addView( tab.label )
+		addView( tab.bar, LinearLayout.LayoutParams( -1, Ui.dp( context, 2f ) ).apply { topMargin = Ui.dp( context, 4f ) } )
+		setOnClickListener { select( index ) }
+		tab.header = this
+	}
+
+	/** A tab's rows in two columns (one when they fit), then [note]. */
+	private fun page( rows: List<Row>, note: String? ): View {
+		val split = if( rows.size > ONE_COLUMN ) ( rows.size + 1 ) / 2 else rows.size
+		fun column( part: List<View> ) = LinearLayout( context ).apply {
+			orientation = LinearLayout.VERTICAL
+			part.forEach { addView( it ) }
+		}
+		return ScrollView( context ).apply {
+			isVerticalScrollBarEnabled = false
+			// the rows are the stops: the page itself would take the focus once more between tabs
+			isFocusable = false
+			addView( LinearLayout( context ).apply {
+				orientation = LinearLayout.VERTICAL
+				addView( LinearLayout( context ).apply {
+					addView( column( rows.take( split ) ), LinearLayout.LayoutParams( 0, -2, 1f ) )
+					if( split < rows.size )
+						addView( column( rows.drop( split ) ), LinearLayout.LayoutParams( 0, -2, 1f ).apply { marginStart = Ui.dp( context, 16f ) } )
+				} )
+				if( note != null )
+					addView( Ui.text( context, 12f, Ui.DIM ).apply {
+						text = note
+						setPadding( Ui.dp( context, 10f ), Ui.dp( context, 8f ), 0, 0 )
+					} )
+			} )
+		}
+	}
+
+	/**
+	 * A line of a page the controller rests on: [label], then its control, with [below] under them. The D-pad's left and
+	 * right go to [onSide] (-1, 1), A to [onPress].
+	 */
+	private inner class Row( label: String, val about: String, below: View? = null ) : LinearLayout( context ) {
+		var onSide: ( Int ) -> Unit = {}
+		var onPress: () -> Unit = {}
+		val line = LinearLayout( context ).apply {
+			gravity = Gravity.CENTER_VERTICAL
+			minimumHeight = Ui.dp( context, 44f )
+			addView( Ui.text( context, 15f ).fit( 11, 15 ).apply { text = label; gravity = Gravity.CENTER_VERTICAL }, LayoutParams( 0, Ui.dp( context, 24f ), 1f ) )
+		}
+
+		init {
+			orientation = VERTICAL
+			isFocusable = true
+			background = Ui.row( context )
+			setPadding( Ui.dp( context, 10f ), 0, Ui.dp( context, 6f ), if( below != null ) Ui.dp( context, 6f ) else 0 )
+			addView( line )
+			if( below != null )
+				addView( below )
+			setOnFocusChangeListener { _, focused -> if( focused ) help.text = about }
+		}
+	}
+
+	/** Up and down go through [rows] in order, across the columns; left, right and A to the row. */
+	private fun wire( rows: List<Row> ) = rows.forEachIndexed { i, row ->
+		row.setOnKeyListener { _, code, event ->
+			val down = event.action == KeyEvent.ACTION_DOWN
+			when( code ) {
+				KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+					if( down )
+						rows.getOrNull( i + if( code == KeyEvent.KEYCODE_DPAD_UP ) -1 else 1 )?.requestFocus()
+					true
+				}
+				KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+					// held: keeps stepping
+					if( down )
+						row.onSide( if( code == KeyEvent.KEYCODE_DPAD_LEFT ) -1 else 1 )
+					true
+				}
+				KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+					if( down && event.repeatCount == 0 )
+						row.onPress()
+					true
+				}
+				else -> false
+			}
+		}
+	}
+
+	private fun settingRow( setting: Setting<*> ): Row = when( setting ) {
+		is ServerSettings.Step -> stepRow( setting.label, setting.help, setting.steps, setting.default, setting.format,
+			{ draft[setting] } ) { draft = draft.with( setting, it ) }
+		is ServerSettings.Toggle -> toggleRow( setting.label, setting.help, { draft[setting] } ) { draft = draft.with( setting, it ) }
+	}
+
+	/** A choice of [steps]: its name, then ‹ the value as [show]s it ›, highlighted off the [usual] one; A goes round. */
+	private fun stepRow(
+		label: String, about: String, steps: List<Int>, usual: Int, show: ( Int ) -> String,
+		get: () -> Int, set: ( Int ) -> Unit,
+	): Row {
+		val row = Row( label, about )
+		// as wide as its longest value needs, up to what a column of two has beside the name
+		val value = Ui.text( context, 17f, typeface = Ui.bold( context ) )
+		val width = steps.maxOf { value.paint.measureText( show( it ) ) }.toInt() + Ui.dp( context, 8f )
+		value.fit( 11, 17 ).gravity = Gravity.CENTER
+		fun step( by: Int ) {
+			val at = ( steps.indexOf( get() ).coerceAtLeast( 0 ) + by ).coerceIn( steps.indices )
+			set( steps[at] )
+			refresh()
+		}
+		val down = arrow( "‹", about ) { step( -1 ) }
+		val up = arrow( "›", about ) { step( 1 ) }
+		row.onSide = { step( it ) }
+		row.onPress = {
+			set( steps[( steps.indexOf( get() ) + 1 ) % steps.size] )
+			refresh()
+		}
+		refreshers += {
+			val v = get()
+			value.text = show( v )
+			value.setTextColor( if( v == usual ) Ui.PARCHMENT else Ui.ACCENT )
+			down.alpha = if( v == steps.first() ) 0.35f else 1f
+			up.alpha = if( v == steps.last() ) 0.35f else 1f
+		}
+		row.line.addView( down, square() )
+		row.line.addView( value, LinearLayout.LayoutParams( width.coerceIn( Ui.dp( context, 60f ), Ui.dp( context, 80f ) ), Ui.dp( context, 28f ) ) )
+		row.line.addView( up, square() )
+		return row
+	}
+
+	/** An on/off choice: its name, then the two pills, the chosen one banded; left picks On, right Off, A flips. */
+	private fun toggleRow( label: String, about: String, get: () -> Boolean, set: ( Boolean ) -> Unit ): Row {
+		val row = Row( label, about )
+		fun pick( value: Boolean ) {
+			if( get() != value ) {
+				set( value )
+				refresh()
+			}
+		}
+		val pills = listOf( true to "On", false to "Off" ).map { ( value, text ) ->
+			value to pill( text ) {
+				help.text = about
+				pick( value )
+			}
+		}
+		row.onSide = { pick( it < 0 ) }
+		row.onPress = { pick( !get() ) }
+		refreshers += { pills.forEach { ( value, pill ) -> pill.background = Ui.choice( context, value == get() ) } }
+		pills.forEach { ( _, pill ) ->
+			row.line.addView( pill, LinearLayout.LayoutParams( Ui.dp( context, 60f ), Ui.dp( context, 34f ) ).apply { marginStart = Ui.dp( context, 4f ) } )
+		}
+		return row
+	}
+
+	/** Something to do: its name, a [button] for it (A or a tap), and how it stands [below]. */
+	private fun actionRow( label: String, about: String, button: String, below: View? = null, act: ( TextView ) -> Unit ): Row {
+		val row = Row( label, about, below )
+		val pill = pill( button ) {
+			help.text = about
+			act( it )
+		}
+		pill.background = Ui.choice( context, true )
+		row.onPress = { act( pill ) }
+		row.line.addView( pill, LinearLayout.LayoutParams( -2, Ui.dp( context, 34f ) ) )
+		return row
+	}
+
+	private fun pill( label: String, onClick: ( TextView ) -> Unit ) = Ui.text( context, 14f ).apply {
+		text = label
+		maxLines = 1
+		gravity = Gravity.CENTER
+		isClickable = true
+		pad( context, 16f, 0f )
+		setOnClickListener { onClick( this ) }
 	}
 
 	/** GM commands go to the account at once; not saved, the choice shows what the account still has. */
@@ -217,118 +382,73 @@ class SettingsScreen(
 		}
 	}
 
-	private val refreshers = mutableListOf<() -> Unit>()
-	private var first: View? = null
-
-	private fun refresh() {
-		refreshers.forEach { it() }
-		update()
+	/** Install, Update or neither, then Remove once it is there; the translation's credit below. */
+	private fun englishRows(): List<Row> {
+		val status = EnglishText.status( EnglishText.Dirs( context ) )
+		val about = "Item, skill and game text in English: downloads ROenglishRE (about 100 MB) and converts it. " +
+			"${EnglishText.CREDIT}, ${EnglishText.LINK}"
+		fun act( remove: Boolean ) {
+			save()
+			onEnglish( remove )
+		}
+		val installed = status as? EnglishText.Status.Installed
+			?: return listOf( actionRow( "English text: not installed", about, "Install", credit( context ) ) { act( false ) } )
+		return listOfNotNull(
+			// only when this app pins another commit than the installed one: else it would fetch the same 100 MB
+			if( installed.sha != English.SHA ) actionRow( "A newer translation", about, "Update" ) { act( false ) } else null,
+			actionRow( "English text: installed (ROenglishRE ${installed.sha.take( 7 )})",
+				"Goes back to the text in your game files. Getting the English text back is a 100 MB download.", "Remove", credit( context ) ) { button ->
+				// getting it back costs a 100 MB download: Remove takes a second press
+				if( button.text != CONFIRM_REMOVE )
+					button.text = CONFIRM_REMOVE
+				else
+					act( true )
+			},
+		)
 	}
 
-	/** A rate: its name, then ‹ the multiple › (the steps of [ServerConf.Rates.STEPS]). */
-	private fun rateRow( label: String, about: String, get: () -> Int, set: ( Int ) -> Unit ) =
-		stepRow( label, about, ServerConf.Rates.STEPS, 1, { "${it}x" }, get, set )
-
-	/** A choice of [steps]: its name, then ‹ the value as [show]s it ›, highlighted off the [usual] one. */
-	private fun stepRow(
-		label: String, about: String, steps: List<Int>, usual: Int, show: ( Int ) -> String,
-		get: () -> Int, set: ( Int ) -> Unit,
-	): View {
-		val value = Ui.text( context, 17f, typeface = Ui.bold( context ) ).apply { gravity = Gravity.CENTER }
-		fun step( by: Int ) {
-			val at = ( steps.indexOf( get() ).coerceAtLeast( 0 ) + by ).coerceIn( steps.indices )
-			set( steps[at] )
-			refresh()
-		}
-		val down = arrow( "‹", about ) { step( -1 ) }
-		if( first == null )
-			first = down
-		val up = arrow( "›", about ) { step( 1 ) }
-		refreshers += {
-			val v = get()
-			value.text = show( v )
-			value.setTextColor( if( v == usual ) Ui.PARCHMENT else Ui.ACCENT )
-			down.alpha = if( v == steps.first() ) 0.35f else 1f
-			up.alpha = if( v == steps.last() ) 0.35f else 1f
-		}
-		return row( label ).apply {
-			addView( down, square() )
-			addView( value, LinearLayout.LayoutParams( Ui.dp( context, 64f ), -2 ) )
-			addView( up, square() )
-		}
-	}
-
-	/** An on/off choice: its name, then the two pills, the chosen one banded. */
-	private fun toggleRow( label: String, about: String, get: () -> Boolean, set: ( Boolean ) -> Unit ): View {
-		val pills = listOf( true to "On", false to "Off" ).map { ( value, text ) ->
-			value to Ui.text( context, 14f ).apply {
-				this.text = text
-				gravity = Gravity.CENTER
-				isFocusable = true
-				isClickable = true
-				pad( context, 16f, 0f )
-				onFocus( about )
-				setOnClickListener {
-					if( get() != value ) {
-						set( value )
-						refresh()
-					}
-				}
+	/** What can be done with the save; when it was last backed up under the backups. */
+	private fun saveRows(): List<Row> {
+		val ( last, error ) = Saves.lastBackup( context )
+		val state = Ui.text( context, 12f, if( error != null ) Ui.ERROR else Ui.DIM ).apply {
+			text = when {
+				error != null -> "The last backup failed. $error"
+				last != null -> "Last one: ${DateFormat.getDateTimeInstance( DateFormat.MEDIUM, DateFormat.SHORT ).format( last )}"
+				else -> "One is made after each session"
 			}
 		}
-		refreshers += { pills.forEach { ( value, pill ) -> pill.background = Ui.choice( context, value == get() ) } }
-		return row( label ).apply {
-			pills.forEach { ( _, pill ) -> addView( pill, LinearLayout.LayoutParams( Ui.dp( context, 64f ), Ui.dp( context, 34f ) ).apply { marginStart = Ui.dp( context, 4f ) } ) }
+		return SaveAction.entries.map { action ->
+			actionRow( action.label, action.about, action.button, state.takeIf { action == SaveAction.RESTORE } ) { onSave( action ) }
 		}
 	}
 
-	private fun row( label: String ) = LinearLayout( context ).apply {
-		gravity = Gravity.CENTER_VERTICAL
-		minimumHeight = Ui.dp( context, 44f )
-		addView( Ui.text( context, 15f ).apply { text = label }, LinearLayout.LayoutParams( 0, -2, 1f ) )
-	}
-
-	/** ‹ or ›: a round touch target the controller can rest on. */
+	/** ‹ or ›: a round touch target (the controller steps with the D-pad on the row). */
 	private fun arrow( label: String, about: String, onClick: () -> Unit ) = Ui.text( context, 20f, Ui.ACCENT ).apply {
 		text = label
 		gravity = Gravity.CENTER
-		isFocusable = true
 		isClickable = true
 		background = Ui.focusable( context, 0x14FFFFFF, 18f )
-		onFocus( about )
-		setOnClickListener { onClick() }
+		setOnClickListener {
+			help.text = about
+			onClick()
+		}
 	}
 
-	private fun TextView.onFocus( about: String ) = setOnFocusChangeListener { _, focused -> if( focused ) help.text = about }
-
-	private fun square() = LinearLayout.LayoutParams( Ui.dp( context, 36f ), Ui.dp( context, 36f ) )
-
-	private fun section( label: String, extra: View? = null ) = Ui.section( context, label, extra ).apply {
-		layoutParams = LinearLayout.LayoutParams( -1, -2 ).apply { bottomMargin = Ui.dp( context, 2f ) }
-	}
-
-	/** A section under another: space above it. */
-	private fun View.spaced() = apply { ( layoutParams as LinearLayout.LayoutParams ).topMargin = Ui.dp( context, 10f ) }
-
-	private fun helperHelp( helper: ServerConf.Helper ) = when( helper ) {
-		ServerConf.Helper.JOB_MASTER -> "Job Master, in Prontera: changes your job once you reach the levels, no quest."
-		ServerConf.Helper.WARPER -> "Warper, in every town: takes you to towns, fields and dungeons."
-		ServerConf.Helper.HEALER -> "Healer, in every town: fills HP and SP for free."
-		ServerConf.Helper.STYLIST -> "Stylist, in Prontera: hair style, hair colour and clothes colour."
-		ServerConf.Helper.RESET -> "Reset Girl, in Prontera: gives back your stat or skill points, 5,000 zeny each."
-	}
+	private fun square() = LinearLayout.LayoutParams( Ui.dp( context, 34f ), Ui.dp( context, 34f ) )
 
 	companion object {
+		private const val CONFIRM_REMOVE = "Press again to remove"
+		private const val RESTART_NOTE = "Takes effect when you leave this screen: the server restarts with it. Your characters keep everything."
+		/** More rows than this go in two columns */
+		private const val ONE_COLUMN = 4
+
 		/** "Translation: ROenglishRE by llchrisll", opening the repository when tapped */
 		fun credit( context: Context ) = Ui.text( context, 11f, Ui.DIM ).apply {
 			text = "${EnglishText.CREDIT} · ${EnglishText.LINK.removePrefix( "https://" )}"
 			isClickable = true
 			setOnClickListener {
-				runCatching { context.startActivity( android.content.Intent( android.content.Intent.ACTION_VIEW, android.net.Uri.parse( EnglishText.LINK ) ) ) }
+				runCatching { context.startActivity( Intent( Intent.ACTION_VIEW, Uri.parse( EnglishText.LINK ) ) ) }
 			}
 		}
-
-		private const val CONFIRM_REMOVE = "Tap again to remove"
-		private const val DEFAULT_HELP = "Pick how the game's server plays. Your characters keep everything when it restarts."
 	}
 }

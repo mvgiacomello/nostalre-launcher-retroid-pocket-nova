@@ -338,12 +338,12 @@ class MainActivity : Activity() {
 				listOf( "Try again" to again, "Export logs" to { LogExport.ask( this ) } ) )
 			return
 		}
-		val world = ServerConf.world( this )
-		val ai = failure.name == "map-server" && world.ai
+		val settings = ServerSettings.load( this )
+		val ai = failure.name == "map-server" && settings[ServerSettings.AI]
 		menu( "The game server keeps stopping (${failure.name}). The last minute of play may be lost, your characters are not." +
 			if( ai ) " The AI players may be the reason: try without them. You can turn them on again in the settings." else "",
 			listOfNotNull(
-				if( ai ) "Start without AI players" to { ServerConf.saveWorld( this, world.copy( ai = false ) ); again() } else null,
+				if( ai ) "Start without AI players" to { ServerSettings.save( this, settings.with( ServerSettings.AI, false ) ); again() } else null,
 				"Try again" to again,
 				"Export logs" to { LogExport.ask( this ) },
 			) )

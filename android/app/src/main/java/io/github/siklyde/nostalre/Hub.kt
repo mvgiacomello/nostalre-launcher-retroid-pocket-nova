@@ -29,10 +29,11 @@ import kotlin.math.abs
  * one was made or deleted.
  *
  * Controller: left/right or L1/R1 step through the line-up, A plays (or makes, on the last stop), X makes, Y deletes,
- * Start opens the settings ([SettingsScreen]), Select exports the logs ([LogExport]). Touch: swipe or tap a neighbour to step, and the buttons along the bottom.
- * [onRestart] starts the servers again with new rates or helper NPCs (picked in the settings), then the hub selecting a
- * character. [onEnglish] installs (or with true removes) the English text ([EnglishText]), then restarts the servers.
- * [onSave] exports, imports or restores the save ([Saves]).
+ * Start opens the settings ([SettingsScreen]), which take the controller while open, Select exports the logs
+ * ([LogExport]). Touch: swipe or tap a neighbour to step, and the buttons along the bottom.
+ * [onRestart] starts the servers again with new server settings, then the hub selecting a character. [onEnglish]
+ * installs (or with true removes) the English text ([EnglishText]), then restarts the servers. [onSave] exports,
+ * imports or restores the save ([Saves]).
  *
  * The character last played comes first, and Play reads Continue on it. With the game still open ([GameSession.open]),
  * Continue goes back to it whoever is chosen.
@@ -277,15 +278,7 @@ class Hub(
 	}
 
 	fun onKey( event: KeyEvent ): Boolean {
-		settingsScreen?.let { screen ->
-			val leave = event.keyCode in listOf( KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU )
-			if( !leave )
-				return false
-			// on the press: the release of the Start press that opened the screen must not close it again
-			if( event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 )
-				screen.close()
-			return true
-		}
+		settingsScreen?.let { return it.onKey( event ) }
 		creator?.let { creator ->
 			if( event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_BUTTON_B ) {
 				if( event.action == KeyEvent.ACTION_UP )
@@ -366,7 +359,7 @@ class Hub(
 		screen.focusFirst()
 	}
 
-	/** Back to the line-up; rates or helpers [changed]: the servers restart with them first. */
+	/** Back to the line-up; server settings [changed]: the servers restart with them first. */
 	private fun closeSettings( changed: Boolean ) {
 		settingsScreen = null
 		root.removeAllViews()

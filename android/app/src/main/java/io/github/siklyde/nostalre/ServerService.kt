@@ -155,7 +155,7 @@ class ServerService : Service() {
 	private fun launch( gameDir: File ) {
 		stopping = false
 		getSystemService( NotificationManager::class.java ).cancel( NOTIFICATION_FAILED )
-		val ai = ServerConf.world( this ).ai
+		val ai = ServerSettings.load( this )[ServerSettings.AI]
 		supervisor = Supervisor(
 			// the same archives as the game, in its order (GameDir.archives)
 			// the game folder's loose files, then the installed English text under them
@@ -219,7 +219,7 @@ class ServerService : Service() {
 			// unwritten (storage full...): the servers start with the rates and NPCs the files already have
 			runCatching { ServerConf.writeReliability( paths.server ) }
 			runCatching { ServerConf.writeBattle( this@ServerService ) }
-			runCatching { ServerConf.writeHelpers( this@ServerService ) }
+			runCatching { ServerConf.writeNpcs( this@ServerService ) }
 			runCatching { ServerConf.writeWings( this@ServerService ) }
 		}
 

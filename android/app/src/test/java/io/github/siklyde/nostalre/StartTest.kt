@@ -144,11 +144,11 @@ class StartTest {
 
 	@Test fun aNewInstallOffersTheBackupOfTheOneBefore() {
 		save( "Leaf" )
-		ServerConf.saveRates( app, ServerConf.Rates( baseExp = 5 ) )
+		ServerSettings.save( app, ServerSettings.defaults.with( ServerSettings.BASE_EXP, 5 ) )
 		Saves.snapshot( app, Backups.Reason.SESSION )
 		SaveDb.file( app ).parentFile!!.deleteRecursively()
 		Account.forget( app )
-		ServerConf.saveRates( app, ServerConf.Rates() )
+		ServerSettings.save( app, ServerSettings.defaults )
 
 		start()
 		waitFor( "There is a backup of your characters" )
@@ -157,7 +157,7 @@ class StartTest {
 		until( "servers started" ) { startedServers() }
 		assertEquals( listOf( "Leaf" ), characters() )
 		assertEquals( "player", Account.name( app ) )
-		assertEquals( "the settings come back too", 5, ServerConf.rates( app ).baseExp )
+		assertEquals( "the settings come back too", 5, ServerSettings.load( app )[ServerSettings.BASE_EXP] )
 	}
 
 	@Test fun aNewerSaveIsLeftToTheNewerApp() {

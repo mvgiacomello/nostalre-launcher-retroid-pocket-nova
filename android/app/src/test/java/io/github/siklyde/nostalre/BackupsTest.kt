@@ -19,8 +19,10 @@ class BackupsTest {
 
 	private fun session( day: Int, hour: Int ) = "nostalre-202612%02d-%02d0000-session.zip".format( day, hour )
 
+	private val picked = ServerSettings.defaults.with( ServerSettings.BASE_EXP, 5 ).with( ServerSettings.AI, false ).with( ServerSettings.MAX_AI, 50 )
+
 	private val info = BackupInfo( Date( 1_800_000_000_000 ), "0.4.0", 1, "renewal", listOf( BackupInfo.Hero( "Leaf", "Archer", 34 ) ),
-		mapOf( "rates" to mapOf( "base_exp" to 5 ), "world" to mapOf( "ai" to false, "max_shells" to 50 ) ) )
+		ServerSettings.toMap( picked ) )
 
 	private fun database( text: String = "not really a database" ) = folder.newFile().apply { writeText( text ) }
 
@@ -62,8 +64,7 @@ class BackupsTest {
 		assertEquals( database.readText(), dest.readText() )
 		assertEquals( info.created, read.created )
 		assertEquals( "Leaf (Archer 34)", read.heroes() )
-		assertEquals( ServerConf.Rates( baseExp = 5 ), ServerConf.Rates.from( read.picks.getValue( "rates" ) ) )
-		assertEquals( ServerConf.World( ai = false, maxShells = 50 ), ServerConf.World.from( read.picks.getValue( "world" ) ) )
+		assertEquals( picked, ServerSettings.read( read.picks ) )
 		assertEquals( BackupFile.sha256( database ), BackupFile.checksum( file ) )
 	}
 

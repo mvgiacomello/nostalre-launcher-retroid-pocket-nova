@@ -61,12 +61,12 @@ object AppExits {
 
 	/** A server ended by itself. Its log is still in place: called before the restart replaces it. */
 	fun server( context: Context, name: String, exitCode: Int, uptimeMs: Long ) {
-		val world = ServerConf.world( context )
+		val settings = ServerSettings.load( context )
 		records( context ).add( name, Date(), listOf(
 			"Ended with" to ServerProcess.describe( exitCode ),
 			"After" to "${uptimeMs / 1000} s",
 			"In game" to ( runCatching { inGame( context ) }.getOrNull() ?: "nobody" ),
-			"AI players" to if( world.ai ) "on, at most ${world.maxShells}" else "off",
+			"AI players" to if( settings[ServerSettings.AI] ) "on, at most ${settings[ServerSettings.MAX_AI]}" else "off",
 		) + device( context ), listOf( File( Paths( context ).logs, "$name.log" ) ) )
 	}
 
