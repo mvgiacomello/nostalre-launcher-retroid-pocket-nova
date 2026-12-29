@@ -8,11 +8,12 @@ import android.widget.ScrollView
 import android.widget.TextView
 import io.github.siklyde.nostalre.Ui.fit
 import io.github.siklyde.nostalre.Ui.pad
+import java.text.DateFormat
 import kotlin.concurrent.thread
 
 /**
  * The hub's settings, a screen like character creation's: the servers' rates, world and town helpers ([ServerConf]),
- * GM commands ([Account]) and the English text ([EnglishText]). GM commands save at once; the rest when the screen closes, [onClose] told whether it
+ * GM commands ([Account]), the English text ([EnglishText]) and the save ([Saves]). GM commands save at once; the rest when the screen closes, [onClose] told whether it
  * changed (the servers restart with it).
  *
  * Controller: the D-pad moves between choices, A sets the one it is on, B or Start goes back ([Hub]). Touch: tap.
@@ -22,8 +23,16 @@ class SettingsScreen(
 	isGm: Boolean,
 	/** Install / update (false) or remove (true) the English text: the settings are saved first, the servers restart */
 	private val onEnglish: ( remove: Boolean ) -> Unit,
+	private val onSave: ( SaveAction ) -> Unit,
 	private val onClose: ( changed: Boolean ) -> Unit,
 ) {
+	/** What can be done with the save ([Saves]): a copy to keep, another one in its place, or an earlier one of this one */
+	enum class SaveAction( val label: String, val about: String ) {
+		EXPORT( "Export", "Your characters and these settings in one file, to keep or to take to another device." ),
+		IMPORT( "Import", "Replaces your characters and settings with an exported save, or with a ragnarok.db. Yours are backed up first." ),
+		RESTORE( "Backups", "Goes back to an automatic backup. They are in the \"nostalRE Nova\" folder, and stay there if you uninstall the app." ),
+	}
+
 	private val ratesBefore: ServerConf.Rates = ServerConf.rates( context )
 	private var rates: ServerConf.Rates = ratesBefore
 	private val worldBefore: ServerConf.World = ServerConf.world( context )
@@ -78,6 +87,8 @@ class SettingsScreen(
 				addView( toggleRow( helper.label, helperHelp( helper ), { helper !in off } ) { on ->
 					if( on ) off -= helper else off += helper
 				} )
+			addView( section( "SAVE" ).spaced() )
+			addView( saveRow() )
 			addView( Ui.text( context, 12f, Ui.DIM ).apply {
 				text = "Rates, world and helpers take effect when you leave this screen: the server restarts with them."
 				setPadding( 0, Ui.dp( context, 8f ), 0, 0 )
@@ -156,6 +167,35 @@ class SettingsScreen(
 					}, LinearLayout.LayoutParams( -2, Ui.dp( context, 34f ) ).apply { marginStart = Ui.dp( context, 4f ) } )
 			} )
 			addView( credit( context ) )
+		}
+	}
+
+	/** When the save was last backed up, then what can be done with it. */
+	private fun saveRow(): View {
+		val ( last, error ) = Saves.lastBackup( context )
+		val state = when {
+			error != null -> "The last backup failed. $error"
+			last != null -> "Backed up ${DateFormat.getDateTimeInstance( DateFormat.MEDIUM, DateFormat.SHORT ).format( last )}"
+			else -> "Backed up after each session"
+		}
+		return LinearLayout( context ).apply {
+			orientation = LinearLayout.VERTICAL
+			addView( LinearLayout( context ).apply {
+				gravity = Gravity.CENTER_VERTICAL
+				minimumHeight = Ui.dp( context, 44f )
+				for( action in SaveAction.entries )
+					addView( Ui.text( context, 14f ).apply {
+						text = action.label
+						gravity = Gravity.CENTER
+						isFocusable = true
+						isClickable = true
+						background = Ui.choice( context, false )
+						pad( context, 12f, 0f )
+						onFocus( action.about )
+						setOnClickListener { onSave( action ) }
+					}, LinearLayout.LayoutParams( 0, Ui.dp( context, 34f ), 1f ).apply { marginEnd = Ui.dp( context, 4f ) } )
+			} )
+			addView( Ui.text( context, 12f, if( error != null ) Ui.ERROR else Ui.DIM ).apply { text = state } )
 		}
 	}
 

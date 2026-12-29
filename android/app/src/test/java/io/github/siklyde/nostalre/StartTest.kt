@@ -1,0 +1,184 @@
+package io.github.siklyde.nostalre
+
+import android.app.Application
+import android.content.Intent
+import android.os.Environment
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowEnvironment
+import org.robolectric.shadows.ShadowLooper
+import java.io.File
+import java.util.Date
+
+/** Access to all files, which Robolectric has no switch for. */
+@Implements( Environment::class )
+class AllFilesEnvironment : ShadowEnvironment() {
+	companion object {
+		@JvmStatic @Implementation fun isExternalStorageManager() = true
+	}
+}
+
+/** What the app does with the save before the servers get to it. Needs the staged assets (scripts/build-apk.sh). */
+@RunWith( RobolectricTestRunner::class )
+@Config( shadows = [AllFilesEnvironment::class] )
+class StartTest {
+	@get:Rule val folder = TemporaryFolder()
+
+	private val app: Application = RuntimeEnvironment.getApplication()
+	private var activity: ActivityController<MainActivity>? = null
+	private val backups get() = Backups.list( Saves.backups( app ) )
+
+	@Before fun aGameFolderAndAnAccount() {
+		assumeTrue( "the APK's assets are not staged", runCatching { app.assets.open( "ragnarok.db" ).close() }.isSuccess )
+		app.applicationInfo.nativeLibraryDir = folder.newFolder( "lib" ).path
+		ShadowEnvironment.setExternalStorageDirectory( folder.newFolder( "shared" ).toPath() )
+		val game = folder.newFolder( "game" )
+		File( game, "data.grf" ).writeBytes( ByteArray( 46 ).also { header ->
+			"Event Horizon".toByteArray().copyInto( header )
+			header[43] = 3
+		} )
+		GameDir.set( app, game )
+	}
+
+	@After fun close() {
+		activity?.pause()?.stop()?.destroy()
+		// Robolectric runs no service of its own: this takes back the start the hub asked for
+		Robolectric.buildService( ServerService::class.java, Intent( ServerService.ACTION_STOP ) ).create().startCommand( 0, 1 )
+		assertTrue( ServerService.status === ServerStatus.Stopped )
+	}
+
+	private fun save( name: String ) {
+		SaveDb.file( app ).parentFile!!.deleteRecursively()
+		Installer.createSave( app )
+		Account.setName( app, "player" )
+		SaveDb.open( app ).use { it.execSQL( "INSERT INTO `char` (account_id, name, class, base_level) VALUES ((SELECT account_id FROM login WHERE userid = 'player'), ?, 3, 34)", arrayOf( name ) ) }
+	}
+
+	/** Marks this version's files as unpacked: no update */
+	private fun installed() = Installer.run( app )
+
+	private fun start() {
+		activity = Robolectric.buildActivity( MainActivity::class.java, Intent( Intent.ACTION_MAIN ) ).setup()
+	}
+
+	private fun texts( view: View ): List<TextView> = when( view ) {
+		is TextView -> listOf( view )
+		is ViewGroup -> ( 0 until view.childCount ).flatMap { texts( view.getChildAt( it ) ) }
+		else -> emptyList()
+	}
+
+	private fun shown() = texts( activity!!.get().window.decorView )
+
+	private fun until( what: String, condition: () -> Boolean ) {
+		val deadline = System.nanoTime() + 30_000_000_000
+		while( !condition() ) {
+			assertTrue( "$what; on screen: ${shown().map { it.text }}", System.nanoTime() < deadline )
+			ShadowLooper.idleMainLooper()
+			Thread.sleep( 10 )
+		}
+	}
+
+	private fun waitFor( text: String ): TextView {
+		until( text ) { shown().any { text in it.text } }
+		return shown().first { text in it.text }
+	}
+
+	private fun startedServers(): Boolean = shadowOf( app ).peekNextStartedService()?.component?.className == ServerService::class.java.name
+
+	private fun characters() = Saves.store( app ).heroes().map { it.name }
+
+	@Test fun aDamagedSaveIsNotGivenToTheServersAndABackupBringsItBack() {
+		save( "Leaf" )
+		installed()
+		Saves.snapshot( app, Backups.Reason.SESSION )
+		val db = SaveDb.file( app )
+		db.writeBytes( db.readBytes().also { it.fill( 0x5a, 4096 ) } )
+		val damaged = db.readBytes()
+
+		start()
+		waitFor( "Your save is damaged" )
+		assertFalse( startedServers() )
+		assertArrayEquals( damaged, db.readBytes() )
+
+		waitFor( "Leaf (Archer 34)" ).performClick()
+		until( "servers started" ) { startedServers() }
+		assertEquals( listOf( "Leaf" ), characters() )
+		assertEquals( "player", Account.name( app ) )
+		val kept = Saves.backups( app ).listFiles()!!.single { it.name.startsWith( "unopened-" ) }
+		assertArrayEquals( "the damaged one is kept", damaged, File( kept, "ragnarok.db" ).readBytes() )
+	}
+
+	@Test fun anUpdatedAppBacksTheSaveUpBeforeItOpensIt() {
+		save( "Leaf" )
+		installed()
+		shadowOf( app.packageManager ).getInternalMutablePackageInfo( app.packageName ).lastUpdateTime = 1
+		start()
+		until( "servers started" ) { startedServers() }
+		val backup = backups.single()
+		assertTrue( backup.name, backup.name.endsWith( "-update.zip" ) )
+		// as it was: from before the schema was brought up
+		SaveDb.open( Saves.store( app ).inspect( backup ).database, wal = false ).use { assertEquals( 0, SaveSchema.version( it ) ) }
+		SaveDb.open( app ).use { assertEquals( SaveSchema.VERSION, SaveSchema.version( it ) ) }
+	}
+
+	@Test fun aNewInstallOffersTheBackupOfTheOneBefore() {
+		save( "Leaf" )
+		ServerConf.saveRates( app, ServerConf.Rates( baseExp = 5 ) )
+		Saves.snapshot( app, Backups.Reason.SESSION )
+		SaveDb.file( app ).parentFile!!.deleteRecursively()
+		Account.forget( app )
+		ServerConf.saveRates( app, ServerConf.Rates() )
+
+		start()
+		waitFor( "There is a backup of your characters" )
+		assertNull( shadowOf( app ).peekNextStartedService() )
+		waitFor( "Restore it" ).performClick()
+		until( "servers started" ) { startedServers() }
+		assertEquals( listOf( "Leaf" ), characters() )
+		assertEquals( "player", Account.name( app ) )
+		assertEquals( "the settings come back too", 5, ServerConf.rates( app ).baseExp )
+	}
+
+	@Test fun aNewerSaveIsLeftToTheNewerApp() {
+		save( "Leaf" )
+		installed()
+		SaveDb.open( app ).use { it.version = SaveSchema.VERSION + 1 }
+		start()
+		waitFor( "newer version of the app" )
+		assertFalse( startedServers() )
+	}
+
+	@Test fun importingReplacesTheSaveAndBacksUpTheOldOne() {
+		save( "Fern" )
+		val file = Saves.store( app ).export( File( folder.root, "fern.zip" ) ) { BackupInfo( Date(), "0.4.0", 1, "renewal", it, emptyMap() ) }
+		save( "Leaf" )
+		installed()
+		GameSession.played( app, 150000 )
+		Saves.replace( app, Saves.store( app ).inspect( file ) )
+		assertEquals( listOf( "Fern" ), characters() )
+		assertEquals( 0, GameSession.character( app ) )
+		val backup = backups.single { it.name.endsWith( "-import.zip" ) }
+		assertEquals( "Leaf (Archer 34)", BackupFile.info( backup ).heroes() )
+	}
+}

@@ -2,11 +2,13 @@ package io.github.siklyde.nostalre
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
@@ -15,6 +17,13 @@ import android.view.inputmethod.EditorInfo
 import android.text.InputType
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Toast
+import java.io.File
+import java.text.DateFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.concurrent.thread
 
 /**
@@ -26,6 +35,8 @@ class MainActivity : Activity() {
 	companion object {
 		const val ACTION_CHOOSE_DIR = "io.github.siklyde.nostalre.CHOOSE_DIR"
 		private const val REQUEST_DIR = 1
+		private const val REQUEST_EXPORT = 2
+		private const val REQUEST_IMPORT = 3
 		private const val START_TIMEOUT_MS = 180_000L
 		private const val MB = 1024L * 1024
 	}
@@ -38,13 +49,30 @@ class MainActivity : Activity() {
 	private var dirWarning: String? = null
 	/** A folder was just picked: offer the English text (once ever, [EnglishText.offerOnce]) before the hub */
 	private var offerEnglish = false
+	/** Decided on this start: no backup to restore, none before the update, storage low */
+	private var startFresh = false
+	private var skipBackup = false
+	private var lowSpaceSeen = false
 
 	override fun onCreate( savedInstanceState: Bundle? ) {
 		super.onCreate( savedInstanceState )
 		window.addFlags( WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON )
 		window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-		if( intent?.action == ACTION_CHOOSE_DIR )
-			closeGame() // the servers may still run from before this activity
+		when( GameSession.entry( intent?.action, isTaskRoot ) ) {
+			GameSession.Entry.CHOOSE_FOLDER -> closeGame() // the servers may still run from before this activity
+			GameSession.Entry.STEP_ASIDE -> finish()
+			GameSession.Entry.HUB -> Unit
+		}
+	}
+
+	override fun onStart() {
+		super.onStart()
+		ServerService.onStatus = { status -> if( status is ServerStatus.Failed && !busy && hub != null ) showFailure( status ) }
+	}
+
+	override fun onStop() {
+		super.onStop()
+		ServerService.onStatus = null
 	}
 
 	override fun onNewIntent( intent: Intent ) {
@@ -56,7 +84,10 @@ class MainActivity : Activity() {
 	override fun onResume() {
 		super.onResume()
 		val hub = hub
-		if( hub != null )
+		val status = ServerService.status
+		if( hub != null && !busy && status is ServerStatus.Failed )
+			showFailure( status ) // back from a game the servers left
+		else if( hub != null )
 			hub.refresh() // back from another app: stats may have changed, creation in progress stays
 		else if( !busy )
 			proceed()
@@ -95,25 +126,227 @@ class MainActivity : Activity() {
 		if( checkSelfPermission( Manifest.permission.POST_NOTIFICATIONS ) != PackageManager.PERMISSION_GRANTED )
 			requestPermissions( arrayOf( Manifest.permission.POST_NOTIFICATIONS ), 0 )
 
+		( ServerService.status as? ServerStatus.Failed )?.let { return showFailure( it ) }
+
 		busy = true
 		screen( "Preparing…" )
 		thread( name = "start" ) {
-			if( Installer.needed( this ) ) {
-				runOnUiThread { screen( "Unpacking game server…" ) }
-				Installer.run( this )
+			// what is in the way, as the screen to show instead of the hub
+			val problem = runCatching { prepare( gameDir ) }.getOrElse { error ->
+				{ screen( "Couldn't prepare the game: ${error.message}", "Try again" ) { proceed() } }
 			}
-			ServerService.start( this, gameDir )
-			val offer = offerEnglish && EnglishText.offerOnce( this )
-			offerEnglish = false
+			val offer = problem == null && offerEnglish && EnglishText.offerOnce( this )
+			if( problem == null )
+				offerEnglish = false
 			runOnUiThread {
 				busy = false
 				when {
+					problem != null -> problem()
 					offer -> offerEnglish()
 					Account.name( this ) == null -> askName()
 					else -> showHub()
 				}
 			}
 		}
+	}
+
+	/**
+	 * Checks the save, unpacks what an update brought and starts the servers. Off the main thread. The save comes
+	 * first: servers on a damaged one would make it worse, and an updated app backs it up before touching it.
+	 */
+	private fun prepare( gameDir: File ): ( () -> Unit )? {
+		if( ServerService.status is ServerStatus.Stopping ) {
+			runOnUiThread { screen( "Saving…" ) }
+			ServerService.awaitStopped()
+		}
+		if( ServerService.status.alive ) {
+			ServerService.start( this, gameDir )
+			return null
+		}
+		val updated = Installer.needed( this )
+		val health = Saves.store( this ).check()
+		when( health ) {
+			SaveStore.Health.Missing -> {
+				val backups = if( startFresh ) emptyList() else Saves.restorable( this )
+				if( backups.isNotEmpty() )
+					return { offerRestore( backups ) }
+			}
+			is SaveStore.Health.Damaged, is SaveStore.Health.Newer -> {
+				val backups = Saves.restorable( this )
+				return { recover( health, backups ) }
+			}
+			SaveStore.Health.Ok -> if( updated && !skipBackup )
+				runCatching { Saves.snapshot( this, Backups.Reason.UPDATE ) }.onFailure { error ->
+					return {
+						screen( "The app was updated, and your save should be backed up before it is opened. ${error.message}", "Try again",
+							"Continue without a backup" to { skipBackup = true; proceed() } ) { proceed() }
+					}
+				}
+		}
+		if( Saves.lowSpace( this ) && !lowSpaceSeen )
+			return {
+				screen( "Your device's storage is almost full. Your progress can't be saved without room for it: free some space first.",
+					"Try again", "Continue anyway" to { lowSpaceSeen = true; proceed() } ) { proceed() }
+			}
+		if( updated )
+			runOnUiThread { screen( "Unpacking game server…" ) }
+		if( health == SaveStore.Health.Missing )
+			Installer.createSave( this )
+		if( updated || health == SaveStore.Health.Missing )
+			// before unpacking, which marks the update as done
+			Installer.upgradeSave( this )
+		if( updated )
+			Installer.run( this )
+		ServerService.start( this, gameDir )
+		return null
+	}
+
+	/** A new install, and backups of an earlier one. */
+	private fun offerRestore( backups: List<Pair<File, BackupInfo>> ) {
+		val ( file, info ) = backups.first()
+		menu( "There is a backup of your characters on this device, from ${date( info.created )}:\n${info.heroes()}", listOf(
+			"Restore it" to { import( { Saves.store( this ).inspect( file ) }, ask = false ) },
+			"Other backups" to { chooseBackup( backups ) { offerRestore( backups ) } },
+			"Start a new world" to { startFresh = true; proceed() },
+		) )
+	}
+
+	/** The save can't be played: nothing is deleted, and nothing happens to it before the player picks. */
+	private fun recover( health: SaveStore.Health, backups: List<Pair<File, BackupInfo>> ) {
+		val message = if( health is SaveStore.Health.Newer )
+			"Your save was last used by a newer version of the app. Update the app to go on, or go back to a backup from before."
+		else
+			"Your save is damaged and can't be opened. Go back to a backup, or import a save you exported. " +
+				"The damaged one is kept in the backup folder.\n(${( health as? SaveStore.Health.Damaged )?.why?.take( 200 )})"
+		menu( message, listOfNotNull(
+			backups.firstOrNull()?.let { ( file, info ) ->
+				"Restore ${date( info.created )}: ${info.heroes()}" to { import( { Saves.store( this ).inspect( file ) }, ask = false ) }
+			},
+			if( backups.size > 1 ) "Other backups" to { chooseBackup( backups ) { recover( health, backups ) } } else null,
+			"Import a save" to { pickSave() },
+			"Start a new world" to { confirmAbandon( health, backups ) },
+			"Export logs" to { LogExport.ask( this ) },
+		) )
+	}
+
+	private fun confirmAbandon( health: SaveStore.Health, backups: List<Pair<File, BackupInfo>> ) =
+		menu( "Start with no characters? The save that can't be opened is kept in the backup folder.", listOf(
+			"Back" to { recover( health, backups ) },
+			"Start a new world" to {
+				startFresh = true
+				val error = runCatching { Saves.abandon( this ) }.exceptionOrNull()
+				if( error == null ) proceed()
+				else screen( "The save couldn't be put away. ${error.message}", "Back" ) { recover( health, backups ) }
+			},
+		) )
+
+	private fun chooseBackup( backups: List<Pair<File, BackupInfo>>, back: () -> Unit ) = menu(
+		if( backups.isEmpty() ) "There are no backups yet. One is made after each session with a character." else "Go back to which backup?",
+		backups.map { ( file, info ) -> "${date( info.created )}: ${info.heroes()}" to { import( { Saves.store( this ).inspect( file ) }, ask = false ) } } +
+			( "Back" to back ),
+	)
+
+	private fun date( date: Date ) = DateFormat.getDateTimeInstance( DateFormat.MEDIUM, DateFormat.SHORT ).format( date )
+
+	private fun onSaveAction( action: SettingsScreen.SaveAction ) {
+		val name = "nostalre-save-${SimpleDateFormat( "yyyyMMdd-HHmm", Locale.ROOT ).format( Date() )}.zip"
+		when( action ) {
+			SettingsScreen.SaveAction.EXPORT -> pick( Intent( Intent.ACTION_CREATE_DOCUMENT ).addCategory( Intent.CATEGORY_OPENABLE )
+				.setType( "application/zip" ).putExtra( Intent.EXTRA_TITLE, name ), REQUEST_EXPORT )
+			SettingsScreen.SaveAction.IMPORT -> pickSave()
+			SettingsScreen.SaveAction.RESTORE -> {
+				busy = true
+				thread( name = "backups" ) {
+					val backups = Saves.restorable( this )
+					runOnUiThread {
+						busy = false
+						chooseBackup( backups ) { showHub() }
+					}
+				}
+			}
+		}
+	}
+
+	// any type: file managers know neither .db nor every .zip
+	private fun pickSave() = pick( Intent( Intent.ACTION_OPEN_DOCUMENT ).addCategory( Intent.CATEGORY_OPENABLE ).setType( "*/*" ), REQUEST_IMPORT )
+
+	private fun pick( intent: Intent, request: Int ) {
+		try {
+			startActivityForResult( intent, request )
+		} catch( e: ActivityNotFoundException ) {
+			Toast.makeText( this, "This device has no file picker", Toast.LENGTH_LONG ).show()
+		}
+	}
+
+	private fun export( to: Uri ) {
+		thread( name = "export" ) {
+			val error = runCatching { Saves.export( this, to ) }.exceptionOrNull()
+			runOnUiThread {
+				Toast.makeText( this, if( error == null ) "Save exported" else "The save was not exported. ${error.message}", Toast.LENGTH_LONG ).show()
+			}
+		}
+	}
+
+	/** Reads another save with [inspect], [ask]s whether to replace this one, and does it with the servers stopped. */
+	private fun import( inspect: () -> SaveStore.Candidate, ask: Boolean = true ) {
+		busy = true
+		screen( "Reading the save…" )
+		// whatever happens, setup's next step: it checks the save there is then
+		val leave = { busy = false; proceed() }
+		thread( name = "import" ) {
+			val read = runCatching { inspect() }
+			runOnUiThread {
+				val candidate = read.getOrElse { error ->
+					screen( error.message ?: error.toString(), "Back" ) { leave() }
+					return@runOnUiThread
+				}
+				if( !ask )
+					return@runOnUiThread replace( candidate, leave )
+				val heroes = candidate.heroes.joinToString { "${it.name} (${it.job} ${it.level})" }.ifEmpty { "no characters" }
+				screen( "Replace your characters with the ones in this save?\n$heroes" +
+					( candidate.info?.let { "\nFrom ${date( it.created )}, with its settings." } ?: "" ) +
+					"\n\nYours are backed up first.", "Replace", "Cancel" to leave ) { replace( candidate, leave ) }
+			}
+		}
+	}
+
+	private fun replace( candidate: SaveStore.Candidate, leave: () -> Unit ) {
+		screen( "Stopping servers…" )
+		ServerService.stop( this )
+		thread( name = "replace" ) {
+			val error = runCatching {
+				if( !ServerService.awaitStopped() )
+					throw SaveException( "The servers did not stop." )
+				Saves.replace( this, candidate )
+			}.exceptionOrNull()
+			runOnUiThread {
+				if( error == null ) leave()
+				else screen( "The save was not replaced. ${error.message}", "Back" ) { leave() }
+			}
+		}
+	}
+
+	/** The servers gave up: why, and what may help. */
+	private fun showFailure( failure: ServerStatus.Failed ) {
+		val gameDir = GameDir.get( this ) ?: return
+		val again = {
+			ServerService.start( this, gameDir )
+			if( Account.name( this ) == null ) askName() else showHub()
+		}
+		if( failure.reason == ServerStatus.Reason.PORT_TAKEN ) {
+			menu( "Another app uses the game server's port (${failure.port}): maybe the other nostalRE app. Close it, then try again.",
+				listOf( "Try again" to again, "Export logs" to { LogExport.ask( this ) } ) )
+			return
+		}
+		val world = ServerConf.world( this )
+		val ai = failure.name == "map-server" && world.ai
+		menu( "The game server keeps stopping (${failure.name}). The last minute of play may be lost, your characters are not." +
+			if( ai ) " The AI players may be the reason: try without them. You can turn them on again in the settings." else "",
+			listOfNotNull(
+				if( ai ) "Start without AI players" to { ServerConf.saveWorld( this, world.copy( ai = false ) ); again() } else null,
+				"Try again" to again,
+				"Export logs" to { LogExport.ask( this ) },
+			) )
 	}
 
 	private fun askName( error: String? = null ) {
@@ -151,39 +384,52 @@ class MainActivity : Activity() {
 	}
 
 	private fun showHub( selectId: Int = 0 ) {
-		val hub = Hub( this, selectId, { play( it ) }, { showHub( it ) }, { restartServers( it ) } ) { id, remove ->
+		val selected = if( selectId != 0 ) selectId else GameSession.character( this )
+		val hub = Hub( this, selected, { play( it ) }, { showHub( it ) }, { restartServers( it ) }, { id, remove ->
 			if( remove ) removeEnglish( id ) else installEnglish( id )
-		}
+		} ) { onSaveAction( it ) }
 		this.hub = hub
 		setContentView( hub.view() )
 	}
 
-	/** Waits for the servers (still starting after an app start), then enters the game with [charId]. */
+	/** Waits for the servers (still starting after an app start), then enters the game with [charId]; back to it if it is open. */
 	private fun play( charId: Int ) {
+		if( GameSession.open( this ) )
+			return NativeGame.start( this )
+		val gameDir = GameDir.get( this ) ?: return proceed()
 		busy = true
+		// stopped from the notification, or given up on since: Play means start
+		if( !ServerService.status.alive )
+			ServerService.start( this, gameDir )
 		thread( name = "play" ) {
-			val deadline = System.currentTimeMillis() + START_TIMEOUT_MS
-			val ports = ServerService.PORTS
-			for( ( i, port ) in ports.withIndex() ) {
-				if( ServerService.portOpen( port ) )
-					continue
-				runOnUiThread { screen( "Starting servers (${i + 1}/${ports.size})…" ) }
-				while( !ServerService.portOpen( port ) ) {
-					if( System.currentTimeMillis() > deadline ) {
-						runOnUiThread {
-							busy = false
-							screen( "Port $port did not open. Logs: ${Paths( this ).logs}", "Retry" ) { play( charId ) }
-						}
-						return@thread
+			val deadline = SystemClock.elapsedRealtime() + START_TIMEOUT_MS
+			var shown: ServerStatus? = null
+			// by their status, not their ports: another app's servers could be the ones that answer
+			while( ServerService.status !== ServerStatus.Running ) {
+				val status = ServerService.status
+				val failed = status as? ServerStatus.Failed
+				if( failed != null || !status.alive || SystemClock.elapsedRealtime() > deadline ) {
+					runOnUiThread {
+						busy = false
+						if( failed != null ) showFailure( failed )
+						else screen( "The servers did not start. Logs: ${Paths( this ).logs}", "Retry", "Back" to { showHub( charId ) } ) { play( charId ) }
 					}
-					Thread.sleep( 200 )
+					return@thread
 				}
+				if( status !== shown ) {
+					shown = status
+					runOnUiThread { screen( when( status ) {
+						is ServerStatus.Starting -> "Starting servers (${status.step}/${status.steps})…"
+						is ServerStatus.Restarting -> "${status.name} stopped, starting it again…"
+						else -> "Starting servers…"
+					} ) }
+				}
+				Thread.sleep( 100 )
 			}
 			// the game's config written here, off the main thread
 			val prepared = when {
 				!NativeGame.available( this ) -> Result.failure( IllegalStateException( "this APK has no game client" ) )
-				else -> GameDir.get( this )?.let { dir -> runCatching { NativeGame.prepare( this, dir, charId ) } }
-					?: Result.failure( IllegalStateException( "no game folder" ) )
+				else -> runCatching { NativeGame.prepare( this, gameDir, charId ) }
 			}
 			runOnUiThread {
 				busy = false
@@ -199,6 +445,10 @@ class MainActivity : Activity() {
 	override fun onActivityResult( requestCode: Int, resultCode: Int, data: Intent? ) {
 		super.onActivityResult( requestCode, resultCode, data )
 		val uri = data?.data
+		if( resultCode == RESULT_OK && uri != null && requestCode == REQUEST_EXPORT )
+			return export( uri )
+		if( resultCode == RESULT_OK && uri != null && requestCode == REQUEST_IMPORT )
+			return import( { Saves.inspect( this, uri ) } )
 		if( requestCode != REQUEST_DIR || resultCode != RESULT_OK || uri == null )
 			return
 		val dir = GameDir.fromTree( uri )
@@ -271,7 +521,7 @@ class MainActivity : Activity() {
 		val gameDir = GameDir.get( this ) ?: return
 		busy = true
 		screen( "Restarting server…" )
-		stopService( Intent( this, ServerService::class.java ) )
+		ServerService.stop( this )
 		thread( name = "restart" ) {
 			val stopped = ServerService.awaitStopped()
 			if( stopped )
@@ -293,7 +543,7 @@ class MainActivity : Activity() {
 		chooseDir = true
 		busy = true
 		screen( "Stopping servers…" )
-		stopService( Intent( this, ServerService::class.java ) )
+		ServerService.stop( this )
 		thread( name = "stop" ) {
 			// as long as it takes: proceed() starts them again
 			while( !ServerService.awaitStopped() )
@@ -310,6 +560,36 @@ class MainActivity : Activity() {
 		if( hub?.onKey( event ) == true )
 			return true
 		return super.dispatchKeyEvent( event )
+	}
+
+	/** A message over a list of choices, the first one in front; it scrolls when they are many */
+	private fun menu( message: String, options: List<Pair<String, () -> Unit>> ) {
+		hub = null
+		val list = LinearLayout( this ).apply {
+			orientation = LinearLayout.VERTICAL
+			gravity = Gravity.CENTER
+			setPadding( 48, 48, 48, 48 )
+		}
+		list.addView( Ui.text( this, 18f ).apply {
+			text = message
+			gravity = Gravity.CENTER
+		}, LinearLayout.LayoutParams( Ui.dp( this, 560f ), -2 ).apply { bottomMargin = Ui.dp( this@MainActivity, 20f ) } )
+		for( ( i, option ) in options.withIndex() )
+			list.addView( Ui.text( this, 17f, if( i == 0 ) Ui.NIGHT else Ui.PARCHMENT ).apply {
+				text = option.first
+				gravity = Gravity.CENTER
+				isFocusable = true
+				isClickable = true
+				background = Ui.focusable( this@MainActivity, if( i == 0 ) Ui.GOLD else Ui.SLATE )
+				setPadding( Ui.dp( this@MainActivity, 24f ), Ui.dp( this@MainActivity, 12f ), Ui.dp( this@MainActivity, 24f ), Ui.dp( this@MainActivity, 12f ) )
+				setOnClickListener { option.second() }
+			}, LinearLayout.LayoutParams( Ui.dp( this, 480f ), -2 ).apply { bottomMargin = Ui.dp( this@MainActivity, 8f ) } )
+		setContentView( ScrollView( this ).apply {
+			setBackgroundColor( Ui.NIGHT )
+			isFillViewport = true
+			addView( list )
+		} )
+		list.getChildAt( 1 )?.requestFocus()
 	}
 
 	/** A message, a button doing [action], and [other]'s button under it */

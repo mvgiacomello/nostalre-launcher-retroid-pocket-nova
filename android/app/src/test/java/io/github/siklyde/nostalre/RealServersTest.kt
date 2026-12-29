@@ -1,0 +1,105 @@
+package io.github.siklyde.nostalre
+
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * The supervisor over rAthena's own login, char and map servers, built for this machine (scripts/build-server.sh host)
+ * and on ports of their own: what they log and how they stop is what [ServerService.specs] relies on. Skipped without
+ * them.
+ */
+class RealServersTest {
+	@get:Rule val folder = TemporaryFolder()
+
+	private val binaries = File( "../../out/host/bin" )
+	private val database = File( "../../out/build/apk/assets/ragnarok.db" )
+	private val offset = 20_000
+	private val statuses = CopyOnWriteArrayList<ServerStatus>()
+	private val processes = CopyOnWriteArrayList<Pair<String, Process>>()
+	private var supervisor: Supervisor? = null
+
+	private val specs = ServerService.specs( emptyList() ).filter { it.name != "grf-server" }
+		.map { ServerSpec( it.name, it.name, it.args, it.port + offset, it.needed, it.client, it.linked, it.unlinked, it.stopMs ) }
+	private fun log( name: String ) = File( folder.root, "$name.log" )
+
+	private inner class Host : Supervisor.Host {
+		override fun prepare() { }
+		override fun launch( spec: ServerSpec ): Supervisor.Child {
+			Logs.keepPrevious( log( spec.name ) )
+			return ServerProcess.start( File( folder.root, spec.program ), spec.args, File( folder.root, "server" ), File( folder.root, "save" ), log( spec.name ) ) {
+				processes += spec.name to it
+			}
+		}
+		override fun portOpen( port: Int ) = ServerService.portOpen( port )
+		override fun died( spec: ServerSpec, exitCode: Int, uptimeMs: Long ) { }
+		override fun status( status: ServerStatus ) { statuses += status }
+		override fun stopped() { }
+		override fun now() = System.nanoTime() / 1_000_000
+	}
+
+	@Before fun aServerFolderAsTheAppUnpacksIt() {
+		assumeTrue( "no host servers or database built", database.isFile && specs.all { File( binaries, it.program ).canExecute() } )
+		assumeTrue( "ports in use", specs.none { ServerService.portOpen( it.port ) } )
+		// copies: a build may replace them meanwhile
+		for( spec in specs )
+			File( binaries, spec.program ).copyTo( File( folder.root, spec.program ) ).setExecutable( true )
+		database.copyTo( File( folder.newFolder( "save" ), "ragnarok.db" ) )
+		val server = File( folder.root, "server" )
+		for( part in listOf( "conf", "db", "npc" ) )
+			File( "../../server/$part" ).copyRecursively( File( server, part ) )
+		for( import in listOf( "conf/import", "conf/msg_conf/import", "db/import" ) ) {
+			File( server, import ).deleteRecursively()
+			File( server, "$import-tmpl" ).copyRecursively( File( server, import ) )
+		}
+		ServerConf.writeReliability( server )
+		val ( login, char, map ) = specs.map { it.port }
+		File( server, "conf/import/login_conf.txt" ).appendText( "login_port: $login\n" )
+		File( server, "conf/import/char_conf.txt" ).writeText( "login_port: $login\nchar_port: $char\n${ServerConf.TIMESTAMPS}\n" )
+		File( server, "conf/import/map_conf.txt" ).appendText( "char_port: $char\nmap_port: $map\n" )
+	}
+
+	@After fun leaveNothingRunning() {
+		supervisor?.stop()
+		supervisor?.join( 60_000 )
+		processes.forEach { it.second.destroyForcibly() }
+	}
+
+	private fun running() {
+		val deadline = System.nanoTime() + 120_000_000_000
+		while( statuses.lastOrNull() !== ServerStatus.Running ) {
+			assertTrue( "not running; ${specs.joinToString { "${it.name}: ${log( it.name ).takeIf { it.isFile }?.readText()?.takeLast( 500 )}" }}", System.nanoTime() < deadline )
+			Thread.sleep( 50 )
+		}
+	}
+
+	@Test fun aKilledCharServerGetsItsMapServerBackAndAllStopInOrder() {
+		supervisor = Supervisor( specs, ServerService.STOP_ORDER, Host(), RestartPolicy( listOf( 500 ) ) ).also { it.start() }
+		running()
+		val settings = log( "map-server" ).readText()
+		assertFalse( "a setting the server does not know", "Unknown setting" in settings )
+
+		statuses.clear()
+		processes.last { it.first == "char-server" }.second.destroyForcibly()
+		running()
+		assertEquals( "the map server stayed", 1, processes.count { it.first == "map-server" } )
+		assertEquals( 2, processes.count { it.first == "char-server" } )
+
+		supervisor!!.stop()
+		assertTrue( supervisor!!.join( 60_000 ) )
+		assertTrue( processes.none { it.second.isAlive } )
+		val char = log( "char-server" ).readText()
+		val gone = char.lastIndexOf( "has disconnected" )
+		assertTrue( "the char server read the map server's end before its own; $char", gone >= 0 && gone < char.lastIndexOf( "Shutting down" ) )
+		assertTrue( "the map server ended by itself", "Finished." in log( "map-server" ).readText() )
+		assertTrue( "times in the log", Regex( """\[\d\d/\w{3} \d\d:\d\d:\d\d]""" ).containsMatchIn( char ) )
+	}
+}

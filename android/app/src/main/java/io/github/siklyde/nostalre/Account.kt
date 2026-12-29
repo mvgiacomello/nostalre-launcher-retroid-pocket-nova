@@ -38,6 +38,20 @@ object Account {
 		prefs( context ).edit().putString( KEY_NAME, name ).apply()
 	}
 
+	/** After another save took the place of this one: goes by its player account's name, with the password the app uses. */
+	fun adopt( context: Context ) {
+		val name = SaveDb.open( context ).use { db ->
+			playerId( db )?.let { id -> db.rawQuery( "SELECT userid FROM login WHERE account_id = ?", arrayOf( id.toString() ) ).use { if( it.moveToFirst() ) it.getString( 0 ) else null } }
+		}
+		if( name != null )
+			setName( context, name )
+		else
+			forget( context )
+	}
+
+	/** For a new save: the username is asked for again, which makes its account. */
+	fun forget( context: Context ) = prefs( context ).edit().remove( KEY_NAME ).apply()
+
 	fun id( context: Context ): Int? = SaveDb.open( context ).use { playerId( it ) }
 
 	fun isGm( context: Context ): Boolean = SaveDb.open( context ).use { db ->

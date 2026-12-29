@@ -8,29 +8,61 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.Process
+import android.os.SystemClock
+import android.system.OsConstants
+import android.util.Log
 import java.io.File
 import java.io.IOException
-import java.util.Date
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.concurrent.thread
 
-/** Runs the game backend (rAthena's servers, grf-server) as child processes while the app is in use. */
+/**
+ * Runs the game backend (rAthena's servers, grf-server) as child processes while the app is in use, under a
+ * [Supervisor]. It stays in the foreground until the last save is written and backed up, also when the app is swiped
+ * away: Android may end the process at any time after that.
+ */
 class ServerService : Service() {
-
-	/** A backend process: executable from the native library dir, arguments, its port and whether the next one needs it. */
-	private class Proc( val name: String, val lib: String, val args: List<String>, val port: Int, val needed: Boolean = false )
 
 	companion object {
 		const val ACTION_STOP = "io.github.siklyde.nostalre.STOP"
 		const val EXTRA_GAME_DIR = "game_dir"
 		private const val CHANNEL = "server"
+		private const val NOTIFICATION = 1
+		private const val NOTIFICATION_FAILED = 2
+		private const val TAG = "nostalRE"
+		/** Backups during a long session: what a lost or broken save can cost */
+		private const val BACKUP_MINUTES = 30L
 
-		/** Every port the game and the hub need, in start order. */
-		val PORTS = listOf( 6900, 6121, 5121, 8001 )
+		val STOP_ORDER = listOf( "map-server", "char-server", "login-server", "grf-server" )
+
+		/** The servers in start order: char-server needs login-server, map-server needs char-server. */
+		fun specs( grfArgs: List<String> ) = listOf(
+			ServerSpec( "login-server", "libloginserver.so", emptyList(), 6900, needed = true,
+				client = "char-server", linked = "Connection of the char-server" ),
+			// a restarted char-server gets its map-server back, with the character in game and what it had to save
+			ServerSpec( "char-server", "libcharserver.so", emptyList(), 6121, needed = true,
+				client = "map-server", linked = "loading complete", unlinked = "has disconnected" ),
+			// it writes the characters in game as it stops: a slow device must not have it killed over that
+			ServerSpec( "map-server", "libmapserver.so", emptyList(), 5121, stopMs = 30_000 ),
+			ServerSpec( "grf-server", "libgrfserver.so", grfArgs, 8001, stopMs = 5_000 ),
+		)
+
+		/** What the servers are doing. Written on the main thread, or by the supervisor between start and stop */
+		@Volatile var status: ServerStatus = ServerStatus.Stopped
+			private set( value ) {
+				field = value
+				Handler( Looper.getMainLooper() ).post { onStatus?.invoke( value ) }
+			}
+
+		/** Told each new [status], on the main thread: the hub, while it is on screen */
+		var onStatus: ( ( ServerStatus ) -> Unit )? = null
 
 		fun portOpen( port: Int ): Boolean = try {
 			Socket().use { it.connect( InetSocketAddress( "127.0.0.1", port ), 200 ) }
@@ -50,126 +82,220 @@ class ServerService : Service() {
 				}
 		}
 
-		/** Services from their start until every process they started has exited: ports alone miss a server still loading. */
-		private val active = AtomicInteger()
-
-		/** Blocks until the servers have stopped (processes exited, ports closed); false when [timeoutMs] passed first. */
-		fun awaitStopped( timeoutMs: Long = 30_000 ): Boolean {
-			val deadline = System.currentTimeMillis() + timeoutMs
-			while( active.get() > 0 || PORTS.any { portOpen( it ) } ) {
-				if( System.currentTimeMillis() > deadline )
+		/** Blocks until the servers have exited and the save is complete; false when [timeoutMs] passed first. */
+		fun awaitStopped( timeoutMs: Long = 90_000 ): Boolean {
+			val deadline = SystemClock.elapsedRealtime() + timeoutMs
+			while( status.alive ) {
+				if( SystemClock.elapsedRealtime() > deadline )
 					return false
-				Thread.sleep( 200 )
+				Thread.sleep( 100 )
 			}
 			return true
 		}
 
+		/** Starts the servers, once they have stopped if they are stopping; nothing when they run. */
 		fun start( context: Context, gameDir: File ) {
-			context.startForegroundService( Intent( context, ServerService::class.java ).putExtra( EXTRA_GAME_DIR, gameDir.path ) )
+			val before = status
+			if( !before.alive )
+				status = ServerStatus.Starting( "login-server", 1, STOP_ORDER.size )
+			try {
+				context.startForegroundService( Intent( context, ServerService::class.java ).putExtra( EXTRA_GAME_DIR, gameDir.path ) )
+			} catch( e: RuntimeException ) {
+				status = before
+				throw e
+			}
+		}
+
+		/** Asks them to save and stop; [awaitStopped] tells when they have. */
+		fun stop( context: Context ) {
+			if( status.alive )
+				context.startService( Intent( context, ServerService::class.java ).setAction( ACTION_STOP ) )
 		}
 	}
 
-	private val running = mutableListOf<Pair<String, Process>>()
-	private var launcher: Thread? = null
-	@Volatile private var stopping = false
+	private val main = Handler( Looper.getMainLooper() )
+	private var supervisor: Supervisor? = null
+	private var stopping = false
+	/** To start once the current run is over */
+	private var next: File? = null
+	private var lastStart = 0
+	private var backups: ScheduledExecutorService? = null
 
 	override fun onBind( intent: Intent? ): IBinder? = null
 
 	override fun onStartCommand( intent: Intent?, flags: Int, startId: Int ): Int {
+		lastStart = startId
 		if( intent?.action == ACTION_STOP ) {
-			stopSelf()
+			next = null
+			shutdown()
 			return START_NOT_STICKY
 		}
-		startForeground( 1, notification( "Running" ), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE )
-		val gameDir = intent?.getStringExtra( EXTRA_GAME_DIR )
-		if( launcher == null && gameDir != null ) {
-			active.incrementAndGet()
-			launcher = thread( name = "launcher" ) { launch( File( gameDir ) ) }
+		startForeground( NOTIFICATION, notification( describe( status ) ), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE )
+		val gameDir = intent?.getStringExtra( EXTRA_GAME_DIR )?.let { File( it ) }
+		when {
+			gameDir == null -> if( supervisor == null ) finished( ServerStatus.Stopped )
+			supervisor == null -> launch( gameDir )
+			stopping -> next = gameDir
 		}
 		return START_NOT_STICKY
 	}
 
-	// app swiped away from recents: shut the servers down so they save
+	// app swiped away from recents: the servers save and stop, the service stays until they have
 	override fun onTaskRemoved( rootIntent: Intent? ) {
-		stopSelf()
+		next = null
+		shutdown()
 	}
 
+	// only from outside while they run (Android ending the service): what can still be done
 	override fun onDestroy() {
-		stopping = true
-		thread( name = "shutdown" ) {
-			launcher?.join() // may still be starting one
-			val procs = synchronized( running ) { running.toList().asReversed() }
-			procs.forEach { it.second.destroy() } // SIGTERM: rAthena saves and exits
-			procs.forEach { ( _, p ) -> if( !p.waitFor( 10, TimeUnit.SECONDS ) ) p.destroyForcibly().waitFor( 5, TimeUnit.SECONDS ) }
-			if( launcher != null )
-				active.decrementAndGet()
-		}
+		backups?.shutdownNow()
+		supervisor?.stop()
 	}
 
 	private fun launch( gameDir: File ) {
-		val paths = Paths( this )
-		// unwritten (storage full...): the servers start with the rates and NPCs the files already have
-		runCatching { ServerConf.writeBattle( this ) }
-		runCatching { ServerConf.writeHelpers( this ) }
-		runCatching { ServerConf.writeWings( this ) }
-		val procs = listOf(
-			// char-server needs login-server, map-server needs char-server
-			Proc( "login-server", "libloginserver.so", emptyList(), 6900, needed = true ),
-			Proc( "char-server", "libcharserver.so", emptyList(), 6121, needed = true ),
-			Proc( "map-server", "libmapserver.so", emptyList(), 5121 ),
+		stopping = false
+		getSystemService( NotificationManager::class.java ).cancel( NOTIFICATION_FAILED )
+		val ai = ServerConf.world( this ).ai
+		supervisor = Supervisor(
 			// the same archives as the game, in its order (GameDir.archives)
 			// the game folder's loose files, then the installed English text under them
-			Proc( "grf-server", "libgrfserver.so", LooseFiles.grfServerArgs( gameDir,
-				EnglishText.Dirs( this ).root.takeIf { EnglishText.installed( this ) }, GameDir.archives( gameDir ) ), 8001 ),
-		)
-		for( proc in procs ) {
-			if( stopping )
-				return
-			val log = File( paths.logs, "${proc.name}.log" ).also { Logs.keepPrevious( it ) }
-			val process = ProcessBuilder( listOf( File( paths.bin, proc.lib ).path ) + proc.args )
-				.directory( paths.server )
-				.redirectErrorStream( true )
-				.redirectOutput( log )
-				.apply {
-					// keep the working directory: the binaries live apart from conf/ (rAthena chdirs to argv[0]'s dir)
-					environment()["RA_KEEP_CWD"] = "1"
-					environment()["RA_SQLITE_DIR"] = paths.save.path
-				}
-				.start()
-			synchronized( running ) { running += proc.name to process }
-			thread( name = "watch-${proc.name}" ) {
-				val code = process.waitFor()
-				// how it ended, for a bug report: a server that dies mid-game leaves no line of its own
-				val reason = if( stopping ) "stopped by the app" else "stopped by itself"
-				runCatching { log.appendText( "\n[nostalRE] ${proc.name} exited with code $code ($reason) at ${Date()}\n" ) }
-				if( !stopping )
-					getSystemService( NotificationManager::class.java ).notify( 1, notification( "${proc.name} stopped (exit $code)" ) )
-			}
-			if( proc.needed )
-				waitPort( proc.port, process )
+			specs( LooseFiles.grfServerArgs( gameDir,
+				EnglishText.Dirs( this ).root.takeIf { EnglishText.installed( this ) }, GameDir.archives( gameDir ) ) ),
+			STOP_ORDER,
+			Host(),
+			// the AI players are the likely cause then, and can be turned off: ask sooner
+			RestartPolicy( limit = { name -> if( name == "map-server" && ai ) 3 else 5 } ),
+		).also { it.start() }
+		backups = Executors.newSingleThreadScheduledExecutor().also {
+			it.scheduleWithFixedDelay( { backUp(); warnOfSpace() }, BACKUP_MINUTES, BACKUP_MINUTES, TimeUnit.MINUTES )
 		}
 	}
 
-	private fun waitPort( port: Int, process: Process ) {
-		while( !stopping && process.isAlive && !portOpen( port ) )
-			Thread.sleep( 100 )
+	private fun shutdown() {
+		val running = supervisor
+		if( running == null ) {
+			finished( ServerStatus.Stopped )
+			return
+		}
+		stopping = true
+		running.stop()
 	}
 
-	private fun notification( text: String ): Notification {
+	/** Every server has exited, the save is backed up. */
+	private fun finished( last: ServerStatus ) {
+		supervisor = null
+		backups?.shutdownNow()
+		backups = null
+		val again = next
+		next = null
+		if( again != null ) {
+			launch( again )
+			return
+		}
+		status = last
+		if( last is ServerStatus.Failed )
+			getSystemService( NotificationManager::class.java ).notify( NOTIFICATION_FAILED, notification( describe( last ), running = false ) )
+		stopForeground( STOP_FOREGROUND_REMOVE )
+		// not when a start came in since: that one is for this service too
+		stopSelf( lastStart )
+	}
+
+	private fun backUp() {
+		runCatching { Saves.snapshot( this, Backups.Reason.SESSION ) }.onFailure { Log.w( TAG, "no backup: ${it.message}" ) }
+	}
+
+	/** Without room the servers can't write the save either: said while something can still be done. */
+	private fun warnOfSpace() {
+		if( Saves.lowSpace( this ) && status === ServerStatus.Running )
+			getSystemService( NotificationManager::class.java ).notify( NOTIFICATION, notification( "Storage almost full: your progress may not be saved" ) )
+	}
+
+	private inner class Host : Supervisor.Host {
+		private val paths = Paths( this@ServerService )
+
+		override fun prepare() {
+			paths.logs.mkdirs()
+			runCatching { endLeftovers() }
+			// unwritten (storage full...): the servers start with the rates and NPCs the files already have
+			runCatching { ServerConf.writeReliability( paths.server ) }
+			runCatching { ServerConf.writeBattle( this@ServerService ) }
+			runCatching { ServerConf.writeHelpers( this@ServerService ) }
+			runCatching { ServerConf.writeWings( this@ServerService ) }
+		}
+
+		/**
+		 * Servers of a run whose app was killed: they would hold the ports, and write the same save. An app sees only
+		 * its own processes in /proc.
+		 */
+		private fun endLeftovers() {
+			val programs = specs( emptyList() ).map { it.program }
+			fun leftovers() = File( "/proc" ).listFiles().orEmpty().mapNotNull { it.name.toIntOrNull() }.filter { pid ->
+				runCatching { File( "/proc/$pid/cmdline" ).readText().substringBefore( '\u0000' ).substringAfterLast( '/' ) }.getOrNull() in programs
+			}
+			val found = leftovers().ifEmpty { return }
+			found.forEach { Process.sendSignal( it, OsConstants.SIGTERM ) }
+			val deadline = now() + 10_000
+			while( leftovers().isNotEmpty() && now() < deadline )
+				Thread.sleep( 200 )
+			leftovers().forEach { Process.sendSignal( it, OsConstants.SIGKILL ) }
+		}
+
+		override fun launch( spec: ServerSpec ): Supervisor.Child {
+			val log = File( paths.logs, "${spec.name}.log" ).also { Logs.keepPrevious( it ) }
+			return ServerProcess.start( File( paths.bin, spec.program ), spec.args, paths.server, paths.save, log )
+		}
+
+		override fun portOpen( port: Int ) = ServerService.portOpen( port )
+
+		override fun died( spec: ServerSpec, exitCode: Int, uptimeMs: Long ) {
+			Log.w( TAG, "${spec.name} ended by itself: ${ServerProcess.describe( exitCode )}" )
+			AppExits.server( this@ServerService, spec.name, exitCode, uptimeMs )
+		}
+
+		override fun status( status: ServerStatus ) {
+			if( !status.alive ) {
+				// on the main thread, where starts come in too: the next one finds either this run or none
+				main.post { finished( status ) }
+				return
+			}
+			if( status === ServerService.status )
+				return
+			ServerService.status = status
+			getSystemService( NotificationManager::class.java ).notify( NOTIFICATION, notification( describe( status ) ) )
+		}
+
+		override fun stopped() = backUp()
+
+		override fun now() = SystemClock.elapsedRealtime()
+	}
+
+	private fun describe( status: ServerStatus ) = when( status ) {
+		is ServerStatus.Starting -> "Starting (${status.step}/${status.steps})"
+		is ServerStatus.Restarting -> "${status.name} stopped, starting it again"
+		is ServerStatus.Stopping -> "Saving"
+		is ServerStatus.Failed -> "The game server stopped. Tap to see what to do."
+		else -> "Running"
+	}
+
+	private fun notification( text: String, running: Boolean = true ): Notification {
 		val manager = getSystemService( NotificationManager::class.java )
 		manager.createNotificationChannel( NotificationChannel( CHANNEL, "Game server", NotificationManager.IMPORTANCE_LOW ) )
-		val open = PendingIntent.getActivity( this, 0, Intent( this, MainActivity::class.java ), PendingIntent.FLAG_IMMUTABLE )
+		val open = PendingIntent.getActivity( this, 0, GameSession.resumeIntent( this ), PendingIntent.FLAG_IMMUTABLE )
 		val stop = PendingIntent.getService( this, 1, Intent( this, ServerService::class.java ).setAction( ACTION_STOP ), PendingIntent.FLAG_IMMUTABLE )
-		val folder = PendingIntent.getActivity( this, 2,
-			Intent( this, MainActivity::class.java ).setAction( MainActivity.ACTION_CHOOSE_DIR ), PendingIntent.FLAG_IMMUTABLE )
+		val folder = PendingIntent.getActivity( this, 2, GameSession.chooseFolderIntent( this ), PendingIntent.FLAG_IMMUTABLE )
 		return Notification.Builder( this, CHANNEL )
 			.setSmallIcon( android.R.drawable.ic_media_play )
 			.setContentTitle( getString( R.string.app_name ) )
 			.setContentText( text )
 			.setContentIntent( open )
-			.setOngoing( true )
-			.addAction( Notification.Action.Builder( null, "Stop", stop ).build() )
-			.addAction( Notification.Action.Builder( null, "Game folder", folder ).build() )
+			.setOngoing( running )
+			.setAutoCancel( !running )
+			.apply {
+				if( running ) {
+					addAction( Notification.Action.Builder( null, "Stop", stop ).build() )
+					addAction( Notification.Action.Builder( null, "Game folder", folder ).build() )
+				}
+			}
 			.build()
 	}
 }

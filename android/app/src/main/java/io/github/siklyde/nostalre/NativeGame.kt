@@ -1,7 +1,6 @@
 package io.github.siklyde.nostalre
 
 import android.app.Activity
-import android.content.Intent
 import android.system.Os
 import org.json.JSONArray
 import org.json.JSONObject
@@ -17,7 +16,7 @@ object NativeGame {
 
 	fun available( activity: Activity ) = File( activity.applicationInfo.nativeLibraryDir, LIB ).isFile
 
-	fun start( activity: Activity ) = activity.startActivity( Intent( activity, GameActivity::class.java ) )
+	fun start( activity: Activity ) = GameSession.show( activity )
 
 	/**
 	 * config.json for [start]: keeps what the client saved (window layout, options), sets what the app decides.
@@ -43,6 +42,9 @@ object NativeGame {
 			put( "char_id", charId )
 		} )
 		file.writeText( config.toString( 2 ) )
+		GameSession.played( activity, charId )
+		// a crash of the last run goes on record with its log
+		runCatching { AppExits.collectGame( activity ) }
 		// the client writes client.log anew each run: keep the one before, maybe a crash's
 		Logs.keepPrevious( File( activity.filesDir, "client.log" ) )
 	}

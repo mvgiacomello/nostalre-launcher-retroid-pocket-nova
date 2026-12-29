@@ -2,9 +2,11 @@ package io.github.siklyde.nostalre
 
 import android.content.Context
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.util.zip.ZipInputStream
 
-/** Unpacks the bundled server data after each install or update. */
+/** Unpacks the bundled server data after each install or update; creates and upgrades the save. */
 object Installer {
 	private const val KEY = "installed_update_time"
 
@@ -14,12 +16,40 @@ object Installer {
 	fun run( context: Context ) {
 		val paths = Paths( context )
 		unzip( context, "server.zip", paths.server )
-		paths.save.mkdirs()
 		paths.logs.mkdirs()
-		val db = File( paths.save, "ragnarok.db" )
-		if( !db.exists() )
-			context.assets.open( "ragnarok.db" ).use { input -> db.outputStream().use { input.copyTo( it ) } }
 		prefs( context ).edit().putLong( KEY, updateTime( context ) ).apply()
+	}
+
+	/** An empty save where there is none. In one step: cut short, half a file would pass for the player's save. */
+	fun createSave( context: Context ) {
+		val db = SaveDb.file( context )
+		if( db.exists() )
+			return
+		val part = File( db.path + ".part" )
+		freshSave( context, part )
+		if( !part.renameTo( db ) )
+			throw IOException( "couldn't create ${db.path}" )
+	}
+
+	/** Brings the save up to the servers' database of this app version; before they start, and after an import. */
+	fun upgradeSave( context: Context ) {
+		val fresh = File( context.cacheDir, "fresh.db" )
+		try {
+			freshSave( context, fresh )
+			Saves.store( context ).upgrade( fresh )
+		} finally {
+			fresh.delete()
+		}
+	}
+
+	private fun freshSave( context: Context, dest: File ) {
+		dest.parentFile?.mkdirs()
+		context.assets.open( "ragnarok.db" ).use { input ->
+			FileOutputStream( dest ).use { out ->
+				input.copyTo( out )
+				out.fd.sync()
+			}
+		}
 	}
 
 	private fun unzip( context: Context, asset: String, dest: File ) {

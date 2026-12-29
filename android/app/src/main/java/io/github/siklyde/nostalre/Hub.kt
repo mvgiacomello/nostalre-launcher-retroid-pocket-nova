@@ -32,6 +32,10 @@ import kotlin.math.abs
  * Start opens the settings ([SettingsScreen]), Select exports the logs ([LogExport]). Touch: swipe or tap a neighbour to step, and the buttons along the bottom.
  * [onRestart] starts the servers again with new rates or helper NPCs (picked in the settings), then the hub selecting a
  * character. [onEnglish] installs (or with true removes) the English text ([EnglishText]), then restarts the servers.
+ * [onSave] exports, imports or restores the save ([Saves]).
+ *
+ * The character last played comes first, and Play reads Continue on it. With the game still open ([GameSession.open]),
+ * Continue goes back to it whoever is chosen.
  */
 class Hub(
 	private val context: Context,
@@ -40,6 +44,7 @@ class Hub(
 	private val onChanged: ( selectId: Int ) -> Unit,
 	private val onRestart: ( selectId: Int ) -> Unit,
 	private val onEnglish: ( selectId: Int, remove: Boolean ) -> Unit,
+	private val onSave: ( SettingsScreen.SaveAction ) -> Unit,
 ) {
 
 	companion object {
@@ -55,6 +60,7 @@ class Hub(
 
 	private var characters = emptyList<Character>()
 	private var selected = 0
+	private var gameOpen = false
 	private var hairLimits: ServerConf.Hair? = null
 	private var startPlaces = "" to ""
 	private var creator: Creator? = null
@@ -156,6 +162,7 @@ class Hub(
 	fun refresh() = load( characters.getOrNull( selected )?.id ?: selectId )
 
 	private fun load( selectId: Int ) {
+		gameOpen = GameSession.open( context )
 		thread( name = "hub" ) {
 			val loaded = runCatching {
 				val list = Account.id( context )?.let { Characters.list( context, it ) }.orEmpty()
@@ -224,7 +231,8 @@ class Hub(
 
 		val character = characters.getOrNull( selected )
 		deleteHint.visibility = if( character != null ) View.VISIBLE else View.GONE
-		Ui.hintLabel( playHint ).text = if( character != null ) "Play" else "Create"
+		val last = character != null && character.id == GameSession.character( context )
+		Ui.hintLabel( playHint ).text = if( gameOpen || last ) "Continue" else if( character != null ) "Play" else "Create"
 		if( character == null ) {
 			showNew()
 			return
@@ -247,7 +255,7 @@ class Hub(
 		place.text = map
 		zeny.text = "${"%,d".format( character.zeny )} z"
 		played.text = playedAgo( character.lastLogin )
-		help.text = "Enter $map as ${character.name}."
+		help.text = if( gameOpen ) "Your game is still open: go back to it." else "Enter $map as ${character.name}."
 	}
 
 	private fun showNew() {
@@ -257,13 +265,15 @@ class Hub(
 		listOf( hp, sp, ap ).forEach { it.visibility = View.GONE }
 		statsColumn.visibility = View.INVISIBLE
 		placeColumn.visibility = View.INVISIBLE
-		help.text = "Make a Human or a Doram in a free slot."
+		help.text = if( gameOpen ) "Your game is still open: go back to it." else "Make a Human or a Doram in a free slot."
 	}
 
 	/** A or Enter: play the chosen one, or make a character on the last stop. */
 	private fun primary() {
 		val character = characters.getOrNull( selected )
-		if( character != null ) onPlay( character.id ) else startCreating()
+		if( gameOpen ) onPlay( GameSession.character( context ) )
+		else if( character != null ) onPlay( character.id )
+		else startCreating()
 	}
 
 	fun onKey( event: KeyEvent ): Boolean {
@@ -349,7 +359,7 @@ class Hub(
 	private fun openSettings( isGm: Boolean ) {
 		if( creator != null || settingsScreen != null )
 			return
-		val screen = SettingsScreen( context, isGm, { remove -> onEnglish( selectedId(), remove ) } ) { changed -> closeSettings( changed ) }
+		val screen = SettingsScreen( context, isGm, { remove -> onEnglish( selectedId(), remove ) }, onSave ) { changed -> closeSettings( changed ) }
 		settingsScreen = screen
 		select.visibility = View.GONE
 		root.addView( screen.view() )
