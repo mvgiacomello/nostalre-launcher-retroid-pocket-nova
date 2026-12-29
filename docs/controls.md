@@ -1,7 +1,7 @@
 # Controls
 
-These are the defaults. In the game, *Menu*, *Settings*, *Controller* moves any button but the D-pad and the sticks to
-another one, and has a Nintendo layout (A and B, X and Y swapped).
+These are the defaults. In the game, *Menu*, *Settings*, *Controller* moves any button to another one, has a Nintendo
+layout (A and B, X and Y swapped), and sets what the back buttons and the D-pad do in the field.
 
 ## In the field
 
@@ -10,7 +10,11 @@ another one, and has a Nintendo layout (A and B, X and Y swapped).
 | Left stick | Walk |
 | Right stick | Move the cursor |
 | A / B | Left click / right click, at the cursor |
-| X | Attack the nearest monster |
+| X | Attack the locked target, else the nearest monster |
+| D-pad left / right | Lock the enemy to that side, without attacking it; with Select, a player |
+| B | also lets a locked target go |
+| D-pad up / down | The world map / the skill bar's slot 2 |
+| M1, M2 (on the back) | The skill bar's slot 1 / sit down, stand up |
 | Y | Pick up the nearest item, or talk to the nearest NPC |
 | L1, R1 or both, held, with A, B, X or Y | Use a slot of the skill bar |
 | Select + L1 / R1 | The skill bar's previous or next set |
@@ -24,7 +28,8 @@ another one, and has a Nintendo layout (A and B, X and Y swapped).
 
 The skill bar has 36 slots, in three sets of twelve: four with L1, four with L1 and R1, four with R1. The row at the bottom
 shows which button fires what. *Controller* also sets whether the row fades, and what the wheel's eight places open: at first
-inventory, equipment, skills, status, quests, party, emotes and the world map.
+inventory, equipment, skills, status, quests, party, emotes and the world map. A skill that needs a target starts its aim at the
+locked one. *Controller* can also make X lock first and attack second, and a quick press cast at the lock at once.
 
 ## In menus, dialogs and shops
 
@@ -49,6 +54,5 @@ new one, Start opens the settings and Select a help page.
 Everything can also be tapped. The stick at the bottom left walks, *Attack* attacks the nearest monster with the skill bar
 around it, and *Talk* appears near an NPC. Tapping the chat line opens the keyboard.
 
-## Not there yet
-
-Choosing a target with the D-pad without attacking it, and the Nova's M1 and M2 as buttons of their own.
+Other handhelds' back buttons may send something else: the log then says `no button for Android keycode`, with the number to
+put into an issue.

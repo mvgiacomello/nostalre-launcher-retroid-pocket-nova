@@ -16,6 +16,7 @@ What this fork changes for players and builders, newest first. The original proj
 - **Classic,** the pre-renewal game, as a second world with characters of its own (in builds made with `make build-classic`).
 - **The controller,** mostly by alvarodms: a skill bar that shows its buttons, remapping, a quick wheel, and quests, party,
   selection boxes, upgrades, death and teleport menus without touch.
+- **Target lock:** the D-pad chooses whom to fight without attacking, and the back buttons and D-pad take a job of your choice.
 - **AI players,** mostly by alvarodms: they join your party, camp in parties you can join, keep shops in towns, and take
   their level from the map. Also the Booster Event, a pickup area, and a pillar of light over rare drops.
 - **Companions** of up to five, set in the app.
@@ -58,4 +59,3 @@ What this fork changes for players and builders, newest first. The original proj
 
 - Companions leave at logout and do not come back, stay out of instances and mostly avoid bosses.
 - Classic has not been played through, and loads with errors about Renewal items of the Booster Event.
-- Aiming at a target with the D-pad.
