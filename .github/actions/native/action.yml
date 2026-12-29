@@ -1,0 +1,39 @@
+# What every Linux job that compiles needs: packages, this project's Python, and the caches of cargo and of the servers'
+# C++ (ccache). Call it after the checkout.
+name: Native build tools
+description: Packages, Python and compiler caches for the Rust and C++ parts
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      # the last line is what the client links or looks for on a desktop
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          ccache ninja-build sqlite3 libsqlite3-dev zlib1g-dev \
+          pkg-config libasound2-dev libx11-dev libxkbcommon-dev libwayland-dev
+    - shell: bash
+      run: make venv
+    - id: ccache
+      shell: bash
+      # CMake takes the launchers from the environment, so the build scripts need not know of them
+      run: |
+        {
+          echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+          echo "CCACHE_DIR=$HOME/.cache/ccache"
+          echo "CCACHE_MAXSIZE=600M"
+        } >> "$GITHUB_ENV"
+        echo "server=$(git rev-parse HEAD:server)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ccache
+        # saved again only when the servers' source moved: the caches of all branches share 10 GB
+        key: ccache-${{ github.job }}-${{ steps.ccache.outputs.server }}
+        restore-keys: ccache-${{ github.job }}-
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: |
+          client
+          english

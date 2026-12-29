@@ -1,0 +1,23 @@
+{
+	"rust-analyzer.linkedProjects": ["client/Cargo.toml", "english/Cargo.toml"],
+	"cmake.configureOnOpen": false,
+	"java.import.gradle.enabled": false,
+	"python.defaultInterpreterPath": "${workspaceFolder}/out/venv/bin/python3",
+	"python.testing.unittestEnabled": true,
+	"python.testing.unittestArgs": ["-s", "tests/unit", "-t", "."],
+	"files.watcherExclude": {
+		"**/target/**": true,
+		"out/**": true,
+		"backups/**": true,
+		"game-data/**": true,
+		"android/**/build/**": true
+	},
+	"search.exclude": {
+		"**/target": true,
+		"out": true,
+		"backups": true,
+		"game-data": true,
+		"android/**/build": true,
+		"client/vendor": true
+	}
+}

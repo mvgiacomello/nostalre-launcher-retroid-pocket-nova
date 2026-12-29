@@ -1,0 +1,50 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Build app",
+			"detail": "All parts, out/nostalre.apk",
+			"type": "shell",
+			"command": "make build",
+			"problemMatcher": ["$rustc", "$gcc"],
+			"group": "build"
+		},
+		{
+			"label": "Repack app",
+			"detail": "Kotlin or data changes, around the native parts as last built",
+			"type": "shell",
+			"command": "make build-fast",
+			"problemMatcher": [],
+			"group": { "kind": "build", "isDefault": true }
+		},
+		{
+			"label": "Build host servers and tools",
+			"detail": "What the component and integration tests run",
+			"type": "shell",
+			"command": "make build-host",
+			"problemMatcher": ["$rustc", "$gcc"],
+			"group": "build"
+		},
+		{
+			"label": "All tests",
+			"detail": "Needs no device and no game files",
+			"type": "shell",
+			"command": "make test",
+			"problemMatcher": ["$rustc", "$gcc"],
+			"group": { "kind": "test", "isDefault": true }
+		},
+		{
+			"label": "Script and tool tests",
+			"type": "shell",
+			"command": "make test-unit-python",
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Lint (fast)",
+			"type": "shell",
+			"command": "make lint-fast",
+			"problemMatcher": []
+		}
+	]
+}

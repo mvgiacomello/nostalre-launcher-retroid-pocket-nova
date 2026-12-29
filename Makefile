@@ -12,13 +12,14 @@ WITH_ENV := source scripts/common.sh;
 ERA ?= renewal
 APK ?=
 
-.PHONY: help setup doctor \
+.PHONY: help setup venv doctor \
 	build build-classic build-fast build-client build-server build-bridge build-english build-test-app build-host \
 	install install-only backup-save \
 	run run-servers run-script \
 	test test-unit test-unit-python test-unit-rust test-unit-kotlin test-unit-cpp test-component test-integration \
 	test-device test-custom-npcs test-population \
-	lint lint-fast check-data ci
+	lint lint-fast check-data generate check ci \
+	upstream release
 
 help: ## List what there is
 	@awk 'BEGIN { FS = ":.*?## " } /^## / { printf "\n\033[1m%s\033[0m\n", substr($$0, 4) } /^[a-zA-Z0-9_-]+:.*## / { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 }' $(firstword $(MAKEFILE_LIST))
@@ -26,6 +27,13 @@ help: ## List what there is
 ## Setup
 setup: ## Prepare this checkout: submodules, Python, Rust target and components; say what else is missing
 	@scripts/setup.sh
+
+venv: out/venv/.ready ## Only the project's Python (out/venv), for the table generators
+
+out/venv/.ready: scripts/requirements.txt
+	[ -x out/venv/bin/python3 ] || python3 -m venv out/venv
+	out/venv/bin/python3 -m pip install --quiet --disable-pip-version-check -r $<
+	@touch $@
 
 doctor: ## Only say what is missing
 	@scripts/setup.sh --check
@@ -122,8 +130,8 @@ test-population: ## The population engine on local servers
 	scripts/test-population.sh
 
 ## Check
-lint: ## Static checks: shell, workflows, Python, JSON, Rust, Android
-	scripts/lint.sh
+lint: ## Static checks: shell, workflows, Python, JSON, Rust, Android (CHECKS="shell json" runs only those)
+	scripts/lint.sh $(CHECKS)
 
 lint-fast: ## The ones that take seconds
 	scripts/lint.sh shell shellcheck actionlint python json rustfmt
@@ -131,4 +139,16 @@ lint-fast: ## The ones that take seconds
 check-data: ## The tables generated from the server's data match it
 	scripts/check-generated.sh
 
-ci: lint check-data test ## All that CI runs, but the Android package
+generate: ## Write those tables anew, after a change in server/ (the packet table too: make build-host first)
+	scripts/check-generated.sh --write
+
+check: lint check-data test ## Every check that needs neither the device nor game files
+
+ci: check build-classic ## All that CI runs: the checks, then the app with both worlds
+
+## Publish and follow
+upstream: ## What the projects we follow have that we do not; changes nothing
+	scripts/upstream-status.sh
+
+release: ## A release's files in out/release/, from committed code (TAG=nova-vX.Y.Z checks it, UNSIGNED=1 works without the key)
+	scripts/release.sh $(if $(TAG),--tag "$(TAG)") $(if $(UNSIGNED),--allow-unsigned)

@@ -1,8 +1,9 @@
-# The submodules are not here: they are moved by hand, with the device test (docs/upstream-sync.md)
+# The submodules are not here: they are moved by hand, with the device test (docs/upstreams.md)
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # the composite actions are looked for only where they are named
+    directories: [/, /.github/actions/*]
     schedule: { interval: monthly }
     groups:
       actions: { patterns: ["*"] }
@@ -19,3 +20,5 @@ updates:
   - package-ecosystem: pip
     directory: /scripts
     schedule: { interval: monthly }
+    groups:
+      python: { patterns: ["*"] }

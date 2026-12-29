@@ -1,5 +1,5 @@
-# The same targets as on a developer's machine: `make ci` runs all of this but the Android package.
-# Needs no game files and no secrets: the package is signed with a key made on the runner, for trying a change only.
+# Every job runs Make targets, the ones of `make ci` on a developer's machine: a failure here can be repeated there.
+# Needs no game files and no secrets: the app is signed with a key made on the runner, for trying a change only.
 name: CI
 
 on:
@@ -7,12 +7,14 @@ on:
     branches: [main, nova]
   pull_request:
   workflow_dispatch:
+  # a release runs all of it first (release.yml)
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -22,7 +24,6 @@ env:
   CARGO_PROFILE_DEV_DEBUG: 0
   # a missing tool or build fails instead of skipping
   TEST_STRICT: 1
-  CLIENT_PACKAGES: pkg-config libasound2-dev libx11-dev libxkbcommon-dev libwayland-dev
 
 jobs:
   static:
@@ -30,19 +31,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-        with: { submodules: recursive }
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ${{ env.CLIENT_PACKAGES }}
-      - run: rustup component add rustfmt clippy
-        working-directory: client
-      - run: rustup component add rustfmt clippy
-        working-directory: english
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            client
-            english
-      - run: scripts/lint.sh shell shellcheck actionlint python json rustfmt clippy
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { submodules: recursive, persist-credentials: false }
+      - uses: ./.github/actions/native
+      # in both folders: the client pins its own toolchain
+      - run: (cd client && rustup component add rustfmt clippy) && (cd english && rustup component add rustfmt clippy)
+      - run: make lint CHECKS="shell shellcheck actionlint python json rustfmt clippy"
       - run: make test-unit-rust
 
   macos:
@@ -50,31 +44,25 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        with: { submodules: true }
-      - run: python3 -m venv out/venv && out/venv/bin/pip install -r scripts/requirements.txt
-      - run: scripts/lint.sh shell
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { submodules: true, persist-credentials: false }
+      - run: make venv
+      - run: make lint CHECKS="shell"
       - run: make test-unit-python
 
   servers:
-    name: Units, components and login, both eras
+    name: Units, components and login, both worlds
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-        with: { submodules: recursive }
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build sqlite3 libsqlite3-dev zlib1g-dev ${{ env.CLIENT_PACKAGES }}
-      - run: python3 -m venv out/venv && out/venv/bin/pip install -r scripts/requirements.txt
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            client
-            english
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { submodules: recursive, persist-credentials: false }
+      - uses: ./.github/actions/native
       - run: make build-host
       - run: make test-unit-python test-unit-cpp
       - run: make check-data
       - run: make test-component test-integration
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: server-logs
@@ -86,32 +74,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-        with: { submodules: recursive }
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build sqlite3
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Android SDK packages
-        # the NDK's version is scripts/common.sh's, the platform android/app/build.gradle.kts's
-        run: |
-          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370" "platforms;android-34" "build-tools;36.0.0"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
-      - run: rustup target add aarch64-linux-android
-        working-directory: client
-      - run: rustup target add aarch64-linux-android
-        working-directory: english
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            client
-            english
-      - run: command -v cargo-ndk || cargo install --locked cargo-ndk
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { submodules: recursive, persist-credentials: false }
+      - uses: ./.github/actions/native
+      - uses: ./.github/actions/android-sdk
       - run: make test-unit-kotlin
-      - run: scripts/lint.sh android
+      - run: make lint CHECKS="android"
       - run: make build-classic
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nostalre-nova-debug
           path: out/nostalre.apk

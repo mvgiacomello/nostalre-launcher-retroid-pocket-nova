@@ -290,12 +290,52 @@
 			"presentation": { "group": "5_check", "order": 4 }
 		},
 		{
+			"name": "✔️  Every Check (CI without the app)",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make check",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "5_check", "order": 5 }
+		},
+		{
+			"name": "🔁  Regenerate the Tables",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make generate",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "5_check", "order": 6 }
+		},
+		{
+			"name": "🏷️  FOLLOW AND PUBLISH",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "echo 'FOLLOW AND PUBLISH'",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "6_publish", "order": 0 }
+		},
+		{
+			"name": "📡  What Is New Upstream?",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make upstream",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "6_publish", "order": 1 }
+		},
+		{
+			"name": "🏷️  Release Files (needs the signing key)",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make release",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "6_publish", "order": 2 }
+		},
+		{
 			"name": "🧰  SETUP",
 			"type": "node-terminal",
 			"request": "launch",
 			"command": "echo 'SETUP'",
 			"cwd": "${workspaceFolder}",
-			"presentation": { "group": "6_setup", "order": 0 }
+			"presentation": { "group": "7_setup", "order": 0 }
 		},
 		{
 			"name": "🧰  Set Up This Checkout",
@@ -303,7 +343,7 @@
 			"request": "launch",
 			"command": "make setup",
 			"cwd": "${workspaceFolder}",
-			"presentation": { "group": "6_setup", "order": 1 }
+			"presentation": { "group": "7_setup", "order": 1 }
 		},
 		{
 			"name": "🩺  What Is Missing?",
@@ -311,7 +351,7 @@
 			"request": "launch",
 			"command": "make doctor",
 			"cwd": "${workspaceFolder}",
-			"presentation": { "group": "6_setup", "order": 2 }
+			"presentation": { "group": "7_setup", "order": 2 }
 		},
 		{
 			"name": "❓  Make Targets",
@@ -319,7 +359,15 @@
 			"request": "launch",
 			"command": "make help",
 			"cwd": "${workspaceFolder}",
-			"presentation": { "group": "6_setup", "order": 3 }
+			"presentation": { "group": "7_setup", "order": 3 }
+		},
+		{
+			"name": "🐍  Python Environment Only",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make venv",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "7_setup", "order": 4 }
 		}
 	],
 	"inputs": [

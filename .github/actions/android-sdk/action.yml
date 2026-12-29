@@ -1,0 +1,25 @@
+# What the Android app's build needs besides the native tools: a JDK, the SDK, the NDK and Rust for the device.
+name: Android build tools
+description: JDK, Android SDK and NDK, Rust's Android target and cargo-ndk
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: 17
+    - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+    - shell: bash
+      # the NDK's version is scripts/common.sh's, the platform android/app/build.gradle.kts's
+      run: |
+        sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        (yes || true) | "$sdkmanager" --licenses > /dev/null
+        "$sdkmanager" "ndk;30.0.16248370" "platforms;android-34" "build-tools;36.0.0"
+        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+    - shell: bash
+      # in both folders: the client pins its own toolchain
+      run: |
+        (cd client && rustup target add aarch64-linux-android)
+        (cd english && rustup target add aarch64-linux-android)
+        command -v cargo-ndk || cargo install --locked cargo-ndk
