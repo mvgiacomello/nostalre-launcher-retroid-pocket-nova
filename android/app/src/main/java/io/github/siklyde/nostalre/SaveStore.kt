@@ -69,7 +69,7 @@ object SaveSchema {
 class SaveStore(
 	private val db: File,
 	private val work: File,
-	private val era: String = "renewal",
+	private val era: String = World.RENEWAL.era,
 	private val freeSpace: ( File ) -> Long = { it.usableSpace },
 ) {
 	sealed interface Health {
@@ -135,9 +135,14 @@ class SaveStore(
 		}
 
 	/** Writes the save as it is now, also while the servers write to it, into the backup [dest]. */
-	fun export( dest: File, info: ( heroes: List<BackupInfo.Hero> ) -> BackupInfo ): File = synchronized( LOCK ) {
-		copied { copy -> BackupFile.write( dest, copy, info( heroes() ) ) }
-		dest
+	fun export( dest: File, info: ( heroes: List<BackupInfo.Hero> ) -> BackupInfo ): File {
+		withCopy( info ) { copy, about -> BackupFile.write( dest, copy, about ) }
+		return dest
+	}
+
+	/** Runs [use] on a copy of the save as [export] writes it: for a file with more than this one in it. */
+	fun withCopy( info: ( heroes: List<BackupInfo.Hero> ) -> BackupInfo, use: ( copy: File, about: BackupInfo ) -> Unit ) = synchronized( LOCK ) {
+		copied { copy -> use( copy, info( heroes() ) ) }
 	}
 
 	/**
@@ -195,14 +200,14 @@ class SaveStore(
 			throw SaveException( "Not enough free storage: ${free / ( 1024 * 1024 )} MB left. Free some space." )
 	}
 
-	/** Unpacks and checks [file], a backup or another install's bare database, without touching the save. */
-	fun inspect( file: File ): Candidate = synchronized( LOCK ) {
+	/** Unpacks and checks [file], a backup ([folder]: the world in it) or another install's bare database, without touching the save. */
+	fun inspect( file: File, folder: String = "" ): Candidate = synchronized( LOCK ) {
 		work.mkdirs()
 		val unpacked = File( work, "import.db" )
 		wal( unpacked ).forEach { it.delete() }
 		room( work, file.length() )
 		val info = try {
-			BackupFile.unpack( file, unpacked )
+			BackupFile.unpack( file, unpacked, folder )
 		} catch( e: IOException ) {
 			unpacked.delete()
 			throw SaveException( "This file can't be used: ${e.message}.", e )

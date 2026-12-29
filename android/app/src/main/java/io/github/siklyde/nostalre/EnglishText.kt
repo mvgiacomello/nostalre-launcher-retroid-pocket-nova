@@ -13,10 +13,18 @@ object EnglishText {
 	const val LINK = "https://github.com/${English.REPO}"
 	private const val LIB = "libnostalreenglish.so"
 
-	/** Where it lives: [root] is the loose folder grf-server reads (`data/` under it), [src] the download */
+	/** What the importer makes of a commit, raised when that changes: an install by an older app is then worth an update */
+	const val REVISION = 2
+
+	/**
+	 * Where it lives: [root] is the loose folder grf-server reads (`data/` under it), [src] the download. [classicRoot] is
+	 * another one, read over it in the Classic world: only the tables that differ there
+	 */
 	class Dirs( filesDir: File ) {
 		val root = File( filesDir, "english" )
 		val data = File( root, "data" )
+		val classicRoot = File( root, "classic" )
+		val classicData = File( classicRoot, "data" )
 		val version = File( root, "version" )
 		val src = File( filesDir, "english-src/${English.SHA}" )
 
@@ -34,9 +42,30 @@ object EnglishText {
 
 	/** Installed once an import finished: its output holds the importer's marker file */
 	fun status( dirs: Dirs ): Status =
-		if( File( dirs.data, ".nostalre-english" ).isFile )
-			Status.Installed( dirs.version.takeIf { it.isFile }?.readText()?.trim().orEmpty().ifEmpty { "unknown" } )
+		if( imported( dirs.data ) ) Status.Installed( version( dirs ).firstOrNull() ?: "unknown" )
 		else Status.NotInstalled
+
+	private fun imported( data: File ) = File( data, ".nostalre-english" ).isFile
+
+	/** The commit, and from revision 2 on the importer's [REVISION] */
+	private fun version( dirs: Dirs ) = dirs.version.takeIf { it.isFile }?.readText().orEmpty().split( ' ', '\n' ).filter { it.isNotEmpty() }
+
+	/** Installed, but this app would install more: another commit, a newer importer, or the [classic] world's texts. */
+	fun outdated( dirs: Dirs, classic: Boolean ) = status( dirs ) is Status.Installed &&
+		( version( dirs ) != listOf( English.SHA, "$REVISION" ) || ( classic && !imported( dirs.classicData ) ) )
+
+	fun outdated( context: Context ) = outdated( Dirs( context ), World.CLASSIC.available( context ) )
+
+	/** The loose folders with the [world]'s installed English text, the one to read first in front. */
+	fun folders( dirs: Dirs, world: World ): List<File> = listOfNotNull(
+		dirs.classicRoot.takeIf { world == World.CLASSIC && imported( dirs.classicData ) },
+		dirs.root.takeIf { imported( dirs.data ) },
+	)
+
+	fun folders( context: Context, world: World ) = folders( Dirs( context ), world )
+
+	/** The folders with the tables kRO's client keeps beside its archive (SystemEN/, map banners and titles): the same in both worlds. */
+	fun tableDirs( dirs: Dirs ): List<File> = listOf( dirs.data ).filter { imported( it ) }
 
 	fun installed( context: Context ) = status( Dirs( context ) ) is Status.Installed
 
@@ -68,9 +97,9 @@ object EnglishText {
 			if( result.code != 0 ) throw EnglishDownload.Failure( "Could not list the files: ${result.lastLine()}" )
 			result.output.lines().filter { it.isNotBlank() }
 		} )
-		return EnglishInstall( Dirs( context ), File( paths.server, "db/re" ), download::download ) { src, db, out ->
-			run( listOf( bin, "import", src.path, db.path, out.path ) )
-		}
+		fun import( command: String ) = { src: File, db: File, out: File -> run( listOf( bin, command, src.path, db.path, out.path ) ) }
+		val classic = if( World.CLASSIC.available( context ) ) EnglishInstall.Classic( File( paths.server, "db/pre-re" ), import( "import-classic" ) ) else null
+		return EnglishInstall( Dirs( context ), File( paths.server, "db/re" ), download::download, import( "import" ), classic )
 	}
 
 	private fun run( command: List<String> ): EnglishInstall.Result {
@@ -93,7 +122,12 @@ class EnglishInstall(
 	private val db: File,
 	private val download: ( File, ( EnglishDownload.Progress ) -> Unit ) -> Unit,
 	private val import: ( src: File, db: File, out: File ) -> Result,
+	/** Null without a Classic world */
+	private val classic: Classic? = null,
 ) {
+	/** The Classic world's own texts: rAthena's pre-renewal [db], and the import of them */
+	class Classic( val db: File, val import: ( src: File, db: File, out: File ) -> Result )
+
 	/** A process's exit code, and its output: stdout on success, stderr on failure */
 	class Result( val code: Int, val output: String ) {
 		fun lastLine() = output.lines().lastOrNull { it.isNotBlank() }?.trim() ?: "exit $code"
@@ -106,12 +140,20 @@ class EnglishInstall(
 			download( dirs.src ) { onStatus( EnglishText.Status.Downloading( it ) ) }
 			onStatus( EnglishText.Status.Converting )
 			dirs.root.mkdirs()
-			val result = import( dirs.src, db, dirs.data )
-			if( result.code != 0 ) {
-				onStatus( EnglishText.Status.Failed( result.lastLine() ) )
-				return
+			if( classic != null )
+				dirs.classicRoot.mkdirs()
+			val imports = listOfNotNull(
+				{ import( dirs.src, db, dirs.data ) },
+				classic?.let { { it.import( dirs.src, it.db, dirs.classicData ) } },
+			)
+			for( run in imports ) {
+				val result = run()
+				if( result.code != 0 ) {
+					onStatus( EnglishText.Status.Failed( result.lastLine() ) )
+					return
+				}
 			}
-			dirs.version.writeText( English.SHA )
+			dirs.version.writeText( "${English.SHA} ${EnglishText.REVISION}" )
 			dirs.src.parentFile?.deleteRecursively()
 			onStatus( EnglishText.Status.Installed( English.SHA ) )
 		} catch( e: EnglishDownload.Failure ) {
@@ -145,7 +187,7 @@ object LooseFiles {
 			?.let { String( it.toByteArray( Charsets.ISO_8859_1 ), cp949 ) }
 			?.takeIf { '�' !in it } ?: relative
 
-	/** grf-server's arguments: the game folder, port, the English folder as a second loose layer, the archives */
-	fun grfServerArgs( gameDir: File, english: File?, archives: List<File> ): List<String> =
-		listOf( gameDir.path, "8001" ) + ( english?.let { listOf( "--loose", it.path ) } ?: emptyList() ) + archives.map { it.path }
+	/** grf-server's arguments: the game folder, port, the [english] folders as the next loose layers, the archives */
+	fun grfServerArgs( gameDir: File, english: List<File>, archives: List<File> ): List<String> =
+		listOf( gameDir.path, "8001" ) + english.flatMap { listOf( "--loose", it.path ) } + archives.map { it.path }
 }

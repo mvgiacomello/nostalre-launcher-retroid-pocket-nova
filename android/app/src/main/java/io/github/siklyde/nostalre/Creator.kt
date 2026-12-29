@@ -33,6 +33,7 @@ class Creator(
 	private val slots: Int,
 	private val hairLimits: ServerConf.Hair,
 	private val startPlaces: Pair<String, String>,
+	private val world: World,
 	private val onCreated: ( charId: Int ) -> Unit,
 	private val onCancel: () -> Unit,
 ) {
@@ -58,7 +59,8 @@ class Creator(
 	private val pages get() = ( styles.count() + perPage - 1 ) / perPage
 
 	private val preview = SpriteView( context, ground = true )
-	private val raceChoices = listOf( false to "Human", true to "Doram" ).associate { ( value, label ) ->
+	// Dorams came with Renewal: the Classic servers refuse one
+	private val raceChoices = listOfNotNull( false to "Human", if( world == World.RENEWAL ) true to "Doram" else null ).associate { ( value, label ) ->
 		value to choice( label ) { setRace( value ) }
 	}
 	private val sexChoices = listOf( CharacterSprite.MALE to "Male", CharacterSprite.FEMALE to "Female" ).associate { ( value, label ) ->
@@ -267,10 +269,10 @@ class Creator(
 	private fun update() {
 		raceChoices.forEach { ( value, view ) -> view.background = Ui.choice( context, value == doram ) }
 		sexChoices.forEach { ( value, view ) -> view.background = Ui.choice( context, value == sex ) }
-		raceNote.text = if( doram ) "Summoner" else "Most jobs"
+		raceNote.text = if( doram ) "Summoner" else if( world == World.RENEWAL ) "Most jobs" else ""
 		startJob.text = Characters.jobName( if( doram ) SUMMONER else 0 )
 		startPlace.text = if( doram ) startPlaces.second else startPlaces.first
-		path.text = if( doram ) "Summoner, then Spirit Handler" else "Novice, then a first job and on to the fourth, or an expanded class"
+		path.text = if( doram ) "Summoner, then Spirit Handler" else "Novice, then a first job and on to the ${if( world == World.RENEWAL ) "fourth" else "transcendent ones"}, or an expanded class"
 		drawStyles()
 		drawColors()
 		drawPreview()

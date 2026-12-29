@@ -13,7 +13,7 @@ object Storage {
 		val game = GameDir.picked( context )
 		return Use(
 			game?.let { size( it ) } ?: 0, game?.usableSpace ?: 0,
-			size( context.filesDir ), size( Saves.backups( context ) ), context.filesDir.usableSpace,
+			size( context.filesDir ), World.entries.sumOf { size( Saves.backups( context, it ) ) }, context.filesDir.usableSpace,
 		)
 	}
 

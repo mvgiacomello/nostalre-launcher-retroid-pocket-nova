@@ -9,18 +9,25 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The supervisor over rAthena's own login, char and map servers, built for this machine (scripts/build-server.sh host)
- * and on ports of their own: what they log and how they stop is what [ServerService.specs] relies on. Skipped without
- * them.
+ * and on ports of their own: what they log and how they stop is what [ServerService.specs] relies on. For each [world]'s
+ * (scripts/build-server.sh host classic); skipped without them.
  */
-class RealServersTest {
+@RunWith( Parameterized::class )
+class RealServersTest( private val world: World ) {
+	companion object {
+		@JvmStatic @Parameterized.Parameters( name = "{0}" ) fun worlds() = World.entries
+	}
+
 	@get:Rule val folder = TemporaryFolder()
 
-	private val binaries = File( "../../out/host/bin" )
+	private val binaries = File( "../../out/host/${world.named( "bin" )}" )
 	private val database = File( "../../out/build/apk/assets/ragnarok.db" )
 	private val offset = 20_000
 	private val statuses = CopyOnWriteArrayList<ServerStatus>()
@@ -81,6 +88,18 @@ class RealServersTest {
 		}
 	}
 
+	/** The map server's log once it has read its files and every script: well after [running] */
+	private fun mapLoaded(): String {
+		val deadline = System.nanoTime() + 180_000_000_000
+		while( true ) {
+			val log = log( "map-server" ).readText()
+			if( "Server is 'ready'" in log )
+				return log
+			assertTrue( "the map server is not up; ${log.takeLast( 1000 )}", System.nanoTime() < deadline && processes.last { it.first == "map-server" }.second.isAlive )
+			Thread.sleep( 100 )
+		}
+	}
+
 	@Test fun aKilledCharServerGetsItsMapServerBackAndAllStopInOrder() {
 		supervisor = Supervisor( specs, ServerService.STOP_ORDER, Host(), RestartPolicy( listOf( 500 ) ) ).also { it.start() }
 		running()
@@ -110,15 +129,19 @@ class RealServersTest {
 				is ServerSettings.Toggle -> values.with( setting, !setting.default )
 				is ServerSettings.Step -> if( values[setting] == setting.default ) values.with( setting, setting.steps.first { it != setting.default } ) else values
 			}
-		}.with( ServerSettings.SEASON, Season.CHRISTMAS.ordinal ).with( ServerSettings.WARPER, true ) // Explorer Warper is on: it must win
+		}.with( ServerSettings.WARPER, true ) // Explorer Warper is on: it must win
 		val server = File( folder.root, "server" )
-		File( server, "conf/import/battle_conf.txt" ).writeText( ServerConf.battleFile( changed ) )
-		File( server, "npc/nostalre_off.conf" ).writeText( ServerConf.npcFile( changed ) )
+		File( server, "conf/import/battle_conf.txt" ).writeText( ServerConf.battleFile( changed, world ) )
+		File( server, "npc/nostalre_off.conf" ).writeText( ServerConf.npcFile( changed, world = world ) +
+			Season.entries.filter { it.file != null && it.inWorld( world ) }.joinToString( "" ) { "npc: npc/events/${it.file}.txt\n" } )
 		File( server, "db/import/item_db.yml" ).writeText( ServerConf.wingsItemFile( true ) )
+		File( server, "conf/import/char_conf.txt" ).appendText( ServerConf.wingsCharFile( true, null, null, world ) )
 		supervisor = Supervisor( specs, ServerService.STOP_ORDER, Host(), RestartPolicy( listOf( 500 ) ) ).also { it.start() }
 		running()
-		val log = log( "map-server" ).readText()
-		val wrong = log.lines().filter { line -> listOf( "[Error]", "Unknown setting", "is invalid", "script error", "not found", "duplicate" ).any { it.lowercase() in line.lowercase() } }
+		val log = mapLoaded()
+		// the Booster's shops are read whether or not its NPC is loaded, and Classic has none of their items: no setting's doing
+		val bundled = if( world == World.CLASSIC ) listOf( "barter_parseBodyNode: Unknown item", "npc/custom/booster_barters.yml" ) else emptyList()
+		val wrong = log.lines().filter { line -> bundled.none { it in line } }.filter { line -> listOf( "[Error]", "Unknown setting", "is invalid", "script error", "not found", "duplicate" ).any { it.lowercase() in line.lowercase() } }
 		assertEquals( "what the map server says about them", emptyList<String>(), wrong )
 	}
 }

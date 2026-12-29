@@ -61,6 +61,7 @@ object GameConfig {
 		val frameRate: Int,
 		/** Picked since the last run, else null: what the player changed in the game stays */
 		val look: Look?,
+		val world: World = World.RENEWAL,
 	)
 
 	fun file( context: Context ) = File( context.filesDir, "config.json" )
@@ -85,7 +86,7 @@ object GameConfig {
 			put( "password", Account.PASSWORD )
 			put( "char_id", launch.charId )
 		} )
-		config.put( "era", "renewal" )
+		config.put( "era", launch.world.era )
 		// the servers are this device's own, and come back by themselves (Supervisor): so does the game, unless turned off
 		if( !config.has( "auto_reconnect" ) )
 			config.put( "auto_reconnect", true )

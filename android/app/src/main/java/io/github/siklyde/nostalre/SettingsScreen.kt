@@ -34,15 +34,18 @@ class SettingsScreen(
 	/** Install / update (false) or remove (true) the English text: the settings are saved first, the servers restart */
 	private val onEnglish: ( remove: Boolean ) -> Unit,
 	private val onSave: ( SaveAction ) -> Unit,
+	/** To another world: the settings are saved first, for this one */
+	private val onWorld: ( World ) -> Unit = { },
 	private val onClose: ( changed: Boolean ) -> Unit,
 ) {
 	/** What can be done with the save ([Saves]): a copy to keep, another one in its place, or an earlier one of this one (%s: the folder) */
 	enum class SaveAction( val label: String, val button: String, val about: String ) {
-		EXPORT( "Export the save", "Export", "Your characters and these settings in one file, to keep or to take to another device." ),
+		EXPORT( "Export the save", "Export", "Your characters and these settings, of every world, in one file: to keep or to take to another device." ),
 		IMPORT( "Import a save", "Import", "Replaces your characters and settings with an exported save, or with a ragnarok.db. Yours are backed up first." ),
 		RESTORE( "Automatic backups", "Backups", "Goes back to an automatic backup. They are in the \"%s\" folder, and stay there if you uninstall the app." ),
 	}
 
+	private val world = World.current( context )
 	private val saved = ServerSettings.load( context )
 	private val gameConfig = GameConfig.read( context )
 	private var draft = saved
@@ -61,8 +64,11 @@ class SettingsScreen(
 	private val tabs = listOf(
 		Tab( "Play style", "How the world treats you. Each style sets a few of the settings in the next tabs; change any of them after.", emptyList() ) { styleRows() },
 	) + ServerSettings.categories.map { category ->
-		Tab( category.title, category.about, category.settings ) { category.settings.map { settingRow( it ) } }
-	} + listOf(
+		val settings = category.settings.filter { it.inWorld( world ) }
+		Tab( category.title, category.about, settings ) { settings.map { settingRow( it ) } }
+	} + listOfNotNull(
+		// nothing to choose in an APK without the Classic servers
+		if( World.choices( context ).size > 1 ) Tab( "World", "Two games in one, each with its own characters, settings and backups.", null ) { worldRows() } else null,
 		Tab( "Look", "How the game looks, against how long the battery lasts. From your next game.", null ) { lookRows() },
 		Tab( "Account", "What you can do with commands typed in chat. Saved now; from your next game.", null ) { groupRows() + continueRow() },
 		Tab( "Game text", "The language of the game's own text.", null ) { englishRows() },
@@ -285,7 +291,7 @@ class SettingsScreen(
 	}
 
 	private fun settingRow( setting: Setting<*> ): Row = when( setting ) {
-		is ServerSettings.Step -> stepRow( setting.label, setting.help, setting.steps, setting.default, setting.format,
+		is ServerSettings.Step -> stepRow( setting.label, setting.help, setting.stepsIn( world ), setting.default, setting.format,
 			{ draft[setting] } ) { draft = draft.with( setting, it ) }
 		is ServerSettings.Toggle -> toggleRow( setting.label, setting.help, { draft[setting] } ) { draft = draft.with( setting, it ) }
 	}
@@ -415,6 +421,15 @@ class SettingsScreen(
 	} + stepRow( "Frame rate", "Frames a second, with the screen's refresh rate to match. 120 is the smoothest, and drains the battery fastest.",
 		GameConfig.FRAME_RATES, 60, { "$it" }, { GameConfig.frameRate( context ) } ) { GameConfig.setFrameRate( context, it ) }
 
+	private fun worldRows() = World.choices( context ).map { world ->
+		pickRow( world.label, world.about, { this.world == world } ) {
+			if( world != this.world ) {
+				save()
+				onWorld( world )
+			}
+		}
+	}
+
 	/** The room each part takes, counted in the background, and the way to another game folder. */
 	private fun storageRows(): List<Row> {
 		fun size() = Ui.text( context, 15f, typeface = Ui.bold( context ) ).apply { text = "…" }
@@ -470,8 +485,8 @@ class SettingsScreen(
 		val installed = status as? EnglishText.Status.Installed
 			?: return listOf( actionRow( "English text: not installed", about, "Install", credit( context ) ) { act( false ) } )
 		return listOfNotNull(
-			// only when this app pins another commit than the installed one: else it would fetch the same 100 MB
-			if( installed.sha != English.SHA ) actionRow( "A newer translation", about, "Update" ) { act( false ) } else null,
+			// only when this app would install something else than what is there: else it would fetch the same 100 MB
+			if( EnglishText.outdated( context ) ) actionRow( "A newer translation", about, "Update" ) { act( false ) } else null,
 			actionRow( "English text: installed (ROenglishRE ${installed.sha.take( 7 )})",
 				"Goes back to the text in your game files. Getting the English text back is a 100 MB download.", "Remove", credit( context ) ) { button ->
 				// getting it back costs a 100 MB download: Remove takes a second press

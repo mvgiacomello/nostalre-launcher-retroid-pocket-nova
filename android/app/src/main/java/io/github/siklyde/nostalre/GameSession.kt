@@ -47,17 +47,17 @@ object GameSession {
 	fun show( activity: Activity ) = activity.startActivity(
 		Intent( activity, GameActivity::class.java ).addFlags( Intent.FLAG_ACTIVITY_REORDER_TO_FRONT ) )
 
-	/** The character last played, 0 for none. */
-	fun character( context: Context ): Int = prefs( context ).getInt( KEY_CHARACTER, 0 )
+	/** The character last played in this world, 0 for none. */
+	fun character( context: Context ): Int = World.current( context ).prefs( context, "session" ).getInt( KEY_CHARACTER, 0 )
 
-	fun played( context: Context, charId: Int ) = prefs( context ).edit().putInt( KEY_CHARACTER, charId ).apply()
+	fun played( context: Context, charId: Int ) = World.current( context ).prefs( context, "session" ).edit().putInt( KEY_CHARACTER, charId ).apply()
 
 	/** Whether starting the app goes on with the character last played, without a stop at the hub. */
 	fun continues( context: Context ): Boolean = prefs( context ).getBoolean( KEY_CONTINUE, false )
 
 	fun setContinues( context: Context, on: Boolean ) = prefs( context ).edit().putBoolean( KEY_CONTINUE, on ).apply()
 
-	fun forget( context: Context ) = prefs( context ).edit().remove( KEY_CHARACTER ).apply()
+	fun forget( context: Context, world: World = World.current( context ) ) = world.prefs( context, "session" ).edit().remove( KEY_CHARACTER ).apply()
 
 	private fun prefs( context: Context ) = context.getSharedPreferences( "session", Context.MODE_PRIVATE )
 }

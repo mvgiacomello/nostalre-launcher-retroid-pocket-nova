@@ -52,11 +52,11 @@ class EnglishInstallTest {
 		val archives = listOf( File( game, "data.grf" ), File( game, "official_data.grf" ) )
 		assertEquals(
 			listOf( game.path, "8001", "--loose", "/data/files/english", "${game.path}/data.grf", "${game.path}/official_data.grf" ),
-			LooseFiles.grfServerArgs( game, File( "/data/files/english" ), archives ),
+			LooseFiles.grfServerArgs( game, listOf( File( "/data/files/english" ) ), archives ),
 		)
 		assertEquals(
 			listOf( game.path, "8001", "${game.path}/data.grf", "${game.path}/official_data.grf" ),
-			LooseFiles.grfServerArgs( game, null, archives ),
+			LooseFiles.grfServerArgs( game, emptyList(), archives ),
 		)
 	}
 
@@ -102,6 +102,52 @@ class EnglishInstallTest {
 		assertEquals( "old english", File( dirs.data, "msgstringtable.txt" ).readText() )
 		assertEquals( EnglishText.Status.Installed( "0123456789abcdef" ), EnglishText.status( dirs ) )
 		assertTrue( "source kept for the next try", dirs.src.exists() )
+	}
+
+	// --- what an earlier app installed
+
+	@Test fun anInstallByAnEarlierImporterIsOutdated() {
+		assertFalse( "nothing to update", EnglishText.outdated( dirs, classic = false ) )
+		install()
+		assertFalse( EnglishText.outdated( dirs, classic = false ) )
+		dirs.version.writeText( English.SHA )
+		assertTrue( "the same commit without the quests and the System tables", EnglishText.outdated( dirs, classic = false ) )
+		assertEquals( EnglishText.Status.Installed( English.SHA ), EnglishText.status( dirs ) )
+		dirs.version.delete()
+		assertTrue( EnglishText.outdated( dirs, classic = false ) )
+	}
+
+	@Test fun classicTextsAreALayerOverTheOthers() {
+		install()
+		assertTrue( "an app that gained the Classic world", EnglishText.outdated( dirs, classic = true ) )
+		assertEquals( "without its own it reads Renewal's", listOf( dirs.root ), EnglishText.folders( dirs, World.CLASSIC ) )
+		val preRenewal = tmp.newFolder( "pre-re" )
+		val classic = EnglishInstall.Classic( preRenewal, goodImport )
+		EnglishInstall( dirs, db, download, goodImport, classic ).run { }
+		assertEquals( listOf( dirs.src, preRenewal, dirs.classicData ), imports.last() )
+		assertFalse( EnglishText.outdated( dirs, classic = true ) )
+		assertEquals( listOf( dirs.classicRoot, dirs.root ), EnglishText.folders( dirs, World.CLASSIC ) )
+		assertEquals( listOf( dirs.root ), EnglishText.folders( dirs, World.RENEWAL ) )
+	}
+
+	/** The client looks in `<table dir>/SystemEN/`: where the importer writes them, as its own expected output shows. */
+	@Test fun theClientIsPointedAtTheTablesBesideTheArchive() {
+		assertEquals( emptyList<File>(), EnglishText.tableDirs( dirs ) )
+		install( import = { _, _, out ->
+			File( "../../english/tests/fixtures/expected" ).copyRecursively( out )
+			file( out, ".nostalre-english", "" )
+			EnglishInstall.Result( 0, "" )
+		} )
+		val tables = EnglishText.tableDirs( dirs ).single()
+		for( name in listOf( "mapInfo", "spopup", "achievements", "titletable" ) )
+			assertTrue( name, File( tables, "SystemEN/$name.lub" ).isFile )
+	}
+
+	@Test fun aFailedClassicImportIsTriedAgain() {
+		EnglishInstall( dirs, db, download, goodImport, EnglishInstall.Classic( db ) { _, _, _ -> EnglishInstall.Result( 1, "no quest_db.yml\n" ) } ).run { statuses += it }
+		assertEquals( EnglishText.Status.Failed( "no quest_db.yml" ), statuses.last() )
+		assertTrue( EnglishText.outdated( dirs, classic = true ) )
+		assertTrue( "the download is there for it", dirs.src.exists() )
 	}
 
 	@Test fun statusFollowsInstall() {

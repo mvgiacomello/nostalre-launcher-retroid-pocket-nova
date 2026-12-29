@@ -4,7 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 
-/** The one player account: named by the user, same password everywhere (offline game, nothing to protect). */
+/** A world's one player account: named by the user, same password everywhere (offline game, nothing to protect). */
 object Account {
 	const val PASSWORD = "ragnarokoffline"
 
@@ -29,14 +29,14 @@ object Account {
 	/** The [Group] picked: the database alone can't tell a Player from an account of before there was a choice */
 	private const val KEY_GROUP = "group"
 
-	fun name( context: Context ): String? = prefs( context ).getString( KEY_NAME, null )
+	fun name( context: Context, world: World = World.current( context ) ): String? = prefs( context, world ).getString( KEY_NAME, null )
 
 	/**
 	 * Saves [name] and makes the database match: the player account is renamed (its characters stay with it), or one
 	 * is created. The servers' own account (sex 'S') is left alone.
 	 */
-	fun setName( context: Context, name: String ) {
-		SaveDb.open( context ).use { db ->
+	fun setName( context: Context, name: String, world: World = World.current( context ) ) {
+		SaveDb.open( context, world ).use { db ->
 			val values = ContentValues().apply {
 				put( "userid", name )
 				put( "user_pass", PASSWORD )
@@ -47,58 +47,64 @@ object Account {
 			} else {
 				values.put( "sex", "M" )
 				values.put( "email", "a@a.com" )
-				values.put( "group_id", ( picked( context ) ?: Group.ADVENTURER ).id )
+				values.put( "group_id", ( picked( context, world ) ?: Group.ADVENTURER ).id )
 				db.insertOrThrow( "login", null, values )
 			}
 		}
-		prefs( context ).edit().putString( KEY_NAME, name ).apply()
+		prefs( context, world ).edit().putString( KEY_NAME, name ).apply()
 	}
 
 	/**
 	 * After another save took the place of this one: goes by its player account's name, with the password the app uses,
 	 * in the [group] its backup says (null: what its database has).
 	 */
-	fun adopt( context: Context, group: Group? = null ) {
-		val name = SaveDb.open( context ).use { db ->
+	fun adopt( context: Context, group: Group? = null, world: World = World.current( context ) ) {
+		val name = SaveDb.open( context, world ).use { db ->
 			playerId( db )?.let { id -> db.rawQuery( "SELECT userid FROM login WHERE account_id = ?", arrayOf( id.toString() ) ).use { if( it.moveToFirst() ) it.getString( 0 ) else null } }
 		}
-		prefs( context ).edit().remove( KEY_GROUP ).commit()
+		prefs( context, world ).edit().remove( KEY_GROUP ).commit()
 		if( name == null )
-			return forget( context )
-		setName( context, name )
-		setGroup( context, group ?: group( context ) )
+			return forget( context, world )
+		setName( context, name, world )
+		setGroup( context, group ?: group( context, world ), world )
+	}
+
+	/** A world's new save goes by the username its player has in another one, if any: not asked for twice. */
+	fun carryOver( context: Context, world: World ) {
+		if( name( context, world ) == null )
+			World.entries.firstNotNullOfOrNull { name( context, it ) }?.let { setName( context, it, world ) }
 	}
 
 	/** For a new save: the username is asked for again, which makes its account. */
-	fun forget( context: Context ) = prefs( context ).edit().remove( KEY_NAME ).apply()
+	fun forget( context: Context, world: World = World.current( context ) ) = prefs( context, world ).edit().remove( KEY_NAME ).apply()
 
 	fun id( context: Context ): Int? = SaveDb.open( context ).use { playerId( it ) }
 
 	/** The group picked; without a pick (an app or a save from before there was one), what the database says. */
-	fun group( context: Context ): Group = picked( context ) ?: Group.of( SaveDb.open( context ).use { db ->
+	fun group( context: Context, world: World = World.current( context ) ): Group = picked( context, world ) ?: Group.of( SaveDb.open( context, world ).use { db ->
 		val id = playerId( db ) ?: return Group.ADVENTURER
 		db.rawQuery( "SELECT group_id FROM login WHERE account_id = ?", arrayOf( id.toString() ) ).use { if( it.moveToFirst() ) it.getInt( 0 ) else 0 }
 	} )
 
 	/** Read by the login-server at the next login. */
-	fun setGroup( context: Context, group: Group ) {
-		SaveDb.open( context ).use { db ->
+	fun setGroup( context: Context, group: Group, world: World = World.current( context ) ) {
+		SaveDb.open( context, world ).use { db ->
 			playerId( db )?.let { id -> db.update( "login", ContentValues().apply { put( "group_id", group.id ) }, "account_id = ?", arrayOf( id.toString() ) ) }
 		}
-		prefs( context ).edit().putInt( KEY_GROUP, group.id ).apply()
+		prefs( context, world ).edit().putInt( KEY_GROUP, group.id ).apply()
 	}
 
 	/** Accounts made before the choice, all plain players or GMs, get their [Group] once. */
 	fun migrateGroup( context: Context ) {
-		if( picked( context ) == null && id( context ) != null )
+		if( picked( context, World.current( context ) ) == null && id( context ) != null )
 			setGroup( context, group( context ) )
 	}
 
-	private fun picked( context: Context ): Group? = Group.picked( prefs( context ).getInt( KEY_GROUP, -1 ) )
+	private fun picked( context: Context, world: World ): Group? = Group.picked( prefs( context, world ).getInt( KEY_GROUP, -1 ) )
 
 	/** The player account: the first one that is not the servers' (a database from elsewhere may have more). */
 	private fun playerId( db: SQLiteDatabase ): Int? =
 		db.rawQuery( "SELECT MIN(account_id) FROM login WHERE sex != 'S'", null ).use { if( it.moveToFirst() && !it.isNull( 0 ) ) it.getInt( 0 ) else null }
 
-	private fun prefs( context: Context ) = context.getSharedPreferences( "account", Context.MODE_PRIVATE )
+	private fun prefs( context: Context, world: World ) = world.prefs( context, "account" )
 }

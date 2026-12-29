@@ -190,7 +190,11 @@ class MainActivity : Activity() {
 			ServerService.start( this, gameDir )
 			return null
 		}
+		World.settle( this )
+		val world = World.current( this )
 		val updated = Installer.needed( this )
+		// not the same: the other world's save meets the updated servers when it is next played
+		val outdated = Installer.saveOutdated( this )
 		val health = Saves.store( this ).check()
 		when( health ) {
 			SaveStore.Health.Missing -> {
@@ -202,7 +206,7 @@ class MainActivity : Activity() {
 				val backups = Saves.restorable( this )
 				return { recover( health, backups ) }
 			}
-			SaveStore.Health.Ok -> if( updated && !skipBackup )
+			SaveStore.Health.Ok -> if( outdated && !skipBackup )
 				runCatching { Saves.snapshot( this, Backups.Reason.UPDATE ) }.onFailure { error ->
 					return {
 						screen( "The app was updated, and your save should be backed up before it is opened. ${error.message}", "Try again",
@@ -219,9 +223,10 @@ class MainActivity : Activity() {
 			runOnUiThread { screen( "Unpacking game server…" ) }
 		if( health == SaveStore.Health.Missing )
 			Installer.createSave( this )
-		if( updated || health == SaveStore.Health.Missing )
-			// before unpacking, which marks the update as done
+		if( outdated || health == SaveStore.Health.Missing )
 			Installer.upgradeSave( this )
+		if( health == SaveStore.Health.Missing )
+			Account.carryOver( this, world )
 		if( updated )
 			Installer.run( this )
 		// asked again at the next start if the database is not ready for it
@@ -233,8 +238,8 @@ class MainActivity : Activity() {
 	/** A new install, and backups of an earlier one. */
 	private fun offerRestore( backups: List<Pair<File, BackupInfo>> ) {
 		val ( file, info ) = backups.first()
-		menu( "There is a backup of your characters on this device, from ${date( info.created )}:\n${info.heroes()}", listOf(
-			"Restore it" to { import( { Saves.store( this ).inspect( file ) }, ask = false ) },
+		menu( "There is a backup of your ${if( World.choices( this ).size > 1 ) "${World.current( this ).label} " else ""}characters on this device, from ${date( info.created )}:\n${info.heroes()}", listOf(
+			"Restore it" to { restore( file ) },
 			"Other backups" to { chooseBackup( backups ) { offerRestore( backups ) } },
 			"Start a new world" to { startFresh = true; proceed() },
 		) )
@@ -249,7 +254,7 @@ class MainActivity : Activity() {
 				"The damaged one is kept in the backup folder.\n(${( health as? SaveStore.Health.Damaged )?.why?.take( 200 )})"
 		menu( message, listOfNotNull(
 			backups.firstOrNull()?.let { ( file, info ) ->
-				"Restore ${date( info.created )}: ${info.heroes()}" to { import( { Saves.store( this ).inspect( file ) }, ask = false ) }
+				"Restore ${date( info.created )}: ${info.heroes()}" to { restore( file ) }
 			},
 			if( backups.size > 1 ) "Other backups" to { chooseBackup( backups ) { recover( health, backups ) } } else null,
 			"Import a save" to { pickSave() },
@@ -271,7 +276,7 @@ class MainActivity : Activity() {
 
 	private fun chooseBackup( backups: List<Pair<File, BackupInfo>>, back: () -> Unit ) = menu(
 		if( backups.isEmpty() ) "There are no backups yet. One is made after each session with a character." else "Go back to which backup?",
-		backups.map { ( file, info ) -> "${date( info.created )}: ${info.heroes()}" to { import( { Saves.store( this ).inspect( file ) }, ask = false ) } } +
+		backups.map { ( file, info ) -> "${date( info.created )}: ${info.heroes()}" to { restore( file ) } } +
 			( "Back" to back ),
 	)
 
@@ -309,15 +314,19 @@ class MainActivity : Activity() {
 
 	private fun export( to: Uri ) {
 		thread( name = "export" ) {
-			val error = runCatching { Saves.export( this, to ) }.exceptionOrNull()
-			runOnUiThread {
-				Toast.makeText( this, if( error == null ) "Save exported" else "The save was not exported. ${error.message}", Toast.LENGTH_LONG ).show()
-			}
+			val message = runCatching { Saves.export( this, to ) }.fold(
+				{ left -> "Save exported" + left.entries.joinToString( "" ) { ( world, why ) -> ", without the ${world.label} world. $why" } },
+				{ error -> "The save was not exported. ${error.message}" },
+			)
+			runOnUiThread { Toast.makeText( this, message, Toast.LENGTH_LONG ).show() }
 		}
 	}
 
-	/** Reads another save with [inspect], [ask]s whether to replace this one, and does it with the servers stopped. */
-	private fun import( inspect: () -> SaveStore.Candidate, ask: Boolean = true ) {
+	/** Back to one of this world's own backups, already chosen from a list. */
+	private fun restore( file: File ) = import( { mapOf( World.current( this ) to Saves.store( this ).inspect( file ) ) }, ask = false )
+
+	/** Reads other saves with [inspect], [ask]s whether to replace the worlds' own, and does it with the servers stopped. */
+	private fun import( inspect: () -> Map<World, SaveStore.Candidate>, ask: Boolean = true ) {
 		busy = true
 		screen( "Reading the save…" )
 		// whatever happens, setup's next step: it checks the save there is then
@@ -325,32 +334,71 @@ class MainActivity : Activity() {
 		thread( name = "import" ) {
 			val read = runCatching { inspect() }
 			runOnUiThread {
-				val candidate = read.getOrElse { error ->
+				val candidates = read.getOrElse { error ->
 					screen( error.message ?: error.toString(), "Back" ) { leave() }
 					return@runOnUiThread
 				}
 				if( !ask )
-					return@runOnUiThread replace( candidate, leave )
-				val heroes = candidate.heroes.joinToString { "${it.name} (${it.job} ${it.level})" }.ifEmpty { "no characters" }
+					return@runOnUiThread replace( candidates, leave )
+				val heroes = candidates.entries.joinToString( "\n" ) { ( world, candidate ) ->
+					( if( World.choices( this ).size > 1 ) "${world.label}: " else "" ) +
+						candidate.heroes.joinToString { "${it.name} (${it.job} ${it.level})" }.ifEmpty { "no characters" }
+				}
 				screen( "Replace your characters with the ones in this save?\n$heroes" +
-					( candidate.info?.let { "\nFrom ${date( it.created )}, with its settings." } ?: "" ) +
-					"\n\nYours are backed up first.", "Replace", "Cancel" to leave ) { replace( candidate, leave ) }
+					( candidates.values.firstNotNullOfOrNull { it.info }?.let { "\nFrom ${date( it.created )}, with its settings." } ?: "" ) +
+					"\n\nYours are backed up first.", "Replace", "Cancel" to leave ) { replace( candidates, leave ) }
 			}
 		}
 	}
 
-	private fun replace( candidate: SaveStore.Candidate, leave: () -> Unit ) {
+	private fun replace( candidates: Map<World, SaveStore.Candidate>, leave: () -> Unit ) {
 		screen( "Stopping servers…" )
 		ServerService.stop( this )
 		thread( name = "replace" ) {
 			val error = runCatching {
 				if( !ServerService.awaitStopped() )
 					throw SaveException( "The servers did not stop." )
-				Saves.replace( this, candidate )
+				for( ( world, candidate ) in candidates )
+					Saves.replace( this, candidate, world )
+				// to where the characters are
+				if( World.current( this ) !in candidates )
+					World.switch( this, candidates.keys.first() )
 			}.exceptionOrNull()
 			runOnUiThread {
 				if( error == null ) leave()
 				else screen( "The save was not replaced. ${error.message}", "Back" ) { leave() }
+			}
+		}
+	}
+
+	/** To the other [world], once the player has read what that means. */
+	private fun offerWorld( world: World ) {
+		val back = "Stay in ${World.current( this ).label}" to { showHub() }
+		if( GameSession.open( this ) )
+			return menu( "Your game is still open. Leave it first (its menu, then Exit): only one world runs at a time.", listOf( back ) )
+		menu( "Go to the ${world.label} world?\n${world.about}\n\nIt has its own characters, settings and backups. " +
+			"Those of the ${World.current( this ).label} world stay as they are until you come back.",
+			listOf( "Go to ${world.label}" to { switchWorld( world ) }, back ) )
+	}
+
+	private fun switchWorld( world: World ) {
+		busy = true
+		screen( "Saving…" )
+		ServerService.stop( this )
+		thread( name = "world" ) {
+			val error = runCatching {
+				if( !ServerService.awaitStopped() )
+					throw SaveException( "The servers did not stop." )
+				World.switch( this, world )
+			}.exceptionOrNull()
+			runOnUiThread {
+				busy = false
+				if( error != null )
+					return@runOnUiThread screen( "Couldn't go to the ${world.label} world. ${error.message}", "Back" ) { showHub() }.let { }
+				// decided about the other world's save
+				startFresh = false
+				skipBackup = false
+				proceed()
 			}
 		}
 	}
@@ -449,7 +497,7 @@ class MainActivity : Activity() {
 		val selected = if( selectId != 0 ) selectId else GameSession.character( this )
 		val hub = Hub( this, selected, { play( it ) }, { showHub( it ) }, { restartServers( it ) }, { id, remove ->
 			if( remove ) removeEnglish( id ) else installEnglish( id )
-		} ) { onSaveAction( it ) }
+		}, { onSaveAction( it ) }, { offerWorld( it ) } )
 		this.hub = hub
 		setContentView( hub.view() )
 	}

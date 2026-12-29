@@ -39,6 +39,11 @@ class GameConfigTest {
 		assertNull( "no look picked: the client's own defaults", config.at( "custom.hd" ) )
 	}
 
+	@Test fun theGameIsToldWhichWorldItIsIn() {
+		val launch = GameConfig.Launch( folder.root, null, emptyList(), "player", 150000, 60, null, World.CLASSIC )
+		assertEquals( "classic", written( """{ "era": "renewal" }""", launch )["era"] )
+	}
+
 	@Test fun withoutLooseFilesThereAreNone() {
 		val config = written()
 		assertEquals( JSONObject.NULL, config["data_dir"] )

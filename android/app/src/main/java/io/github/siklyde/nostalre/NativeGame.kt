@@ -21,10 +21,10 @@ object NativeGame {
 	 * Off the main thread: it walks the game folder's loose files.
 	 */
 	fun prepare( activity: Activity, gameDir: File, charId: Int ) {
-		val data = looseFiles( activity, gameDir )
-		val english = EnglishText.Dirs( activity ).root.takeIf { EnglishText.installed( activity ) }
+		val world = World.current( activity )
+		val data = looseFiles( activity, gameDir, world )
 		GameConfig.save( activity ) { look ->
-			GameConfig.Launch( gameDir, data, listOfNotNull( english ), Account.name( activity ), charId, GameConfig.frameRate( activity ), look )
+			GameConfig.Launch( gameDir, data, EnglishText.tableDirs( EnglishText.Dirs( activity ) ), Account.name( activity ), charId, GameConfig.frameRate( activity ), look, world )
 		}
 		GameSession.played( activity, charId )
 		// a crash of the last run goes on record with its log
@@ -38,8 +38,8 @@ object NativeGame {
 	 * ([LooseFiles]). The client gets a mirror of symlinks under decoded names, rebuilt each launch so removed files
 	 * go too.
 	 */
-	private fun looseFiles( activity: Activity, gameDir: File ): File? {
-		val files = LooseFiles.layers( listOf( File( gameDir, "data" ), EnglishText.Dirs( activity ).data ) )
+	private fun looseFiles( activity: Activity, gameDir: File, world: World ): File? {
+		val files = LooseFiles.layers( ( listOf( gameDir ) + EnglishText.folders( activity, world ) ).map { File( it, "data" ) } )
 		if( files.isEmpty() )
 			return null
 		val mirror = File( activity.filesDir, "nostalre-data" )

@@ -3,14 +3,19 @@ package io.github.siklyde.nostalre
 import java.time.LocalDate
 import java.time.MonthDay
 
-/** The official servers' seasonal events this one can run: [file] in npc/events. None of them checks the date itself. */
-enum class Season( val label: String, val file: String? = null ) {
+/**
+ * The official servers' seasonal events this one can run: [file] in npc/events. None of them checks the date itself;
+ * some need items and monsters the Classic world lacks.
+ */
+enum class Season( val label: String, val file: String? = null, private val renewalOnly: Boolean = false ) {
 	OFF( "Off" ),
 	BY_DATE( "By date" ),
 	VALENTINE( "Valentine", "valentinesday_2009" ),
-	EASTER( "Easter", "easter_2010" ),
-	HALLOWEEN( "Halloween", "halloween_2013" ),
-	CHRISTMAS( "Christmas", "christmas_2013" );
+	EASTER( "Easter", "easter_2010", renewalOnly = true ),
+	HALLOWEEN( "Halloween", "halloween_2013", renewalOnly = true ),
+	CHRISTMAS( "Christmas", "christmas_2013", renewalOnly = true );
+
+	fun inWorld( world: World ) = world == World.RENEWAL || !renewalOnly
 
 	/** The event to run on [today], or none. */
 	fun running( today: LocalDate ): Season? = when( this ) {

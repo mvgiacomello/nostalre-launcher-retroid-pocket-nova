@@ -5,14 +5,14 @@ import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
 
-/** The servers' SQLite database (WAL, so readable while they run). */
+/** A world's SQLite database, the servers' (WAL, so readable while they run). */
 object SaveDb {
 	/** Android's own handler deletes a database it finds damaged: here that is the player's characters. */
 	private val KEEP = DatabaseErrorHandler { }
 
-	fun file( context: Context ) = File( Paths( context ).save, "ragnarok.db" )
+	fun file( context: Context, world: World = World.current( context ) ) = File( world.saveDir( context ), "ragnarok.db" )
 
-	fun open( context: Context ): SQLiteDatabase = open( file( context ) )
+	fun open( context: Context, world: World = World.current( context ) ): SQLiteDatabase = open( file( context, world ) )
 
 	/** [wal] like the servers: otherwise Android switches the journal mode of their database */
 	fun open( file: File, wal: Boolean = true ): SQLiteDatabase =

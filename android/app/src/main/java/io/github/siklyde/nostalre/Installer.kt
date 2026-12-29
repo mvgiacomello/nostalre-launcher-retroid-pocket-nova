@@ -6,12 +6,18 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.util.zip.ZipInputStream
 
-/** Unpacks the bundled server data after each install or update; creates and upgrades the save. */
+/** Unpacks the bundled server data after each install or update; creates and upgrades a world's save. */
 object Installer {
 	private const val KEY = "installed_update_time"
+	/** The app version (as [KEY]) that last brought a world's save up to its servers */
+	private const val KEY_SAVE = "save_update_time"
 
 	fun needed( context: Context ): Boolean =
 		prefs( context ).getLong( KEY, 0 ) != updateTime( context )
+
+	/** Whether the save was last opened by another version of the app: a world not played since the update waits for its turn. */
+	fun saveOutdated( context: Context ): Boolean =
+		World.current( context ).prefs( context, "install" ).getLong( KEY_SAVE, 0 ) != updateTime( context )
 
 	fun run( context: Context ) {
 		val paths = Paths( context )
@@ -32,11 +38,12 @@ object Installer {
 	}
 
 	/** Brings the save up to the servers' database of this app version; before they start, and after an import. */
-	fun upgradeSave( context: Context ) {
+	fun upgradeSave( context: Context, world: World = World.current( context ) ) {
 		val fresh = File( context.cacheDir, "fresh.db" )
 		try {
 			freshSave( context, fresh )
-			Saves.store( context ).upgrade( fresh )
+			Saves.store( context, world ).upgrade( fresh )
+			world.prefs( context, "install" ).edit().putLong( KEY_SAVE, updateTime( context ) ).apply()
 		} finally {
 			fresh.delete()
 		}

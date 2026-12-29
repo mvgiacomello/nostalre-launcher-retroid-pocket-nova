@@ -35,6 +35,6 @@ enum class PlayStyle( val label: String, val about: String, private val rates: R
 
 		fun markAsked( context: Context ) = prefs( context ).edit().putBoolean( KEY_ASKED, true ).apply()
 
-		private fun prefs( context: Context ) = context.getSharedPreferences( "play_style", Context.MODE_PRIVATE )
+		private fun prefs( context: Context ) = World.current( context ).prefs( context, "play_style" )
 	}
 }

@@ -34,7 +34,7 @@ import kotlin.math.abs
  * open. Touch: swipe or tap a neighbour to step, and the buttons along the bottom.
  * [onRestart] starts the servers again with new server settings, then the hub selecting a character. [onEnglish]
  * installs (or with true removes) the English text ([EnglishText]), then restarts the servers. [onSave] exports,
- * imports or restores the save ([Saves]).
+ * imports or restores the save ([Saves]). [onWorld] goes to another [World]: L2, with more than one to choose from.
  *
  * The character last played comes first, and Play reads Continue on it. With the game still open ([GameSession.open]),
  * Continue goes back to it whoever is chosen.
@@ -47,6 +47,7 @@ class Hub(
 	private val onRestart: ( selectId: Int ) -> Unit,
 	private val onEnglish: ( selectId: Int, remove: Boolean ) -> Unit,
 	private val onSave: ( SettingsScreen.SaveAction ) -> Unit,
+	private val onWorld: ( World ) -> Unit = { },
 ) {
 
 	companion object {
@@ -60,6 +61,8 @@ class Hub(
 		private val SIZES = mapOf( 2 to 0.45f, 1 to 0.6f, 0 to 1f )
 	}
 
+	private val world = World.current( context )
+	private val otherWorld = World.choices( context ).firstOrNull { it != world }
 	private var characters = emptyList<Character>()
 	private var selected = 0
 	private var gameOpen = false
@@ -82,6 +85,12 @@ class Hub(
 	private val stats = cells()
 	private val traits = cells()
 	private val traitsNote = Ui.text( context, 12f, Ui.DIM ).apply { text = "Traits come with the 4th job." }
+	private val traitsSection = LinearLayout( context ).apply {
+		orientation = LinearLayout.VERTICAL
+		addView( Ui.section( context, "TRAITS" ), gap( 2f ) )
+		addView( traits )
+		addView( traitsNote )
+	}
 	private val place = Ui.text( context, 14f ).fit( 10, 14 )
 	private val zeny = Ui.text( context, 14f, Ui.GOLD, Ui.bold( context ) )
 	private val played = Ui.text( context, 12f, Ui.DIM )
@@ -105,9 +114,7 @@ class Hub(
 		statsColumn.apply {
 			addView( Ui.section( context, "STATS" ), gap( 2f ) )
 			addView( stats, gap( 6f ) )
-			addView( Ui.section( context, "TRAITS" ), gap( 2f ) )
-			addView( traits )
-			addView( traitsNote )
+			addView( traitsSection )
 		}
 		placeColumn.apply {
 			addView( Ui.section( context, "LAST SEEN" ), gap( 4f ) )
@@ -152,10 +159,15 @@ class Hub(
 			// until it is installed; then it lives in the settings
 			if( !EnglishText.installed( context ) )
 				addView( Ui.hint( context, listOf( "EN" ), "Install English", primary = true ) { onEnglish( selectedId(), false ) } )
+			else if( EnglishText.outdated( context ) )
+				addView( Ui.hint( context, listOf( "EN" ), "Update English", primary = true ) { onEnglish( selectedId(), false ) } )
 			addView( Ui.hint( context, listOf( "SEL" ), "Help" ) { openHelp() } )
 			addView( Ui.hint( context, listOf( "≡" ), "Settings" ) { settings() } )
 		}
-		select = Ui.screen( context, Ui.breadcrumb( context, null, "CHARACTERS" ), corner, body, help, listOf(
+		// which world these characters are in, and the way to the other one
+		val title = otherWorld?.let { other -> Ui.hint( context, listOf( "L2" ), world.label ) { onWorld( other ) } }
+			?: Ui.breadcrumb( context, null, "CHARACTERS" )
+		select = Ui.screen( context, title, corner, body, help, listOf(
 			Ui.hint( context, listOf( "L1", "R1" ), "character" ),
 			playHint,
 			Ui.hint( context, listOf( "X" ), "New" ) { startCreating() },
@@ -259,6 +271,8 @@ class Hub(
 		fill( traits, character.traits )
 		traits.visibility = if( hasTraits ) View.VISIBLE else View.GONE
 		traitsNote.visibility = if( hasTraits ) View.GONE else View.VISIBLE
+		// no fourth jobs there
+		traitsSection.visibility = if( world == World.RENEWAL ) View.VISIBLE else View.GONE
 		placeColumn.visibility = View.VISIBLE
 		val map = MapNames.get( context, character.map )
 		place.text = map
@@ -274,7 +288,7 @@ class Hub(
 		listOf( hp, sp, ap ).forEach { it.visibility = View.GONE }
 		statsColumn.visibility = View.INVISIBLE
 		placeColumn.visibility = View.INVISIBLE
-		help.text = if( gameOpen ) "Your game is still open: go back to it." else "Make a Human or a Doram in a free slot."
+		help.text = if( gameOpen ) "Your game is still open: go back to it." else if( world == World.RENEWAL ) "Make a Human or a Doram in a free slot." else "Make a character in a free slot."
 	}
 
 	/** A or Enter: play the chosen one, or make a character on the last stop. */
@@ -304,6 +318,7 @@ class Hub(
 			KeyEvent.KEYCODE_BUTTON_Y -> { { characters.getOrNull( selected )?.let { confirmDelete( it ) } } }
 			KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> { { settings() } }
 			KeyEvent.KEYCODE_BUTTON_SELECT -> { { openHelp() } }
+			KeyEvent.KEYCODE_BUTTON_L2 -> { { otherWorld?.let { onWorld( it ) } } }
 			else -> return false
 		}
 		// held left/right keeps stepping; the rest act once
@@ -361,7 +376,7 @@ class Hub(
 	private fun openSettings( group: Account.Group ) {
 		if( creator != null || settingsScreen != null || helpScreen != null )
 			return
-		val screen = SettingsScreen( context, group, { remove -> onEnglish( selectedId(), remove ) }, onSave ) { changed -> closeSettings( changed ) }
+		val screen = SettingsScreen( context, group, { remove -> onEnglish( selectedId(), remove ) }, onSave, onWorld ) { changed -> closeSettings( changed ) }
 		settingsScreen = screen
 		select.visibility = View.GONE
 		root.addView( screen.view() )
@@ -418,7 +433,7 @@ class Hub(
 		if( creator != null )
 			return
 		val used = characters.map { it.slot }.toSet()
-		val creator = Creator( context, ( 0 until SLOTS ).firstOrNull { it !in used }, SLOTS, hair, startPlaces, { onChanged( it ) }, { stopCreating() } )
+		val creator = Creator( context, ( 0 until SLOTS ).firstOrNull { it !in used }, SLOTS, hair, startPlaces, world, { onChanged( it ) }, { stopCreating() } )
 		this.creator = creator
 		select.visibility = View.GONE
 		root.addView( creator.view() )

@@ -43,14 +43,14 @@ class ServerService : Service() {
 		val STOP_ORDER = listOf( "map-server", "char-server", "login-server", "grf-server" )
 
 		/** The servers in start order: char-server needs login-server, map-server needs char-server. */
-		fun specs( grfArgs: List<String> ) = listOf(
-			ServerSpec( "login-server", "libloginserver.so", emptyList(), 6900, needed = true,
+		fun specs( grfArgs: List<String>, world: World = World.RENEWAL ) = listOf(
+			ServerSpec( "login-server", world.program( "login-server" ), emptyList(), 6900, needed = true,
 				client = "char-server", linked = "Connection of the char-server" ),
 			// a restarted char-server gets its map-server back, with the character in game and what it had to save
-			ServerSpec( "char-server", "libcharserver.so", emptyList(), 6121, needed = true,
+			ServerSpec( "char-server", world.program( "char-server" ), emptyList(), 6121, needed = true,
 				client = "map-server", linked = "loading complete", unlinked = "has disconnected" ),
 			// it writes the characters in game as it stops: a slow device must not have it killed over that
-			ServerSpec( "map-server", "libmapserver.so", emptyList(), 5121, stopMs = 30_000 ),
+			ServerSpec( "map-server", world.program( "map-server" ), emptyList(), 5121, stopMs = 30_000 ),
 			ServerSpec( "grf-server", "libgrfserver.so", grfArgs, 8001, stopMs = 5_000 ),
 		)
 
@@ -155,19 +155,21 @@ class ServerService : Service() {
 	private fun launch( gameDir: File ) {
 		stopping = false
 		getSystemService( NotificationManager::class.java ).cancel( NOTIFICATION_FAILED )
-		val ai = ServerSettings.load( this )[ServerSettings.AI]
+		// the world of this whole run, until its last backup is written
+		val world = World.current( this )
+		val ai = ServerSettings.load( this, world )[ServerSettings.AI]
 		supervisor = Supervisor(
 			// the same archives as the game, in its order (GameDir.archives)
 			// the game folder's loose files, then the installed English text under them
 			specs( LooseFiles.grfServerArgs( gameDir,
-				EnglishText.Dirs( this ).root.takeIf { EnglishText.installed( this ) }, GameDir.archives( gameDir ) ) ),
+				EnglishText.folders( this, world ), GameDir.archives( gameDir ) ), world ),
 			STOP_ORDER,
-			Host(),
+			Host( world ),
 			// the AI players are the likely cause then, and can be turned off: ask sooner
 			RestartPolicy( limit = { name -> if( name == "map-server" && ai ) 3 else 5 } ),
 		).also { it.start() }
 		backups = Executors.newSingleThreadScheduledExecutor().also {
-			it.scheduleWithFixedDelay( { backUp(); warnOfSpace() }, BACKUP_MINUTES, BACKUP_MINUTES, TimeUnit.MINUTES )
+			it.scheduleWithFixedDelay( { backUp( world ); warnOfSpace() }, BACKUP_MINUTES, BACKUP_MINUTES, TimeUnit.MINUTES )
 		}
 	}
 
@@ -200,8 +202,8 @@ class ServerService : Service() {
 		stopSelf( lastStart )
 	}
 
-	private fun backUp() {
-		runCatching { Saves.snapshot( this, Backups.Reason.SESSION ) }.onFailure { Log.w( TAG, "no backup: ${it.message}" ) }
+	private fun backUp( world: World ) {
+		runCatching { Saves.snapshot( this, Backups.Reason.SESSION, world ) }.onFailure { Log.w( TAG, "no backup: ${it.message}" ) }
 	}
 
 	/** Without room the servers can't write the save either: said while something can still be done. */
@@ -210,7 +212,7 @@ class ServerService : Service() {
 			getSystemService( NotificationManager::class.java ).notify( NOTIFICATION, notification( "Storage almost full: your progress may not be saved" ) )
 	}
 
-	private inner class Host : Supervisor.Host {
+	private inner class Host( private val world: World ) : Supervisor.Host {
 		private val paths = Paths( this@ServerService )
 
 		override fun prepare() {
@@ -228,7 +230,8 @@ class ServerService : Service() {
 		 * its own processes in /proc.
 		 */
 		private fun endLeftovers() {
-			val programs = specs( emptyList() ).map { it.program }
+			// of either world: they use the same ports
+			val programs = World.entries.flatMap { specs( emptyList(), it ) }.map { it.program }
 			fun leftovers() = File( "/proc" ).listFiles().orEmpty().mapNotNull { it.name.toIntOrNull() }.filter { pid ->
 				runCatching { File( "/proc/$pid/cmdline" ).readText().substringBefore( '\u0000' ).substringAfterLast( '/' ) }.getOrNull() in programs
 			}
@@ -242,7 +245,7 @@ class ServerService : Service() {
 
 		override fun launch( spec: ServerSpec ): Supervisor.Child {
 			val log = File( paths.logs, "${spec.name}.log" ).also { Logs.keepPrevious( it ) }
-			return ServerProcess.start( File( paths.bin, spec.program ), spec.args, paths.server, paths.save, log )
+			return ServerProcess.start( File( paths.bin, spec.program ), spec.args, paths.server, world.saveDir( this@ServerService ), log )
 		}
 
 		override fun portOpen( port: Int ) = ServerService.portOpen( port )
@@ -264,7 +267,7 @@ class ServerService : Service() {
 			getSystemService( NotificationManager::class.java ).notify( NOTIFICATION, notification( describe( status ) ) )
 		}
 
-		override fun stopped() = backUp()
+		override fun stopped() = backUp( world )
 
 		override fun now() = SystemClock.elapsedRealtime()
 	}

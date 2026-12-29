@@ -36,6 +36,7 @@ class ScreensTest {
 		// as with the controller: a focusable view only takes the focus out of touch mode
 		androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode( false )
 		activity = Robolectric.buildActivity( Activity::class.java ).setup().get()
+		activity.applicationInfo.nativeLibraryDir = "/none"
 	}
 
 	private fun show( view: View ) {
@@ -111,6 +112,43 @@ class ScreensTest {
 			press( screen, KeyEvent.KEYCODE_BUTTON_R1 )
 		}
 		assertTrue( "$seen", seen.size > 6 )
+	}
+
+	private fun bothWorlds() {
+		val libs = java.nio.file.Files.createTempDirectory( "lib" ).toFile().apply { deleteOnExit() }
+		listOf( "login-server", "char-server", "map-server" ).forEach { File( libs, World.CLASSIC.program( it ) ).writeText( "" ) }
+		activity.applicationInfo.nativeLibraryDir = libs.path
+	}
+
+	/** Reached with the D-pad alone: L2 in the hub is only the short way. */
+	@Test fun theWorldTabIsThereWithTheClassicServers() {
+		assertFalse( settings().let { texts().any { it.text.toString() == "WORLD" } } )
+		bothWorlds()
+		var picked: World? = null
+		val screen = SettingsScreen( activity, Account.Group.ADVENTURER, { }, { }, { picked = it } ) { closed = it }
+		show( screen.view() )
+		open( screen, "World" )
+		draw( "settings-world" )
+		fits( "world" )
+		press( screen, KeyEvent.KEYCODE_BUTTON_A )
+		assertEquals( "it is in Renewal already", null, picked )
+		press( screen, KeyEvent.KEYCODE_DPAD_DOWN )
+		press( screen, KeyEvent.KEYCODE_BUTTON_A )
+		assertEquals( World.CLASSIC, picked )
+	}
+
+	@Test fun everyClassicSettingFits() {
+		bothWorlds()
+		World.switch( activity, World.CLASSIC )
+		val screen = settings()
+		open( screen, "NPCs" )
+		assertTrue( texts().any { it.text.toString() == "Job Master" } )
+		assertFalse( texts().any { it.text.toString() == "Booster Event" } )
+		open( screen, "Extras" )
+		repeat( 9 ) { press( screen, KeyEvent.KEYCODE_DPAD_RIGHT ) }
+		assertTrue( "the last season there is", texts().any { it.text.toString() == "Valentine" } )
+		draw( "settings-classic-extras" )
+		fits( "classic extras" )
 	}
 
 	@Test fun theRoomEachPartTakesIsCounted() {
@@ -190,9 +228,15 @@ class ScreensTest {
 	}
 
 	/** With the longest username, and English still to install: all that the top line can hold. */
-	@Test fun theHubFits() {
+	@Test fun theHubFits() = hubFits( "hub", "Install English", "Help", "Settings", "Play", "New", "Delete" )
+
+	@Test fun theHubOfTwoWorldsFits() {
+		bothWorlds()
+		hubFits( "hub-worlds", "Renewal", "Install English", "Help", "Settings", "Play", "New", "Delete" )
+	}
+
+	private fun hubFits( picture: String, vararg labels: String ) {
 		assumeTrue( "the APK's assets are not staged", runCatching { activity.assets.open( "ragnarok.db" ).close() }.isSuccess )
-		activity.applicationInfo.nativeLibraryDir = "/none"
 		Installer.createSave( activity )
 		Account.setName( activity, "W".repeat( 23 ) )
 		SaveDb.open( activity ).use { it.execSQL( "INSERT INTO `char` (account_id, name, class, base_level, last_map) VALUES ((SELECT MAX(account_id) FROM login), ?, 4252, 200, 'prontera')", arrayOf( "W".repeat( 23 ) ) ) }
@@ -203,8 +247,8 @@ class ScreensTest {
 			Thread.sleep( 20 )
 			layOut()
 		}
-		draw( "hub" )
-		for( label in listOf( "Install English", "Help", "Settings", "Play", "New", "Delete" ) )
+		draw( picture )
+		for( label in labels )
 			text( label ).let { view ->
 				assertEquals( label, 1, view.lineCount )
 				assertEquals( "$label cut off", 0, view.layout.getEllipsisCount( 0 ) )
@@ -235,8 +279,15 @@ class ScreensTest {
 		fits( "help" )
 	}
 
+	@Test fun aClassicCharacterIsHuman() {
+		show( Creator( activity, 0, 15, ServerConf.Hair( 1..42, 1..42, 1..10, 0..8 ), "Novice Training Grounds (new_1-1)" to "", World.CLASSIC, { }, { } ).view() )
+		draw( "creator-classic" )
+		fits( "classic character creation" )
+		assertFalse( texts().any { it.text.toString() == "Doram" || "fourth" in it.text } )
+	}
+
 	@Test fun characterCreationFits() {
-		val creator = Creator( activity, 0, 15, ServerConf.Hair( 1..42, 1..42, 1..10, 0..8 ), "Izlude (iz_int)" to "Lasagna (lasa_fild01)", { }, { } )
+		val creator = Creator( activity, 0, 15, ServerConf.Hair( 1..42, 1..42, 1..10, 0..8 ), "Izlude (iz_int)" to "Lasagna (lasa_fild01)", World.RENEWAL, { }, { } )
 		show( creator.view() )
 		draw( "creator" )
 		fits( "character creation" )

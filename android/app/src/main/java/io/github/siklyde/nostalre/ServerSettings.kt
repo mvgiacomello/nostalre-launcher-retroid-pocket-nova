@@ -17,6 +17,9 @@ object ServerSettings {
 		val help: String,
 		val default: T,
 	) {
+		/** Whether the [world]'s servers can do it. */
+		open fun inWorld( world: World ) = true
+
 		/** The saved pick, or [default] when there is none or it is not one of the choices. */
 		abstract fun read( saved: Map<String, *> ): T
 
@@ -36,11 +39,14 @@ object ServerSettings {
 	}
 
 	/** One of [steps], shown as [format] gives it. */
-	class Step(
+	open class Step(
 		store: String, key: String, label: String, help: String,
 		val steps: List<Int>, default: Int, val format: ( Int ) -> String,
 		private val conf: ( Int ) -> List<Pair<String, Int>>,
 	) : Setting<Int>( store, key, label, help, default ) {
+		/** The [steps] a [world] has. */
+		open fun stepsIn( world: World ) = steps
+
 		override fun read( saved: Map<String, *> ) = ( saved[key] as? Int )?.takeIf { it in steps } ?: default
 
 		override fun write( editor: SharedPreferences.Editor, value: Int ) {
@@ -66,9 +72,13 @@ object ServerSettings {
 
 	/**
 	 * A custom NPC, [file] under npc/custom. On by [default]: one npc/scripts_custom.conf loads, dropped when turned
-	 * off; else one it leaves out, loaded when turned on.
+	 * off; else one it leaves out, loaded when turned on. [renewalOnly]: it needs items or monsters the Classic world
+	 * lacks.
 	 */
-	class Npc( val file: String, label: String, help: String, default: Boolean = true ) : Toggle( "helpers", file, label, help, default ) {
+	class Npc( val file: String, label: String, help: String, default: Boolean = true, private val renewalOnly: Boolean = false ) :
+		Toggle( "helpers", file, label, help, default ) {
+		override fun inWorld( world: World ) = world == World.RENEWAL || !renewalOnly
+
 		override fun npc( value: Boolean ) = when {
 			value == default -> emptyList()
 			value -> listOf( "npc: npc/custom/$file.txt" )
@@ -265,7 +275,7 @@ object ServerSettings {
 		Npc( "item_signer", "Item Signer", "Perchik, in a Prontera house: writes your name on a rare item, for 3 Gift Boxes and zeny by its refine.", false ),
 		Npc( "booster", "Booster Event",
 			"Booster Registration, in north Prontera: a Booster Call that summons an assistant with daily quests for Booster Coins, and a Booster Equipment NPC that trades coins and tickets for gear.",
-			false ),
+			false, renewalOnly = true ),
 	)
 
 	/** Takes the [WARPER]'s place, whose spots it stands on in half the towns ([ServerConf.npcFile]) */
@@ -281,9 +291,11 @@ object ServerSettings {
 		Npc( "etc/bank", "Bank", "Banker, in Prontera: zeny that all your characters share, 500 zeny a visit.", false ),
 	)
 	/** Which of [Season]'s events runs, by its place in the list; the NPCs come from [ServerConf.npcFile], which knows the date */
-	val SEASON = Step( "extras", "season", "Seasonal event",
+	val SEASON: Step = object : Step( "extras", "season", "Seasonal event",
 		"An event of the official servers. By date: Valentine in February, Easter, Halloween in October and Christmas in December, off between them.",
-		Season.entries.map { it.ordinal }, 0, { Season.entries[it].label } ) { emptyList() }
+		Season.entries.map { it.ordinal }, 0, { Season.entries[it].label }, { emptyList() } ) {
+		override fun stepsIn( world: World ) = steps.filter { Season.entries[it].inWorld( world ) }
+	}
 
 	val categories = listOf(
 		Category( "Rates", "EXP and drops, as multiples of the official rates.",
@@ -310,16 +322,16 @@ object ServerSettings {
 
 	val defaults = read( emptyMap() )
 
-	private fun prefs( context: Context, store: String ) = context.getSharedPreferences( store, Context.MODE_PRIVATE )
+	private fun saved( context: Context, world: World ): Map<String, Map<String, *>> = all.map { it.store }.distinct().associateWith { world.prefs( context, it ).all }
 
-	private fun saved( context: Context ): Map<String, Map<String, *>> = all.map { it.store }.distinct().associateWith { prefs( context, it ).all }
-
-	fun load( context: Context ) = read( saved( context ) )
+	/** A world's picks: each has its own. */
+	fun load( context: Context, world: World = World.current( context ) ) = read( saved( context, world ) )
 
 	/** The picks a backup carried ([toMap]) in place of the app's; a store it does not have stays as it is. */
-	fun restore( context: Context, picks: Map<String, Map<String, *>> ) = save( context, read( saved( context ) + picks ) )
+	fun restore( context: Context, picks: Map<String, Map<String, *>>, world: World = World.current( context ) ) =
+		save( context, read( saved( context, world ) + picks ), world )
 
-	fun save( context: Context, values: Values ) = all.groupBy { it.store }.forEach { ( store, settings ) ->
-		prefs( context, store ).edit().apply { settings.forEach { it.save( this, values ) } }.apply()
+	fun save( context: Context, values: Values, world: World = World.current( context ) ) = all.groupBy { it.store }.forEach { ( store, settings ) ->
+		world.prefs( context, store ).edit().apply { settings.forEach { it.save( this, values ) } }.apply()
 	}
 }

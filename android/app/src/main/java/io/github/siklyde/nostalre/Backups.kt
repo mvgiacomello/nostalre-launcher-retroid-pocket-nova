@@ -21,7 +21,7 @@ class BackupInfo(
 	val appVersion: String,
 	/** [SaveSchema.VERSION] of the app that wrote it */
 	val schema: Int,
-	/** The world it belongs to: "renewal" or "classic". Characters cannot move between them. */
+	/** The [World] it belongs to ([World.era]). Characters cannot move between them. */
 	val era: String,
 	val characters: List<Hero>,
 	/** The hub's picks, [ServerConf.picks] */
@@ -57,24 +57,33 @@ class BackupInfo(
 	}
 }
 
-/** One backup file: a zip of the database and what it says about itself, or the bare database of another install. */
+/**
+ * One backup file: a zip of the database and what it says about itself, or the bare database of another install. An
+ * exported one may hold the other world too, in a folder named by its era: an app that knows no worlds reads the first.
+ */
 object BackupFile {
 	private const val DATABASE = "ragnarok.db"
 	private const val INFO = "save.json"
 	/** No real save comes near; a file unpacking to more is not one */
 	private const val MAX_DATABASE = 512L * 1024 * 1024
 
+	fun write( dest: File, database: File, info: BackupInfo ) = write( dest, listOf( database to info ) )
+
 	/** Writes [dest] in one step: it is whole or not there at all, also when the disk fills up or the device dies. */
-	fun write( dest: File, database: File, info: BackupInfo ) {
+	fun write( dest: File, worlds: List<Pair<File, BackupInfo>> ) {
 		val part = File( dest.path + ".part" )
 		try {
 			dest.parentFile?.mkdirs()
 			FileOutputStream( part ).use { out ->
 				val zip = ZipOutputStream( out )
-				zip.putNextEntry( ZipEntry( INFO ) )
-				zip.write( info.toJson( sha256( database ) ).toString( 1 ).toByteArray() )
-				zip.putNextEntry( ZipEntry( DATABASE ) )
-				database.inputStream().use { it.copyTo( zip ) }
+				for( ( i, world ) in worlds.withIndex() ) {
+					val ( database, info ) = world
+					val folder = if( i == 0 ) "" else "${info.era}/"
+					zip.putNextEntry( ZipEntry( folder + INFO ) )
+					zip.write( info.toJson( sha256( database ) ).toString( 1 ).toByteArray() )
+					zip.putNextEntry( ZipEntry( folder + DATABASE ) )
+					database.inputStream().use { it.copyTo( zip ) }
+				}
 				zip.finish()
 				out.fd.sync()
 			}
@@ -85,33 +94,42 @@ object BackupFile {
 		}
 	}
 
-	private fun json( file: File ): JSONObject = ZipFile( file ).use { zip ->
-		val entry = zip.getEntry( INFO ) ?: throw IOException( "this is not a nostalRE save" )
+	/** The folders in [file] that hold a world's save, for [unpack]: the first is "", the file's own. */
+	fun folders( file: File ): List<String> = listOf( "" ) + if( isDatabase( file ) ) emptyList() else runCatching {
+		ZipFile( file ).use { zip -> World.entries.map { "${it.era}/" }.filter { zip.getEntry( it + INFO ) != null } }
+	}.getOrDefault( emptyList() )
+
+	private fun isDatabase( file: File ): Boolean {
+		val magic = ByteArray( 16 ).also { bytes -> file.inputStream().use { it.read( bytes ) } }
+		return String( magic, Charsets.ISO_8859_1 ) == "SQLite format 3\u0000"
+	}
+
+	private fun json( file: File, folder: String = "" ): JSONObject = ZipFile( file ).use { zip ->
+		val entry = zip.getEntry( folder + INFO ) ?: throw IOException( "this is not a nostalRE save" )
 		JSONObject( zip.getInputStream( entry ).use { String( readAtMost( it, 1024 * 1024 ) ) } )
 	}
 
-	fun info( file: File ): BackupInfo = BackupInfo.from( json( file ) )
+	fun info( file: File, folder: String = "" ): BackupInfo = BackupInfo.from( json( file, folder ) )
 
 	/** The checksum of the database in it: the same for the same save. */
 	fun checksum( file: File ): String = json( file ).optString( "sha256" )
 
-	/** The database in [file] into [dest], checked against the backup's checksum; its info, or null for a bare database. */
-	fun unpack( file: File, dest: File ): BackupInfo? {
+	/** The database in [file] (in its [folder], [folders]) into [dest], checked against the backup's checksum; its info, or null for a bare database. */
+	fun unpack( file: File, dest: File, folder: String = "" ): BackupInfo? {
 		dest.delete()
-		val magic = ByteArray( 16 ).also { bytes -> file.inputStream().use { it.read( bytes ) } }
-		if( String( magic, Charsets.ISO_8859_1 ) == "SQLite format 3\u0000" ) {
+		if( isDatabase( file ) ) {
 			file.copyTo( dest )
 			return null
 		}
 		val json = try {
-			json( file )
+			json( file, folder )
 		} catch( e: Exception ) {
 			throw IOException( "this is not a nostalRE save", e )
 		}
 		if( json.optInt( "format" ) > BackupInfo.FORMAT )
 			throw IOException( "this save was made by a newer version of the app: update the app first" )
 		ZipFile( file ).use { zip ->
-			val entry = zip.getEntry( DATABASE ) ?: throw IOException( "this backup has no database in it" )
+			val entry = zip.getEntry( folder + DATABASE ) ?: throw IOException( "this backup has no database in it" )
 			dest.outputStream().use { out -> zip.getInputStream( entry ).use { copy( it, out ) } }
 		}
 		if( sha256( dest ) != json.optString( "sha256" ) )
