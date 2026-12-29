@@ -50,5 +50,7 @@ running game and need a character with GM commands.
 
 ## Older, larger checks
 
-`make test-custom-npcs` and `make test-population` play this fork's NPC services and the AI players on local servers. The
-first also needs game files. `scripts/test-sql-compat.sh` compares SQLite with MariaDB, in Docker. CI does not run these.
+`make test-custom-npcs` and `make test-population` play this fork's NPC services and the AI players on local servers.
+The first also needs game files; the second takes about an hour, or a few minutes for one stage
+(`scripts/test-population.sh party`). `scripts/test-sql-compat.sh` compares SQLite with MariaDB, in Docker. CI does not
+run these.

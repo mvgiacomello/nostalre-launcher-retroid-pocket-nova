@@ -47,10 +47,13 @@ set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
 what="${1:-all}"
-bin="${POP_BIN:-$OUT/pop/bin}"
+bin="${POP_BIN:-$HOST_BIN}" # make build-host
 work="$OUT/pop"
 db="$work/db/ragnarok.db"
 logs="$work/logs"
+# on a copy of the server's data, as the app ships it: the stages change its settings and tables
+rm -rf "$work/server" && stage_server "$work/server"
+RATHENA="$work/server"
 conf="$RATHENA/conf/import/battle_conf.txt"
 char=PopTester
 npcs_before=24240 # map.log "Done loading '24240' NPCs" on nostalre 59dc4d8, before the port
@@ -61,12 +64,13 @@ fails=0
 check() { # check <name> <ok?>
 	if [ "$2" = 0 ]; then echo "ok    $1"; else echo "FAIL  $1"; fails=$((fails + 1)); fi
 }
-yes_no() { if eval "$1"; then echo 0; else echo 1; fi; } # yes_no '<shell condition>' → 0 when it holds
+# yes_no '<shell condition>' → 0 when it holds. Without pipefail: grep -q leaves at its first match, and what still
+# writes into that pipe would turn a yes into a no
+yes_no() { set +o pipefail; if eval "$1"; then echo 0; else echo 1; fi; }
 
 for exe in login-server char-server map-server; do
-	[ -x "$bin/$exe" ] || { echo "no $bin/$exe (POP_BIN)" >&2; exit 1; }
+	[ -x "$bin/$exe" ] || { echo "no $bin/$exe: make build-host" >&2; exit 1; }
 done
-server_imports "$RATHENA"
 
 # the import conf the app writes at each start: kept, then restored
 saved="$(mktemp)"
@@ -343,9 +347,10 @@ if [ "$what" = party ] || [ "$what" = all ]; then
 		check "AC2 party list shows '$shell' next to the player" \
 			"$(yes_no 'grep -aF "PartyMemberList" "$tmp/p-main.txt" | grep -aF "$shell" | grep -aqF "$char"')"
 		# between the kill and the warp: dead, but still a member
+		# shellcheck disable=SC2034 # read in yes_no's text
 		killed=$(awk '/say:#kill/{on=1} /say:@warp prt_fild07/{on=0} on' "$tmp/p-main.txt")
 		check "AC3 killed, it stays in the party" \
-			"$(yes_no 'grep -aqF "say:#kill" "$tmp/p-main.txt" && ! echo "$killed" | grep -aq "PartyMemberRemoved"')"
+			"$(yes_no 'grep -aqF "say:#kill" "$tmp/p-main.txt" && ! grep -aq "PartyMemberRemoved" <<< "$killed"')"
 		check "AC3 it got up and moved with the player: party list has it on prt_fild07" \
 			"$(yes_no 'grep -aF "PartyMemberList" "$tmp/p-main.txt" | grep -aF "$shell" | grep -aq "prt_fild07"')"
 		check "AC4 'bye' takes it out of the list" "$(yes_no 'grep -aq "PartyMemberRemoved" "$tmp/p-main.txt"')"
@@ -416,7 +421,7 @@ fi
 levels_check() {
 	python3 -c "$levels_py" "$@" "$RATHENA/db/re/statpoint.yml" >&2
 }
-levels_py=$(cat <<'PY'
+IFS= read -r -d '' levels_py <<'PY' || true
 import re, sys
 path, name, map_level, statpoints = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 FIRST = {"Swordman", "Swordsman", "Mage", "Magician", "Archer", "Acolyte", "Merchant", "Thief", "Taekwon"}
@@ -424,20 +429,26 @@ FIRST = {"Swordman", "Swordsman", "Mage", "Magician", "Archer", "Acolyte", "Merc
 FIRST |= {"High " + j for j in FIRST}
 NO_NEXT_CLASS = {"Gunslinger", "Ninja"}
 FIST = {"Taekwon", "Star Gladiator", "Soul Linker"} # kick and punch: their gear sets hold no weapon
-def floor_cap(job): # population_class_level_range
+TRANS = {"Lord Knight", "High Priest", "High Wizard", "Whitesmith", "Sniper", "Assassin Cross", "Paladin", "Champion",
+	"Professor", "Stalker", "Creator", "Clown", "Gypsy"}
+THIRD = {"Rune Knight", "Warlock", "Ranger", "Arch Bishop", "Mechanic", "Guillotine Cross", "Royal Guard", "Sorcerer",
+	"Minstrel", "Wanderer", "Sura", "Genetic", "Shadow Chaser"}
+def third(job): # "Warlock T" is the one from a High Wizard
+	return job.removesuffix(" T") in THIRD
+def floor_cap(job): # pop_levels::class_levels, held to the class's MaxBaseLevel in db/re/job_exp.yml
 	return (1, 15) if job == "Novice" else (10, 70) if job in FIRST else (10, 99) if job in NO_NEXT_CLASS \
-		else (60, 99) if job == "Assassin Cross" else (45, 99)
+		else (60, 99) if job in TRANS else (100, 200) if third(job) else (55, 99)
 def window(job): # population_roll_map_levels' range for this map and class
 	floor, cap = floor_cap(job)
 	spread = max(3, map_level // 10) if map_level else 12
-	lo, hi = (map_level - spread, map_level + spread) if map_level else (30, 85)
+	lo, hi = (map_level - spread, map_level + spread) if map_level else (30, 150)
 	hi = min(max(hi, floor + spread), cap)
 	return max(min(lo, hi - spread), floor), hi
 table = dict(re.findall(r'Level: (\d+)\s+Points: (\d+)', open(statpoints).read()))
 def budget(level):
 	return int(table[str(level)])
 def cost(stat):
-	return sum((i - 1) // 10 + 2 for i in range(1, stat))
+	return sum((i - 1) // 10 + 2 if i < 100 else 16 + 4 * ((i - 100) // 5) for i in range(1, stat))
 text = open(path, errors="replace").read()
 # this map's part of the probe's output: from its @warp up to the next one
 part = text.split("say:@warp " + name)[-1].split("say:@warp ")[0]
@@ -449,8 +460,8 @@ for job, spawn_job, base, jl, *rest in rows:
 	# population_fit_job_to_map: on a field, no class whose floor is more than 5 above the band
 	if map_level and floor_cap(job)[0] > map_level + max(3, map_level // 10) + 5:
 		bad.append(f"{job} (from {spawn_job or job}) did not step down: floor {floor_cap(job)[0]}")
-	# population_promote_job_for_map: from monster level 60 a first class moves up to a second class
-	if map_level >= 60 and job in FIRST:
+	# population_promote_job_for_map: from monster level 70 every first class is a second class
+	if map_level >= 70 and job in FIRST:
 		bad.append(f"{job} {base} on a level {map_level} map did not step up")
 	base, jl = int(base), int(jl)
 	stats = [int(x) for x in rest[:6]]
@@ -463,7 +474,7 @@ for job, spawn_job, base, jl, *rest in rows:
 		bad.append(f"{job} {base} outside {lo}-{hi}")
 	if not 1 <= jl <= 70:
 		bad.append(f"{job} job level {jl}")
-	if max(stats) > 99:
+	if max(stats) > (130 if third(job) else 99): # conf/battle/player.conf, max_*parameter
 		bad.append(f"{job} stats {stats}")
 	if ratios[-1] > 1:
 		bad.append(f"{job} {base} stats {stats} cost more than the level has")
@@ -481,7 +492,6 @@ for line in sorted(set(bad))[:15]:
 	print("      ! " + line)
 sys.exit(1 if bad else 0)
 PY
-)
 if [ "$what" = levels ] || [ "$what" = all ]; then
 	echo "== map levels"
 	[ -n "$(sql "SELECT char_id FROM \`char\` WHERE name = '$char'")" ] || {
@@ -494,7 +504,8 @@ if [ "$what" = levels ] || [ "$what" = all ]; then
 		visit+=(--social "say:@warp $m" --social wait:14 --social "say:@populate levels" --social wait:1)
 	done
 
-	start_servers 1 "$grace" "$full_density"
+	# no camps: a camp has levels of its own (db/population_party.yml)
+	start_servers 1 "$grace" "$full_density" "population_engine_parties: 0"
 	probe "$tmp/levels.txt" "${visit[@]}" --seconds 1
 	map_level() { grep_matches "map '$1' has monster level \K\d+" "$logs/map.log" | head -1 || true; }
 	low=$(map_level prt_fild08)
@@ -522,7 +533,7 @@ fi
 # --- formation: companions spread around their idle owner --------------------------
 # formation_check <probe output> <marker>: the @where lines after <marker> (the owner's first): each companion on its
 # own cell, not the owner's, at most 5 cells away
-formation_py=$(cat <<'PY'
+IFS= read -r -d '' formation_py <<'PY' || true
 import re, sys
 path, marker, owner = sys.argv[1], sys.argv[2], sys.argv[3]
 part = open(path, errors="replace").read().split(marker)[-1].split("social: say:@where " + owner)
@@ -537,7 +548,6 @@ print(f"      owner {ox},{oy}; companions " + ", ".join(f"{n} {x},{y} ({max(abs(
 bad = len(mates) < 3 or len(set(cells)) != len(cells) or any(c == (ox, oy) or max(abs(c[0] - ox), abs(c[1] - oy)) > 5 for c in cells)
 sys.exit(1 if bad else 0)
 PY
-)
 formation_check() { python3 -c "$formation_py" "$@" >&2; }
 if [ "$what" = formation ] || [ "$what" = all ]; then
 	echo "== companion formation"
@@ -567,7 +577,7 @@ if [ "$what" = formation ] || [ "$what" = all ]; then
 fi
 
 # --- personality: builds × temperaments, the scored picker -----------------------
-personality_py=$(cat <<'PY'
+IFS= read -r -d '' personality_py <<'PY' || true
 import re, sys
 path, mode, items_path, pers_path = sys.argv[1:5]
 full = open(path, errors="replace").read()
@@ -627,7 +637,6 @@ if not rows or (mode == "on" and not sum(sum(v) for v in acts.values())):
     bad.append("no shells or no choices")
 sys.exit(1 if bad else 0)
 PY
-)
 personality_check() { python3 -c "$personality_py" "$@" "$RATHENA/db/re/item_db_equip.yml" "$RATHENA/db/population_personality.yml" >&2; }
 if [ "$what" = personality ] || [ "$what" = all ]; then
 	echo "== personalities"
@@ -721,9 +730,9 @@ if [ "$what" = shops ] || [ "$what" = all ]; then
 	start_servers 1 "population_engine_vendor_supplies: 0" "population_engine_vendor_gear: 0" "population_engine_vendor_cards: 1"
 	shops_on "$tmp/shops-d.txt" prontera
 	k=$(keys "$tmp/shops-d.txt")
-	carded=$(grep -acP 'key dungeon_drops .* cards [12] ' "$tmp/shops-d.txt" || true)
+	carded=$(grep -acE 'key dungeon_drops .* cards [12] ' "$tmp/shops-d.txt" || true)
 	dungeon=$(grep -ac 'key dungeon_drops ' "$tmp/shops-d.txt" || true)
-	stray=$(grep -acP 'key (?!dungeon_drops )\S+ .* cards [1-9]|cards [3-9]' "$tmp/shops-d.txt" || true)
+	stray=$(grep_matches '^.*(?:key (?!dungeon_drops )\S+ .* cards [1-9]|cards [3-9])' "$tmp/shops-d.txt" | wc -l | tr -d ' ')
 	check "SH7 loot only: keys $k" \
 		"$(yes_no '[ -n "$k" ] && [ "$(other_keys "$k" "field_drops|dungeon_drops")" = 0 ]')"
 	check "SH8 cards: $carded of $dungeon dungeon shops carry 1-2, $stray others or more" \
@@ -740,12 +749,12 @@ fi
 
 # --- parties: shell parties (db/population_party.yml) ----------------------------
 # parties_check <what> <probe output>...: reads the `@populate parties` reports in the outputs
-parties_py=$(cat <<'PY'
+IFS= read -r -d '' parties_py <<'PY' || true
 import re, sys
 what, paths = sys.argv[1], sys.argv[2:3] # further arguments are the check's own
 MEMBER = re.compile(r'message: "member (\d+) (\S+) job (.+?) lv (\d+) name (\S+) at (\d+),(\d+) spot (\d+),(\d+) camp_dist (\d+) state (\S+) '
 	r'hp (\d+) sp (\d+) sit (\d) room (\d) bless (\d) agi (\d) songs (\d+) trips (\d+) raised (\d+) helps (\d+)')
-PARTY = re.compile(r'message: "party (\d+) (\S+) camp (\d+),(\d+) members (\d+)/(\d+) room \'([^\']*)\'')
+PARTY = re.compile(r'message: "party (\d+) (\S+) camp (\d+),(\d+)(?: levels \d+-\d+)? members (\d+)/(\d+) room \'([^\']*)\'')
 ABSENT = re.compile(r'message: "member (\d+) (\S+) job (.+?) absent')
 JOINED = re.compile(r' joined (\d+) party_id (\d+)')
 IN_PARTY = re.compile(r' in_party (\d)')
@@ -811,7 +820,7 @@ if what == "shape": # <output>: two parties, each a leader on its camp, a healer
 		if party["room"] and "support" not in duties:
 			bad += fail("party %s: the leader holds a chat room and there is no support" % pid)
 		duo = [m for m in members if m["duty"] == "performer"]
-		if sorted(m["job"] for m in duo) != ["Bard", "Dancer"]:
+		if sorted({"Clown": "Bard", "Gypsy": "Dancer"}.get(m["job"], m["job"]) for m in duo) != ["Bard", "Dancer"]:
 			bad += fail("party %s: performers %s, want a Bard and a Dancer" % (pid, [m["job"] for m in duo]))
 		elif max(abs(duo[0]["sx"] - duo[1]["sx"]), abs(duo[0]["sy"] - duo[1]["sy"])) != 1:
 			bad += fail("party %s: the duo's cells are not next to each other" % pid)
@@ -822,7 +831,7 @@ if what == "shape": # <output>: two parties, each a leader on its camp, a healer
 			bad += fail("party %s: two members share a cell at the camp" % pid)
 		low = [m["job"] for m in members if m["job"] in FIRST or m["job"] == "Novice"]
 		if low:
-			bad += fail("party %s: %s on a level 100+ map" % (pid, low))
+			bad += fail("party %s: %s at a camp of levels 90-99" % (pid, low))
 		print("      party %s room '%s': %s" % (pid, party["room"], ", ".join("%s %s" % (m["duty"], m["job"]) for m in members)))
 
 elif what == "cycle": # <output>: over the watch, members keep their duty: who stays, who comes and goes
@@ -837,9 +846,7 @@ elif what == "cycle": # <output>: over the watch, members keep their duty: who s
 	stray = [(m["name"], m["duty"], m["dist"]) for m in live if m["duty"] != "roamer" and m["dist"] > 14]
 	if stray:
 		bad += fail("camp members away from their camp: %s" % stray[:4])
-	far = [(m["name"], m["dist"]) for m in live if m["duty"] == "roamer" and m["dist"] > 60]
-	if far:
-		bad += fail("roamers past their leash (Roam 40): %s" % far[:4])
+	# no leash to check: camp_leveling's roamers have Roam: map
 	for pid in last["parties"]:
 		roamers = [m for m in last["members"] if m["party"] == pid and m["duty"] == "roamer"]
 		states = {m["state"] for r in reports for m in r["members"] if m["party"] == pid and m["duty"] == "roamer"}
@@ -912,7 +919,7 @@ elif what == "low": # <output> <monster level>: classes the map's level allows, 
 	for m in last["members"]:
 		if m["state"] == "absent":
 			continue
-		floor = 1 if m["job"] == "Novice" else 10 if m["job"] in FIRST else 60 if m["job"] in ("High Priest", "Professor") else 45
+		floor = 1 if m["job"] == "Novice" else 10 if m["job"] in FIRST else 60 if m["job"] in ("High Priest", "Professor") else 55
 		if floor > top:
 			bad += fail("%s %s on a map with monster level %d" % (m["duty"], m["job"], level))
 		if m["duty"] in ("performer", "battery") or (m["duty"] == "support" and m["job"] not in ("Acolyte", "Priest", "High Priest")):
@@ -969,7 +976,6 @@ elif what == "none":
 		bad += fail("%d parties with population_engine_parties off" % len(reports[-1]["parties"]))
 sys.exit(1 if bad else 0)
 PY
-)
 parties_check() { python3 -c "$parties_py" "$@" >&2; }
 if [ "$what" = parties ] || [ "$what" = all ]; then
 	echo "== parties: shell parties"
@@ -986,6 +992,7 @@ if [ "$what" = parties ] || [ "$what" = all ]; then
 	  - Map: ve_fild03
 	    Parties: { camp_leveling: 2 }
 	    Chance: { performer: 100, battery: 100 }
+	    Levels: [90, 99]
 	  - Map: pay_fild01
 	    Parties: { camp_leveling: 1 }
 	YML
@@ -994,7 +1001,7 @@ if [ "$what" = parties ] || [ "$what" = all ]; then
 	pt_id=$(sql "SELECT char_id FROM \`char\` WHERE name = '$char'")
 	sql "DELETE FROM party WHERE leader_char = $pt_id"
 	pt_level=$(sql "SELECT base_level FROM \`char\` WHERE char_id = $pt_id")
-	# at the camp members' level (90-99 on the Veins field), so Even Share holds (PT9)
+	# at the camp members' level (90-99, as set above), so Even Share holds (PT9)
 	sql "UPDATE \`char\` SET party_id = 0, base_level = 95, base_exp = 0 WHERE char_id = $pt_id"
 	start_servers 1 "population_engine_demand_grace_ms: 20000" "population_engine_density_pct: 100"
 	check "PT1 population_party.yml loads without warnings" \
@@ -1014,21 +1021,29 @@ if [ "$what" = parties ] || [ "$what" = all ]; then
 	member=$(grep_matches "message: \"member $first support .* name \\K\\S+" "$tmp/pt-a.txt" | head -1)
 	leader_name=$(grep_matches "message: \"member $first anchor .* name \\K\\S+" "$tmp/pt-a.txt" | head -1)
 	id=$pt_id
-	# in the room: the probe's chatroom-join step fails when the room closes under it (the join), and a failed
-	# step ends the session's steps; logging out ends the join
-	probe "$tmp/pt-h.txt" --social "say:@warp ve_fild03 ${camp/,/ }" --social wait:12 --social "chatroom-join:$leader" \
-		--social wait:4 --seconds 1
+	# in the room: the leader answers after some seconds, as a player would, so the probe must stay in it. Its
+	# chatroom-join step fails when the room closes under it (the join), and a failed step ends the session's steps;
+	# logging out ends the join
+	room_stay=""
+	if grep -q 'chatroom-join:OWNER_AID\[,SECONDS\]' "$CLIENT/lib/network/examples/session_probe.rs"; then room_stay=,20; fi
+	probe "$tmp/pt-h.txt" --social "say:@warp ve_fild03 ${camp/,/ }" --social wait:12 \
+		--social "chatroom-join:$leader$room_stay" --social wait:4 --seconds 1
 	[ -z "${POP_KEEP:-}" ] || { rm -rf "$work/parties-last"; cp -r "$tmp" "$work/parties-last"; }
-	check "PT2b in the leader's room ('${leader_name:-?}') the player is taken in: welcomed, the party list holds the camp" \
-		"$(yes_no 'grep -aq "Welcome! Stay by the camp" "$tmp/pt-h.txt" && grep -aF "PartyMemberList" "$tmp/pt-h.txt" | grep -aF "$leader_name" | grep -aF "$member" | grep -aqF "$char"')"
-	check "PT2b the party is made with Even Share, the members' HP bars come" \
-		"$(yes_no 'grep -aF "PartyConfigChanged" "$tmp/pt-h.txt" | grep -aq "exp_option: 1" && grep -aq "PartyMemberHp" "$tmp/pt-h.txt"')"
-	# the rest by whisper, on the party the room made: refused until the player leaves it. Dead before any EXP
-	# comes, so the death costs nothing; then hurt, then a while at the camp for the EXP
+	if [ -n "$room_stay" ]; then
+		check "PT2b in the leader's room ('${leader_name:-?}') the player is taken in: welcomed, the party list holds the camp" \
+			"$(yes_no 'grep -aq "Welcome! Stay by the camp" "$tmp/pt-h.txt" && grep -aF "PartyMemberList" "$tmp/pt-h.txt" | grep -aF "$leader_name" | grep -aF "$member" | grep -aqF "$char"')"
+		check "PT2b the party is made with Even Share, the members' HP bars come" \
+			"$(yes_no 'grep -aF "PartyConfigChanged" "$tmp/pt-h.txt" | grep -aq "exp_option: 1" && grep -aq "PartyMemberHp" "$tmp/pt-h.txt"')"
+	else
+		echo "skip  PT2b, PT9's refusal: this client's session_probe leaves a chat room before its leader answers"
+	fi
+	# the rest by whisper, on the party the room made: refused until the player leaves it (a member takes some
+	# seconds to answer). Dead before any EXP comes, so the death costs nothing; then hurt, then a while at the
+	# camp for the EXP
 	max_hp=$(sql "SELECT max_hp FROM \`char\` WHERE char_id = $id")
 	exp_before=$(sql "SELECT base_exp FROM \`char\` WHERE char_id = $id")
 	probe "$tmp/pt-i.txt" --social "say:@warp ve_fild03 ${camp/,/ }" --social wait:12 \
-		--social "whisper:$member:party" --social wait:2 --social "party-leave" --social wait:3 \
+		--social "whisper:$member:party" --social wait:8 --social "party-leave" --social wait:3 \
 		--social "whisper:$member:party" --social wait:5 "${report[@]}" --social "whisper:$member:party" --social wait:2 \
 		--social "say:@die" --social wait:2 "${report[@]}" --social wait:25 "${report[@]}" \
 		--social "say:@heal -$((max_hp * 6 / 10)) 0" --social wait:1 "${report[@]}" --social wait:12 "${report[@]}" \
@@ -1036,14 +1051,16 @@ if [ "$what" = parties ] || [ "$what" = all ]; then
 		--social wait:6 "${report[@]}" --social "party-leave" --social wait:3 "${report[@]}" --seconds 1
 	[ -z "${POP_KEEP:-}" ] || { rm -rf "$work/parties-last"; cp -r "$tmp" "$work/parties-last"; }
 	exp_after=$(sql "SELECT base_exp FROM \`char\` WHERE char_id = $id")
-	check "PT9 a player in a party is told to leave it first" "$(yes_no 'grep -aq "in a party already. Leave it" "$tmp/pt-i.txt"')"
+	[ -z "$room_stay" ] || check "PT9 a player in a party is told to leave it first" "$(yes_no 'grep -aq "in a party already. Leave it" "$tmp/pt-i.txt"')"
 	check "PT9 with no party, a member whispered 'party' takes the player in: every member on the map, the first camp's only" \
 		"$(yes_no 'parties_check join "$tmp/pt-i.txt" "$id" joined')"
 	check "PT9 a member whispered 'party' again says the player is with them already" "$(yes_no 'grep -aq "with us already" "$tmp/pt-i.txt"')"
+	# shellcheck disable=SC2034 # read in yes_no's text
 	aid=$(sql "SELECT account_id FROM \`char\` WHERE char_id = $id")
+	# shellcheck disable=SC2034 # read in yes_no's text
 	after_die=$(awk '/social: say:@die/{on=1} on' "$tmp/pt-i.txt")
 	check "PT9 dead at the camp the player is raised: dead, up again, Resurrection" \
-		"$(yes_no 'echo "$after_die" | grep -aqF "PartyMemberDead { aid: $aid, dead: true }" && echo "$after_die" | grep -aqF "PartyMemberDead { aid: $aid, dead: false }" && grep -aq "PacketZcResurrection" "$tmp/pt-i.txt" && parties_check join "$tmp/pt-i.txt" "$id" died && parties_check join "$tmp/pt-i.txt" "$id" raised')"
+		"$(yes_no 'grep -aqF "PartyMemberDead { aid: $aid, dead: true }" <<< "$after_die" && grep -aqF "PartyMemberDead { aid: $aid, dead: false }" <<< "$after_die" && grep -aq "PacketZcResurrection" "$tmp/pt-i.txt" && parties_check join "$tmp/pt-i.txt" "$id" died && parties_check join "$tmp/pt-i.txt" "$id" raised')"
 	check "PT9 hurt at the camp (60% of their HP) the player is healed within a second, and has Blessing and Increase Agility" \
 		"$(yes_no 'grep -aq "HP or/and SP modified" "$tmp/pt-i.txt" && parties_check join "$tmp/pt-i.txt" "$id" hurt && parties_check join "$tmp/pt-i.txt" "$id" healed')"
 	check "PT9 Even Share in range (level 95, members 90-99): the player gained from the camp's kills: exp ${exp_before:-?} -> ${exp_after:-?}" \

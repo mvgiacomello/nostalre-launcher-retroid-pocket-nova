@@ -126,7 +126,7 @@ test-device: ## End to end on the Nova, in a separate test app (APK=file to test
 test-custom-npcs: ## This fork's NPC services on local servers
 	scripts/test-custom-npcs.sh
 
-test-population: ## The population engine on local servers
+test-population: build-host ## The population engine on local servers
 	scripts/test-population.sh
 
 ## Check
