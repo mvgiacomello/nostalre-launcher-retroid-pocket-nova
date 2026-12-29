@@ -122,6 +122,45 @@ class RealServersTest( private val world: World ) {
 		assertTrue( "times in the log", Regex( """\[\d\d/\w{3} \d\d:\d\d:\d\d]""" ).containsMatchIn( char ) )
 	}
 
+	/** [query] on the servers' database, its rows' columns with | between them. */
+	private fun sql( query: String ): String {
+		val python = ProcessBuilder( "python3", "-I", "-c", "import sqlite3, sys\ndb = sqlite3.connect(sys.argv[1], timeout=10)\n" +
+			"print('\\n'.join('|'.join(map(str, row)) for row in db.execute(sys.argv[2])))\ndb.commit()", File( folder.root, "save/ragnarok.db" ).path, query )
+			.redirectErrorStream( true ).start()
+		val out = python.inputStream.bufferedReader().readText().trim()
+		assertEquals( out, 0, python.waitFor() )
+		return out
+	}
+
+	/**
+	 * What the stop order is for: a character in game as the app is swiped away. Where it walked to is only in the map
+	 * server's memory until then (the client's own network code plays: cargo build -p nostalre-network --example session_probe).
+	 */
+	@Test fun whoIsInGameAsTheServersStopIsSaved() {
+		val probe = File( "../../client/target/debug/examples/session_probe" )
+		assumeTrue( "no session_probe built", probe.canExecute() )
+		sql( "INSERT INTO login (userid, user_pass, sex, email, group_id) VALUES ('tester', 'tester', 'M', 'a@a.com', 0)" )
+		supervisor = Supervisor( specs, ServerService.STOP_ORDER, Host(), RestartPolicy( listOf( 500 ) ) ).also { it.start() }
+		running()
+		mapLoaded()
+		val log = log( "probe" )
+		val player = ProcessBuilder( probe.path, "--login", "127.0.0.1:${specs.first().port}", "--user", "tester", "--pass", "tester", "--create", "Tester", "--seconds", "120" )
+			.redirectErrorStream( true ).redirectOutput( log ).start().also { processes += "probe" to it }
+		val deadline = System.nanoTime() + 60_000_000_000
+		while( "walk: moved" !in log.readText() ) {
+			assertTrue( log.readText(), player.isAlive && System.nanoTime() < deadline )
+			Thread.sleep( 50 )
+		}
+		Thread.sleep( 1500 ) // the server's answer comes at the first of its steps
+		val before = sql( "SELECT last_x, last_y, online FROM `char`" )
+		assertTrue( "in game: $before", before.endsWith( "|1" ) )
+		supervisor!!.stop()
+		assertTrue( supervisor!!.join( 60_000 ) )
+		val after = sql( "SELECT last_x, last_y, online FROM `char`" )
+		assertTrue( "out of it: $after", after.endsWith( "|0" ) )
+		assertTrue( "where it walked to: $before, then $after", before.dropLast( 2 ) != after.dropLast( 2 ) )
+	}
+
 	/**
 	 * The player's own files ([ServerOverrides]) in the real map server: a script and an item it takes, one with a
 	 * mistake it names, and the app's settings over the player's.
