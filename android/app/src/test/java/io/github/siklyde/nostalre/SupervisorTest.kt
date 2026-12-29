@@ -68,6 +68,8 @@ class SupervisorTest {
 		@Volatile var othersPort: Int? = null
 		@Volatile var onLaunch: ( Child ) -> Unit = { }
 		@Volatile var closed = emptySet<String>()
+		/** Whether a server that starts finds the one it needs, as that one's log tells */
+		@Volatile var links = true
 
 		override fun prepare() { events += "prepare" }
 
@@ -75,6 +77,8 @@ class SupervisorTest {
 			events += "start ${spec.name}"
 			return Child( spec.name ).also {
 				children += it
+				if( links )
+					specs.firstOrNull { it.client == spec.name }?.let { needed -> child( needed.name ).log += "${needed.linked}." }
 				onLaunch( it )
 			}
 		}
@@ -94,11 +98,11 @@ class SupervisorTest {
 	private val host = Host()
 	private var supervisor: Supervisor? = null
 
-	private fun supervise( limit: Int = 5, linkMs: Long = 60_000, stopMs: Long? = null ) = Supervisor(
+	private fun supervise( limit: Int = 5, linkMs: Long = 60_000, joinMs: Long = 60_000, stopMs: Long? = null ) = Supervisor(
 		if( stopMs == null ) specs else specs.map { ServerSpec( it.name, it.program, it.args, it.port, it.needed, it.client, it.linked, it.unlinked, stopMs ) },
 		ServerService.STOP_ORDER, host,
 		RestartPolicy( listOf( 5 ), 60_000 ) { limit },
-		Supervisor.Timing( pollMs = 2, portFreeMs = 50, drainMs = 150, linkMs = linkMs ),
+		Supervisor.Timing( pollMs = 2, portFreeMs = 50, drainMs = 150, linkMs = linkMs, joinMs = joinMs ),
 	).also {
 		supervisor = it
 		it.start()
@@ -134,6 +138,25 @@ class SupervisorTest {
 		host.closed = emptySet()
 		running()
 		assertEquals( listOf( "start login-server", "start char-server", "start map-server", "start grf-server" ), events.drop( 1 ) )
+	}
+
+	/** rAthena's map server opens its port a second before it tells the char server its maps: no character gets in until then. */
+	@Test fun theyRunOnceTheyHaveFoundEachOther() {
+		host.links = false
+		supervise()
+		until( "all started" ) { "start grf-server" in events }
+		child( "login-server" ).log += "Connection of the char-server 'nostalRE' accepted."
+		Thread.sleep( 50 )
+		assertFalse( host.statuses.any { it === ServerStatus.Running } )
+		child( "char-server" ).log += "Map-server 0 loading complete."
+		running()
+	}
+
+	/** Their logs are only words: without the ones looked for, the game still starts. */
+	@Test fun aLinkThatIsNeverLoggedDelaysTheGameOnly() {
+		host.links = false
+		supervise( joinMs = 30 )
+		running()
 	}
 
 	/** The point of F2: the map server's last save goes through the char server. */

@@ -114,12 +114,17 @@ class Supervisor(
 		val drainMs: Long = 5_000,
 		/** For a server to find a restarted one again (rAthena tries every 10 s) */
 		val linkMs: Long = 40_000,
+		/** The same for one that has just started: its port answers before it has found the other */
+		val joinMs: Long = 15_000,
 	)
 
 	private class Run( val child: Child, val since: Long ) {
 		var ready = false
 		/** Until when its client has to be back, or null when it is, or there was none */
 		var linkBy: Long? = null
+		/** Until when it is waited for to find the server it needs, whose log tells from [joinFrom] on; null when it has */
+		var joinBy: Long? = null
+		var joinFrom = 0L
 	}
 
 	private val lock = ReentrantLock()
@@ -224,6 +229,8 @@ class Supervisor(
 	}
 
 	private fun launch( spec: ServerSpec, restarted: Boolean ): ServerStatus.Failed? {
+		val needed = specs.firstOrNull { it.client == spec.name && it.linked != null }?.let { running[it.name] }
+		val joinFrom = needed?.child?.logSize() ?: 0
 		val child = try {
 			host.launch( spec )
 		} catch( e: IOException ) {
@@ -232,6 +239,10 @@ class Supervisor(
 		val run = Run( child, host.now() )
 		if( restarted && spec.linked != null && running[spec.client]?.child?.alive == true )
 			run.linkBy = host.now() + timing.linkMs
+		if( needed != null ) {
+			run.joinBy = host.now() + timing.joinMs
+			run.joinFrom = joinFrom
+		}
 		running[spec.name] = run
 		// a client starting anew connects at its start, in its own time
 		specs.filter { it.client == spec.name }.forEach { running[it.name]?.linkBy = null }
@@ -259,6 +270,12 @@ class Supervisor(
 			val run = running[spec.name] ?: continue
 			if( !run.ready )
 				run.ready = host.portOpen( spec.port )
+			run.joinBy?.let { joinBy ->
+				val needed = specs.first { it.client == spec.name }
+				// one that was restarted since has a new log, and a wait of its own
+				if( running[needed.name]?.let { it.since <= run.since && !it.child.logged( needed.linked!!, run.joinFrom ) } != true || host.now() >= joinBy )
+					run.joinBy = null
+			}
 			val linkBy = run.linkBy ?: continue
 			if( run.child.logged( spec.linked!!, 0 ) ) {
 				run.linkBy = null
@@ -269,7 +286,7 @@ class Supervisor(
 				startAt[spec.client!!] = host.now()
 			}
 		}
-		val up = running.size == specs.size - without.size && running.values.all { it.ready && it.linkBy == null }
+		val up = running.size == specs.size - without.size && running.values.all { it.ready && it.linkBy == null && it.joinBy == null }
 		if( up && running.values.all { it.child.alive } ) {
 			restarting = null
 			host.status( ServerStatus.Running )
