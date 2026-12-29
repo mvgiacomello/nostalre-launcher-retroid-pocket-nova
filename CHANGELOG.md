@@ -64,4 +64,4 @@ What this fork changes for players and builders, newest first. The original proj
 
 ### Not finished
 
-- Classic has not been played through, and loads with errors about Renewal items of the Booster Event.
+- Classic has not been played through.

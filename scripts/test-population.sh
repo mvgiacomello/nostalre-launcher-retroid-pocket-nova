@@ -18,7 +18,8 @@
 #   party shells as party companions: a whisper or an invite joins, the party list shows it, it fights for the player
 #        and follows across maps, killed it stays in the party and gets up next to the player on their next map, it
 #        leaves on "bye", on logout and when the engine stops, it shares EXP like a member (Even Share within
-#        party_share_level, Each Take beyond it), and only the player's own rows reach SQLite
+#        party_share_level, Each Take beyond it), only the player's own rows reach SQLite,
+#        and after a restart it is back
 #   formation three companions around a player who walks and stops in Prontera: at each stop every one stands on a
 #        cell of its own, not the player's, at most 5 cells away (@where)
 #   personality builds and temperaments (db/population_personality.yml): on four maps, following one shell for a
@@ -56,7 +57,6 @@ rm -rf "$work/server" && stage_server "$work/server"
 RATHENA="$work/server"
 conf="$RATHENA/conf/import/battle_conf.txt"
 char=PopTester
-npcs_before=24240 # map.log "Done loading '24240' NPCs" on nostalre 59dc4d8, before the port
 mkdir -p "$logs"
 
 sql() { sqlite3 -batch -noheader "$db" "$1"; }
@@ -143,12 +143,19 @@ if [ "$what" = off ] || [ "$what" = all ]; then
 	check "AC2 @populate refused" "$(yes_no '! logged @populate')"
 	arena=$(arena_npcs)
 	n=$(npc_count)
-	check "AC3 NPCs $n = $npcs_before + $arena (arena.txt)" \
-		"$(yes_no '[ "${n:-0}" = $((npcs_before + arena)) ] && [ "$arena" -gt 0 ]')"
 	# test-custom-npcs.sh step 2 on this run's log: the custom NPCs and arena.txt load cleanly
 	errors=$(grep -aiE 'error|warning' "$logs/map.log" | grep -aE 'npc/custom/(jobmaster|healer|warper|resetnpc|stylist|population/)' || true)
 	check "AC3 custom NPCs + arena.txt load without errors" "$(yes_no '[ -z "$errors" ]')"
 	[ -z "$errors" ] || echo "$errors" | head -5
+	# the same servers without the engine's own script: it adds its NPCs and takes none away
+	npc_list="$RATHENA/npc/scripts_custom.conf"
+	cp "$npc_list" "$tmp/scripts_custom.conf"
+	grep -v '^npc: npc/custom/population/' "$tmp/scripts_custom.conf" > "$npc_list"
+	start_servers 0
+	without=$(npc_count)
+	cp "$tmp/scripts_custom.conf" "$npc_list"
+	check "AC3 NPCs $n = $without + $arena (arena.txt)" \
+		"$(yes_no '[ "${without:-0}" -gt 0 ] && [ "${n:-0}" = $((without + arena)) ] && [ "$arena" -gt 0 ]')"
 fi
 
 # --- on ----------------------------------------------------------------------
@@ -413,7 +420,9 @@ if [ "$what" = party ] || [ "$what" = all ]; then
 	# @who names each character's party; the party list itself comes at login, before the probe prints events
 	probe "$tmp/p-restart.txt" --social wait:6 --social "say:@who" --social wait:1 --seconds 1
 	in_party=$(grep_matches "message: \"Name: \K[^|(]+(?=.*Party: '$char Party')" "$tmp/p-restart.txt" | sort -u | tr '\n' ',' || true)
-	check "AC9 after a restart the party holds the player only: ${in_party:-nobody}" "$(yes_no '[ "$in_party" = "$char," ]')"
+	# the companion is made again from the player's variables (population_engine_companion_persist)
+	want=$(printf '%s\n' "$char" "$shell3" | sort -u | tr '\n' ',')
+	check "AC9 after a restart the party holds the player and their companion: ${in_party:-nobody}" "$(yes_no '[ "$in_party" = "$want" ]')"
 fi
 
 # --- levels: shell levels suit the map -------------------------------------------
