@@ -297,14 +297,35 @@ impl Parser {
     }
 }
 
-/// The table literal assigned to the top-level `name`
+/// The table literal assigned to the top-level `name`; one emptied first (`name = {}`, then `name = { ... }`) is the
+/// one it is filled with
 pub fn parse_table(src: &[u8], name: &str) -> Result<Lua, LuaError> {
     let tokens = tokenize(src)?;
-    let start = (0..tokens.len().saturating_sub(1))
-        .find(|&i| {
+    let assigned: Vec<usize> = (0..tokens.len().saturating_sub(1))
+        .filter(|&i| {
             matches!(&tokens[i].tok, Tok::Name(n) if n == name)
                 && matches!(tokens[i + 1].tok, Tok::Punct(b'='))
         })
+        .collect();
+    let empty = |&&i: &&usize| {
+        matches!(
+            tokens.get(i + 2..i + 4),
+            Some([
+                Token {
+                    tok: Tok::Punct(b'{'),
+                    ..
+                },
+                Token {
+                    tok: Tok::Punct(b'}'),
+                    ..
+                }
+            ])
+        )
+    };
+    let start = *assigned
+        .iter()
+        .find(|i| !empty(i))
+        .or(assigned.first())
         .ok_or_else(|| LuaError::NotFound(name.to_string()))?;
     let mut parser = Parser {
         tokens,

@@ -1,0 +1,29 @@
+1#Ransom#SG_FEEL#QUE_NOIMAGE#
+Turtle#
+Carapace#
+
+1208#Look out, Raccoon!#SG_FEEL#QUE_NOIMAGE#
+Feed the raccoons,
+"all" of them.#
+#
+
+2000#Lost Cat#ico_cat#cat_pic#
+Ask [Officer] about today's _1 cat#
+- Find the cat#
+
+2001#A Letter#SG_FEEL#QUE_NOIMAGE#
+Bring the letter.#
+#
+
+2300#Training Center: Talk to General Reindeer#SG_FEEL#QUE_NOIMAGE#
+#
+#
+
+3331#Festival#SG_FEEL#QUE_NOIMAGE#
+Comes back#
+Reset at 04:00#
+
+4000#Renewal's words#SG_FEEL#QUE_NOIMAGE#
+In English#
+Now#
+

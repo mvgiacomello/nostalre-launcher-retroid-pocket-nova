@@ -1,0 +1,18 @@
+// 퀘스트 목록
+1#Ransom#SG_FEEL#QUE_NOIMAGE#
+Turtle#
+Carapace#
+
+1208#너구리#SG_FEEL#QUE_NOIMAGE#
+밤고구마 먹이기.
+둘째 줄#
+#
+
+2000#Lost Cat#ico_cat#cat_pic#
+Find the 고양이#
+고양이 찾기#
+
+2001#A Letter#SG_FEEL#QUE_NOIMAGE#
+Bring the letter.#
+#
+

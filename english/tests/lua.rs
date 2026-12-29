@@ -181,3 +181,12 @@ fn lines_are_a_lists_text_items() {
     assert_eq!(list.lines(), vec![b"one".to_vec(), b"TWO".to_vec()]);
     assert!(table(r#"T = { k = "v" }"#, "T").lines().is_empty());
 }
+
+#[test]
+fn a_table_emptied_first_is_read_where_it_is_filled() {
+    assert_eq!(
+        table("T = {}\nT = { 7 }", "T"),
+        Lua::List(vec![Lua::Int(7)])
+    );
+    assert_eq!(table("T = {}\nU = { 1 }", "T"), Lua::List(vec![]));
+}

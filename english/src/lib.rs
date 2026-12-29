@@ -1,6 +1,7 @@
 //! Turns a ROenglishRE checkout (the English fan translation of kRO, downloaded by the player's app, never shipped)
 //! into the loose `data/` files nostalRE and grf-server read over kRO's Korean ones: text tables, books, textures,
-//! world map labels, item and skill tables, and `iteminfo_en.lub`.
+//! world map labels, item, skill and quest tables, `iteminfo_en.lub`, and the tables kRO's client keeps beside its
+//! archive (`SystemEN/`). A Classic (pre-renewal) world gets a second, small folder read over the first.
 //!
 //! The output is all or nothing: it is built beside `out` and swapped in only when complete.
 
@@ -10,6 +11,7 @@ pub mod select;
 mod copy;
 mod items;
 mod lub;
+mod quests;
 mod rathena;
 mod skills;
 mod text;
@@ -24,6 +26,14 @@ pub struct Report {
     pub copied: usize,
     pub items: usize,
     pub skills: usize,
+    pub quests: usize,
+}
+
+/// Which of rAthena's two games the texts are for: its servers are built for one or the other
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum World {
+    Renewal,
+    Classic,
 }
 
 #[derive(Debug)]
@@ -141,6 +151,25 @@ fn remove_dir(path: &Path) -> Result<(), ImportError> {
 /// leaving it as it was on failure. `out` must be the tool's own folder: missing, empty, or an earlier import
 /// (it holds [`MARKER`]); any other folder is refused untouched.
 pub fn import(checkout: &Path, rathena_db: &Path, out: &Path) -> Result<Report, ImportError> {
+    import_world(checkout, World::Renewal, rathena_db, out)
+}
+
+/// As [`import`], for a Classic world and rAthena's pre-renewal db (`db/pre-re`): only the tables that differ, to be
+/// read over an [`import`]'s
+pub fn import_classic(
+    checkout: &Path,
+    rathena_db: &Path,
+    out: &Path,
+) -> Result<Report, ImportError> {
+    import_world(checkout, World::Classic, rathena_db, out)
+}
+
+fn import_world(
+    checkout: &Path,
+    world: World,
+    rathena_db: &Path,
+    out: &Path,
+) -> Result<Report, ImportError> {
     let (tmp, old) = (sibling(out, "tmp"), sibling(out, "old"));
     recover(out, &old)?;
     if !replaceable(out)? {
@@ -152,7 +181,7 @@ pub fn import(checkout: &Path, rathena_db: &Path, out: &Path) -> Result<Report, 
     remove_dir(&tmp)?;
     fs::create_dir_all(&tmp).map_err(|e| ImportError::io(&tmp, e))?;
     write(&tmp.join(MARKER), b"")?;
-    let report = match build(checkout, rathena_db, &tmp) {
+    let report = match build(checkout, world, rathena_db, &tmp) {
         Ok(report) => report,
         Err(e) => {
             let _ = fs::remove_dir_all(&tmp);
@@ -198,15 +227,29 @@ fn swap(
 
 /// Writes everything into `out`, in the old script's order: the copied files first, so the generated tables
 /// replace any copied table of the same name
-fn build(checkout: &Path, rathena_db: &Path, out: &Path) -> Result<Report, ImportError> {
-    use select::{PRE_RENEWAL_ITEM_INFO, RENEWAL_ITEM_INFO};
+fn build(
+    checkout: &Path,
+    world: World,
+    rathena_db: &Path,
+    out: &Path,
+) -> Result<Report, ImportError> {
+    use select::{
+        PRE_RENEWAL_ITEM_INFO, PRE_RENEWAL_QUEST_TABLE, PRE_RENEWAL_QUESTS, RENEWAL_ITEM_INFO,
+        RENEWAL_QUESTS,
+    };
     let renewal_path = checkout.join(RENEWAL_ITEM_INFO);
     let pre_renewal_path = checkout.join(PRE_RENEWAL_ITEM_INFO);
     let renewal_items = read_input(&renewal_path)?;
     let pre_renewal_items = read_input(&pre_renewal_path)?;
     let server_skills = rathena::skills(rathena_db)?;
+    let server_quests = rathena::quest_titles(rathena_db)?;
 
-    let copied = copy::copy_translation(checkout, out)?;
+    let copied = match world {
+        World::Renewal => {
+            copy::copy_translation(checkout, out)? + copy::copy_system_tables(checkout, out)?
+        }
+        World::Classic => 0,
+    };
     let items = items::write_item_tables(
         (&renewal_path, &renewal_items),
         (&pre_renewal_path, &pre_renewal_items),
@@ -228,17 +271,36 @@ fn build(checkout: &Path, rathena_db: &Path, out: &Path) -> Result<Report, Impor
     let cards: String = views.cards.iter().map(|id| format!("{id}#\n")).collect();
     write(&out.join("rathenacardtable.txt"), cards.as_bytes())?;
 
-    let chunk = lub::compile(&renewal_items, &renewal_path)?;
-    write(
-        &out.join("luafiles514/lua files/datainfo/iteminfo_en.lub"),
-        &chunk,
-    )?;
+    if world == World::Renewal {
+        let chunk = lub::compile(&renewal_items, &renewal_path)?;
+        write(
+            &out.join("luafiles514/lua files/datainfo/iteminfo_en.lub"),
+            &chunk,
+        )?;
+    }
 
-    let skills = skills::write_skill_tables(checkout, &server_skills, out)?;
+    let skills = skills::write_skill_tables(checkout, world, &server_skills, out)?;
+
+    let renewal_quests = checkout.join(RENEWAL_QUESTS);
+    let quests = match world {
+        World::Renewal => {
+            // the translation's own, just copied
+            let table = read_input(&out.join(quests::TABLE))?;
+            quests::write_quest_table(&table, &[&renewal_quests], &server_quests, out)?
+        }
+        World::Classic => {
+            let table = read_input(&checkout.join(PRE_RENEWAL_QUEST_TABLE))?;
+            // the pre-renewal list is Korean in places where the newer one is not
+            let classic_quests = checkout.join(PRE_RENEWAL_QUESTS);
+            let lists = [&classic_quests as &Path, &renewal_quests];
+            quests::write_quest_table(&table, &lists, &server_quests, out)?
+        }
+    };
     Ok(Report {
         copied,
         items,
         skills,
+        quests,
     })
 }
 

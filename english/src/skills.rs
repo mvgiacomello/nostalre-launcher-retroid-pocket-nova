@@ -1,7 +1,8 @@
 //! The skill tables the client reads, from the translation's skillinfoz lubs (Lua source despite the name):
 //! - skillnametable.txt (`code#Name#`): Renewal SkillName, else the Pre-Renewal table's, else rAthena's description
 //!   (the server's own sub-skills, `DK_SERVANTWEAPON_ATK`, have no name in kRO's tables)
-//! - skilldesctable.txt (Pre-Renewal, for roBrowser) and skilldesctable_renewal.txt (Renewal over Pre-Renewal)
+//! - skilldesctable.txt (Pre-Renewal, for roBrowser) and skilldesctable_renewal.txt, the one the client reads first:
+//!   Renewal over Pre-Renewal, or the other way round for a Classic world
 //! - leveluseskillspamount.txt: the skills kRO lets pick a level (`bSeperateLv`), with the SP rAthena charges
 
 use crate::lua::{Key, Lua, parse_table};
@@ -11,7 +12,7 @@ use crate::select::{
     RENEWAL_SKILL_LIST,
 };
 use crate::text::replace;
-use crate::{ImportError, read_input, write};
+use crate::{ImportError, World, read_input, write};
 use indexmap::IndexMap;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -56,9 +57,10 @@ fn write_descriptions(
     write(&out.join(file), &data)
 }
 
-/// Writes the four skill tables; how many skills have a name
+/// Writes the four skill tables of a `world` with the `server`'s skills; how many skills have a name
 pub fn write_skill_tables(
     checkout: &Path,
+    world: World,
     server: &BTreeMap<String, Skill>,
     out: &Path,
 ) -> Result<usize, ImportError> {
@@ -67,9 +69,12 @@ pub fn write_skill_tables(
     let renewal_descriptions = descriptions(&checkout.join(RENEWAL_SKILL_DESCRIPTIONS))?;
 
     write_descriptions(out, "skilldesctable.txt", &classic)?;
-    let mut renewal = classic;
-    renewal.extend(renewal_descriptions);
-    write_descriptions(out, "skilldesctable_renewal.txt", &renewal)?;
+    let (mut shown, over) = match world {
+        World::Renewal => (classic, renewal_descriptions),
+        World::Classic => (renewal_descriptions, classic),
+    };
+    shown.extend(over);
+    write_descriptions(out, "skilldesctable_renewal.txt", &shown)?;
 
     let mut names: BTreeMap<String, Vec<u8>> = server
         .iter()

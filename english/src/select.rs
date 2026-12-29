@@ -25,13 +25,42 @@ pub const RENEWAL_SKILL_LIST: &str =
 pub const RENEWAL_SKILL_DESCRIPTIONS: &str =
     "Translation/Renewal/data/luafiles514/lua files/skillinfoz/skilldescript.lub";
 
-const INPUTS: [&str; 6] = [
+pub const RENEWAL_QUESTS: &str = "Translation/Renewal/SystemEN/OngoingQuests.lub";
+pub const PRE_RENEWAL_QUESTS: &str = "Translation/Pre-Renewal/SystemEN/OngoingQuests.lub";
+pub const PRE_RENEWAL_QUEST_TABLE: &str = "Translation/Pre-Renewal/data/questid2display.txt";
+
+/// The tables kRO's client keeps beside its archive, in Lua source, as (checkout path, name in the output's
+/// `SystemEN/`): map name banners, special pop-ups, achievements and the titles they give. Each lies where the
+/// translation last kept it.
+pub const SYSTEM_TABLES: [(&str, &str); 4] = [
+    (
+        "Translation/Compatibility/2019-06-05/SystemEN/mapInfo.lub",
+        "mapInfo.lub",
+    ),
+    (
+        "Translation/Compatibility/2022-09-28/SystemEN/spopup.lub",
+        "spopup.lub",
+    ),
+    (
+        "Translation/Renewal/SystemEN/achievements.lub",
+        "achievements.lub",
+    ),
+    (
+        "Translation/Renewal/data/luafiles514/lua files/datainfo/titletable.lub",
+        "titletable.lub",
+    ),
+];
+
+const INPUTS: [&str; 9] = [
     RENEWAL_ITEM_INFO,
     PRE_RENEWAL_ITEM_INFO,
     PRE_RENEWAL_SKILL_DESCRIPTIONS,
     PRE_RENEWAL_SKILL_NAMES,
     RENEWAL_SKILL_LIST,
     RENEWAL_SKILL_DESCRIPTIONS,
+    RENEWAL_QUESTS,
+    PRE_RENEWAL_QUESTS,
+    PRE_RENEWAL_QUEST_TABLE,
 ];
 
 const KEEP_DIRS: [&str; 2] = ["texture", "book"];
@@ -44,7 +73,7 @@ pub fn needed(path: &str) -> bool {
         return false;
     }
     let parts: Vec<&str> = path.split('/').collect();
-    if INPUTS.contains(&path) {
+    if INPUTS.contains(&path) || SYSTEM_TABLES.iter().any(|(from, _)| *from == path) {
         return true;
     }
     data_roots().any(|root| {

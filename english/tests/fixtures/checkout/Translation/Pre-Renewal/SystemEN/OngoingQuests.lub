@@ -1,0 +1,16 @@
+QuestInfoList = {
+	[2001] = {
+		Title = "A Letter (classic)",
+		Description = {
+			"Bring it."
+		},
+		Summary = "Bring it"
+	},
+	[4000] = {
+		Title = "퀘스트",
+		Description = {
+			"한국어"
+		},
+		Summary = "지금"
+	}
+}

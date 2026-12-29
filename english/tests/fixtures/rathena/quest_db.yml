@@ -1,0 +1,11 @@
+Header:
+  Type: QUEST_DB
+  Version: 3
+
+Body:
+  - Id: 1
+    Title: Ransom
+  - Id: 2300
+    Title: "Training Center: Talk to General Reindeer"
+  - Id: 3331
+    Title: Sharing a Happy Festival Today

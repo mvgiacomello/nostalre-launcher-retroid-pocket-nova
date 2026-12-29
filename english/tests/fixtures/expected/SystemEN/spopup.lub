@@ -1,0 +1,9 @@
+popuptbl = {
+	[1] = {
+		uitype = 0,
+		textcolor = 16763904,
+		Description = {
+			"PVP rules apply here."
+		}
+	}
+}

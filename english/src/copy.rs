@@ -1,8 +1,8 @@
 //! Copies the kept files of the translation's data folders into the output, Renewal first, then each compatibility
 //! date over it (the date's `Renewal/` when it has one), as ClientGenerator.bat stages a 2022-04-06 client.
 
-use crate::ImportError;
-use crate::select::{COMPATIBILITY, RENEWAL_DATA, keep};
+use crate::select::{COMPATIBILITY, RENEWAL_DATA, SYSTEM_TABLES, keep};
+use crate::{ImportError, read_input, write};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -22,6 +22,16 @@ pub fn copy_translation(checkout: &Path, out: &Path) -> Result<usize, ImportErro
         }
     }
     Ok(copied)
+}
+
+/// The tables the client looks for beside the archive ([`SYSTEM_TABLES`]) into `out`'s `SystemEN/`, as they are: the
+/// client reads their Lua source. How many.
+pub fn copy_system_tables(checkout: &Path, out: &Path) -> Result<usize, ImportError> {
+    for (from, name) in SYSTEM_TABLES {
+        let data = read_input(&checkout.join(from))?;
+        write(&out.join("SystemEN").join(name), &data)?;
+    }
+    Ok(SYSTEM_TABLES.len())
 }
 
 /// The kept files of one data folder; a symlink anywhere in it is refused (a checkout never has one)

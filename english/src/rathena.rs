@@ -1,5 +1,6 @@
-//! What the import takes from rAthena's Renewal db (the one the APK's servers run): English item names for the items
-//! the translation lacks, shield/headgear views, cards, and skill names and SP.
+//! What the import takes from rAthena's db of the world it is for (`db/re` or `db/pre-re`, what the APK's servers
+//! run): English item names for the items the translation lacks, shield/headgear views, cards, skill names and SP,
+//! and quest titles.
 
 use crate::ImportError;
 use crate::text::cp949;
@@ -176,4 +177,33 @@ pub fn skills(db: &Path) -> Result<BTreeMap<String, Skill>, ImportError> {
         skills.insert(entry.name, Skill { name, sp });
     }
     Ok(skills)
+}
+
+#[derive(Deserialize)]
+struct QuestDb {
+    #[serde(rename = "Body")]
+    body: Vec<QuestEntry>,
+}
+
+#[derive(Deserialize)]
+struct QuestEntry {
+    #[serde(rename = "Id")]
+    id: i64,
+    #[serde(rename = "Title", default)]
+    title: String,
+}
+
+/// Id -> title (CP949) of the quests in quest_db.yml
+pub fn quest_titles(db: &Path) -> Result<BTreeMap<i64, Vec<u8>>, ImportError> {
+    let path = db.join("quest_db.yml");
+    let text = read_text(&path)?;
+    let parsed: QuestDb = serde_norway::from_str(&text).map_err(|e| ImportError::Yaml {
+        path: path.clone(),
+        message: e.to_string(),
+    })?;
+    Ok(parsed
+        .body
+        .into_iter()
+        .map(|quest| (quest.id, cp949(quest.title.trim())))
+        .collect())
 }

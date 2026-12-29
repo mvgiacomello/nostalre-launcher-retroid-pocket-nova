@@ -1,0 +1,45 @@
+-- a fan translation
+QuestInfoList = {}
+QuestInfoList = {
+	[1] = {
+		Title = "Another title",
+		Description = {
+			"Never taken: the table's own is English"
+		},
+		Summary = "Not this"
+	},
+	[1208] = {
+		Title = "Look out, Raccoon!",
+		Description = {
+			"Feed the raccoons,",
+			"\"all\" of them."
+		},
+		Summary = "",
+		IconName = "ico_ev.bmp",
+		RewardItemList = {
+			{ ItemID = 25722, ItemNum = 5 }
+		}
+	},
+	[2000] = {
+		Title = "Cat",
+		Description = {
+			"Ask <NAVI>[Officer]<INFO>prontera,10,20,0,000,0</INFO></NAVI> about today’s #1 cat"
+		},
+		Summary = "» Find the cat"
+	},
+	[3331] = {
+		Title = "Festival",
+		Description = {
+			"Comes back"
+		},
+		Summary = "Reset at 04:00",
+		CoolTimeQuest = 1
+	},
+	[4000] = {
+		Title = "Renewal's words",
+		Description = {
+			"In English"
+		},
+		Summary = "Now"
+	}
+}

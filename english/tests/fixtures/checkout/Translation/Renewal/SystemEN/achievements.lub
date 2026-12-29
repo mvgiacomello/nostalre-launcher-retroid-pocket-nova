@@ -1,0 +1,3 @@
+achievement_tbl = {
+	[200000] = { title = "First steps", reward = { title = 1000 }, score = 10 }
+}

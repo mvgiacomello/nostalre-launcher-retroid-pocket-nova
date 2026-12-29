@@ -1,0 +1,11 @@
+mapTbl = {
+	["prontera.rsw"] = {
+		displayName = "Prontera",
+		notifyEnter = true,
+		signName = {
+			subTitle = "Rune-Midgarts",
+			mainTitle = "Prontera, the Capital"
+		},
+		backgroundBmp = "village"
+	}
+}
