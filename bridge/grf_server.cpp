@@ -3,8 +3,8 @@
 //   GET  /<path>             file from the game data folder (BGM/*.mp3, translated data/*.txt, ...),
 //                            else from the GRFs: loose files override GRF contents like the RO client
 //   POST / filter=<regex>    names of the GRF files matching the regex, one per line
-// GRFs are read in DATA.INI order, the first archive holding a file wins. Only plain zlib
-// entries are supported; DES encrypted entries answer 404.
+// GRFs are read in DATA.INI order, the first archive holding a file wins. Encrypted entries
+// (0x200 archives) are decrypted.
 // Listens on 127.0.0.1 and only answers pages served from this device.
 //
 // Without a DATA.INI it only serves the folder's files.
@@ -38,11 +38,12 @@
 #include <unordered_map>
 #include <vector>
 
+#include "mixcrypt.h"
+
 namespace {
 
 constexpr size_t MAX_REQUEST = 1 << 20;
 constexpr uint8_t GRF_FLAG_FILE = 0x01;
-constexpr uint8_t GRF_FLAG_ENCRYPTED = 0x06;
 
 struct GrfEntry {
 	int fd;
@@ -203,12 +204,10 @@ std::string decode_path( const std::string& url ){
 }
 
 bool read_entry( const GrfEntry& e, std::string& out ){
-	if( e.flags & GRF_FLAG_ENCRYPTED )
-		return false;
-
 	std::string packed( e.compressed_aligned, '\0' );
 	if( !read_at( e.fd, packed.data(), packed.size(), 46 + (off_t)e.offset ) )
 		return false;
+	mixcrypt::decrypt_file( e.flags, e.compressed_len, packed );
 	packed.resize( e.compressed_len );
 	return inflate_to( packed, out, e.size );
 }
@@ -384,8 +383,8 @@ void session( int fd ){
 			auto it = entries.find( normalize( path ) );
 			bool found = read_loose( path, data ) || ( it != entries.end() && read_entry( it->second, data ) );
 
-			if( !found && it != entries.end() && ( it->second.flags & GRF_FLAG_ENCRYPTED ) )
-				fprintf( stderr, "[grf-server] encrypted entry not supported: %s\n", target.c_str() );
+			if( !found && it != entries.end() )
+				fprintf( stderr, "[grf-server] unreadable entry: %s\n", target.c_str() );
 			ok = found ? respond( fd, 200, origin, content_type( path ), data ) : respond( fd, 404, origin, "text/plain", "" );
 		}else{
 			ok = respond( fd, 400, origin, "text/plain", "" );
