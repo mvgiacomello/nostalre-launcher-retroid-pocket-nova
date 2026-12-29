@@ -61,6 +61,10 @@ elif command.startswith("cd '/sdcard/nostalRE Nova'"):
             if f.is_file(): print(f"{f.read_text()}  ./{f.name}")
 elif command.startswith("ls "):
     sys.exit(0)
+elif command == "rm -rf '/sdcard/nostalRE Nova test'":
+    pass
+elif command.startswith("uiautomator dump"):
+    print('<node class="android.widget.Button" bounds="[0,0][9,9]" /><node class="android.widget.EditText" bounds="[100,200][300,240]" />')
 elif command.startswith("screencap"):
     print("png")
 elif command.startswith("am start"):
@@ -141,6 +145,7 @@ class TestNova(unittest.TestCase):
         result = self.go()
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("PASSED", result.stdout)
+        self.assertIn("shell input tap 200 220", self.device.calls)
         self.assertIn("ls '/storage/emulated/0/My RO/data.grf'", "\n".join(self.device.calls))
         folder, = (self.device.out / "nova-test").iterdir()
         self.assertTrue((folder / "10-arrived.png").exists())

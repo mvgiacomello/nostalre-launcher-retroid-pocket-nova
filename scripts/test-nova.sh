@@ -2,9 +2,9 @@
 # End-to-end test on the Retroid Pocket Nova: installs a separate TEST app (com.nostalre.nova.test, its own data),
 # starts it, makes a character through the hub, enters the game, opens the main windows, visits five maps, leaves, and
 # checks that nothing crashed, no new file is missing and the save has it all. About five minutes; hands off meanwhile.
-# The real app is never installed, stopped or written to. The two share the server ports and the shared-storage backup
-# folder, so the test does not start while any game server runs, copies that folder to the Mac first, and fails if the
-# run changed it.
+# The real app is never installed, stopped or written to. The two share the server ports, so the test does not
+# start while any game server runs. Each has its own backup folder in the shared storage: the real app's is copied to this
+# machine first, and the run fails if it changed.
 # Usage: scripts/test-nova.sh [--apk FILE | --skip-native] [--game-dir DIR] [--keep]
 #   --apk: test this APK (it must be the test app) instead of building one; --skip-native: package the last native build
 #   --game-dir: the game files' folder on the device (default: the one the installed nostalRE Nova uses, read only)
@@ -22,6 +22,8 @@ CHARACTER=NovaTest
 MAPS=(prontera geffen payon prt_fild08 pay_dun00)
 WINDOWS=(ToggleInventory ToggleEquipment ToggleSkillTree ToggleStatus ToggleQuest ToggleParty ToggleWorldMap ToggleGraphicOptions)
 SHARED_BACKUPS="/sdcard/nostalRE Nova"
+# the test app's own (Saves.kt), removed after a run
+TEST_BACKUPS="/sdcard/nostalRE Nova test"
 
 apk="" native=() game_dir="" keep=false
 while [ $# -gt 0 ]; do
@@ -94,7 +96,10 @@ finish() {
 	done
 	adb logcat -b crash -d </dev/null > "$run/crash.txt" 2>/dev/null || true
 	adb shell am force-stop "$GAME_APP" </dev/null || true
-	$keep || adb uninstall "$GAME_APP" </dev/null >/dev/null 2>&1 || true
+	if ! $keep; then
+		adb uninstall "$GAME_APP" </dev/null >/dev/null 2>&1 || true
+		adb shell "rm -rf '$TEST_BACKUPS'" </dev/null || true
+	fi
 	listing > "$run/backups-after.txt" || true
 	if ! cmp -s "$run/backups-before.txt" "$run/backups-after.txt"; then
 		bad "the shared backup folder changed during the test; the copy from before is in $run/shared-backups"
@@ -116,7 +121,9 @@ adb shell run-as "$GAME_APP" mkdir -p shared_prefs files/save </dev/null
 prefs() { printf "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>%s</map>\n" "$1"; }
 prefs "<string name=\"game_dir\">$game_dir</string>" | put shared_prefs/game.xml
 prefs "<string name=\"username\">$ACCOUNT</string>" | put shared_prefs/account.xml
+# asked on a first start, each a screen before the hub
 prefs '<boolean name="offered" value="true" />' | put shared_prefs/english.xml
+prefs '<boolean name="asked" value="true" />' | put shared_prefs/play_style.xml
 # the app's own new database, with its account made a game master: the script warps
 seed="$run/seed.db"
 RA_DB="$seed" "$ROOT/scripts/make-db.sh" --force >/dev/null
@@ -151,6 +158,14 @@ sleep 3
 shot 00-hub
 key KEYCODE_BUTTON_X
 sleep 2
+# the name's field, wherever the layout has it; without an answer, the field that has the focus
+field=$(adb exec-out uiautomator dump /dev/tty </dev/null 2>/dev/null | tr '>' '\n' | grep 'class="android.widget.EditText"' |
+	sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1 || true)
+if [ -n "$field" ]; then
+	read -r left top right bottom <<< "$field"
+	adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2)) </dev/null
+	sleep 1
+fi
 adb shell input text "$CHARACTER" </dev/null
 sleep 1
 shot 01-new-character
