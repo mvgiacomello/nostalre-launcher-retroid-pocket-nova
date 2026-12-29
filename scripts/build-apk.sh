@@ -141,5 +141,6 @@ fi
 cp "$apk" "$output"
 case "$output" in
 	*-unsigned.apk) echo "Built: $output   (Android installs it only once it is signed)" ;;
-	*) echo "Built: $output   (install: scripts/build-nova.sh --install-only, or adb install -r)" ;;
+	"$OUT/nostalre.apk") echo "Built: $output   (install: scripts/build-nova.sh --install-only)" ;;
+	*) echo "Built: $output   (a separate app; test it: scripts/test-nova.sh --apk $output)" ;;
 esac
