@@ -1,0 +1,20 @@
+// Another application ID and name for one build (scripts/build-apk.sh --app-id), without touching the app's own build
+// file: a test build then installs beside the real app, with its own data, and can never reach the real saves.
+// Usage: gradlew --init-script scripts/app-id.init.gradle -PnovaAppId=<id> [-PnovaAppName=<name>] assembleDebug
+allprojects { project ->
+	project.plugins.withId( 'com.android.application' ) {
+		def id = project.providers.gradleProperty( 'novaAppId' ).orNull
+		def name = project.providers.gradleProperty( 'novaAppName' ).orNull
+		if( id == null )
+			throw new GradleException( 'app-id.init.gradle needs -PnovaAppId=<id>' )
+		// the last word before the DSL is locked: after the build file set its own ID
+		project.extensions.getByName( 'androidComponents' ).finalizeDsl( { android ->
+			android.defaultConfig.applicationId = id
+			if( name != null ) {
+				android.buildFeatures.resValues = true
+				// a build type's resources win over the main ones
+				android.buildTypes.each { it.resValue( 'string', 'app_name', name ) }
+			}
+		} as Action )
+	}
+}

@@ -2,36 +2,76 @@
 # Builds the Android app: rAthena's servers, the bridge, the English text importer (english/) and nostalRE for Android, a fresh database (the app creates
 # the account), staged into out/build/apk and packed by Gradle. Game files are not bundled, the app reads them from
 # storage.
-# Usage: scripts/build-apk.sh [--skip-native] [--release]
-#   --skip-native: reuse out/android/bin and the client's last Android build
+# Usage: scripts/build-apk.sh [--only PART[,PART...] | --skip-native] [--classic | --no-classic] [--release]
+#                             [--app-id ID [--app-name NAME]]
+#   --only: rebuild only these native parts and reuse the last build of the others: server, bridge, english, client
+#   --skip-native: rebuild none of them
+#   --classic: also build and pack the pre-renewal servers (lib*classic.so). Without it they are still rebuilt and
+#   packed when an earlier build left them in out/android/bin-classic; --no-classic leaves them out
+#   --app-id: another application ID (com.nostalre.nova.test): installs beside the real app, with its own data
 #   --release: the release build (not debuggable) for publishing, signed with the release key; it needs the key in
 #   ~/.gradle/gradle.properties (NOSTALRE_STORE_FILE, NOSTALRE_STORE_PASSWORD, NOSTALRE_KEY_ALIAS,
 #   NOSTALRE_KEY_PASSWORD). Without --release a debug build, signed with the release key too when it is there.
-# NOSTALRE_DIR=<checkout> builds another nostalRE checkout than client/.
-# Output: out/nostalre.apk
+# NOSTALRE_DIR=<checkout> builds another nostalRE checkout than client/, RATHENA_DIR=<checkout> other servers.
+# Output: out/nostalre.apk, or out/<app ID>.apk with --app-id
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
-skip_native=false release=false
-for arg in "$@"; do
-	case "$arg" in
-		--skip-native) skip_native=true ;;
+# android/app/build.gradle.kts packs out/build/apk, wherever OUT points
+[ "$OUT" = "$ROOT/out" ] || { echo "build-apk.sh builds in out/ only: unset NOSTALRE_OUT" >&2; exit 1; }
+parts=server,bridge,english,client release=false classic=auto app_id="" app_name=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--skip-native) parts="" ;;
+		--only) parts="${2:?--only needs a part}"; shift ;;
+		--classic) classic=yes ;;
+		--no-classic) classic=no ;;
+		--app-id) app_id="${2:?--app-id needs an ID}"; shift ;;
+		--app-name) app_name="${2:?--app-name needs a name}"; shift ;;
 		--release) release=true ;;
-		*) echo "unknown option: $arg" >&2; exit 1 ;;
+		*) echo "unknown option: $1" >&2; exit 1 ;;
+	esac
+	shift
+done
+for part in ${parts//,/ }; do
+	case "$part" in
+		server | bridge | english | client) ;;
+		*) echo "unknown part: $part (server, bridge, english, client)" >&2; exit 1 ;;
 	esac
 done
+builds() { case ",$parts," in *",$1,"*) true ;; *) false ;; esac; }
+classic_bin="$OUT/android/bin-classic"
+if [ "$classic" = auto ]; then
+	if [ -x "$classic_bin/map-server" ]; then classic=yes; else classic=no; fi
+fi
+
 client_info="$(native_client_info "$CLIENT")"
 { read -r client_package; read -r client_library; } <<< "$client_info"
+english="$ROOT/english/target/aarch64-linux-android/release/nostalre-english"
 
-if ! $skip_native; then
+if builds server; then
 	"$ROOT/scripts/build-server.sh" android
-	"$ROOT/scripts/build-bridge.sh" android
+	if [ "$classic" = yes ]; then "$ROOT/scripts/build-server.sh" android classic; fi
+fi
+if builds bridge; then "$ROOT/scripts/build-bridge.sh" android; fi
+if builds english; then
 	( cd "$ROOT/english" && ANDROID_NDK_HOME="$NDK" cargo ndk -t "$ANDROID_ABI" -P "$ANDROID_API" build --release )
+fi
+if builds client; then
 	( cd "$CLIENT" && ANDROID_NDK_HOME="$NDK" cargo ndk -t "$ANDROID_ABI" -P "$ANDROID_API" \
 		build --release -p "$client_package" --lib )
 fi
 
-if [ ! -f "$client_library" ]; then
-	echo "nostalRE library missing: $client_library (build without --skip-native first)" >&2
+# every part there, before the last stage is thrown away
+missing=()
+for file in "$OUT"/android/bin/{login-server,char-server,map-server,grf-server} "$english" "$client_library"; do
+	[ -f "$file" ] || missing+=("$file")
+done
+if [ "$classic" = yes ]; then
+	for file in "$classic_bin"/{login-server,char-server,map-server}; do [ -f "$file" ] || missing+=("$file"); done
+fi
+if [ ${#missing[@]} -gt 0 ]; then
+	printf 'not built yet: %s\n' "${missing[@]}" >&2
+	echo "build those parts first (without --skip-native, or with --only naming them)" >&2
 	exit 1
 fi
 
@@ -43,8 +83,11 @@ rm -rf "$stage" && mkdir -p "$libs" "$stage/assets"
 for bin in login-server char-server map-server grf-server; do
 	cp "$OUT/android/bin/$bin" "$libs/lib${bin//-/}.so"
 done
-english="$ROOT/english/target/aarch64-linux-android/release/nostalre-english"
-[ -f "$english" ] || { echo "English importer missing: $english (build without --skip-native first)" >&2; exit 1; }
+if [ "$classic" = yes ]; then
+	for bin in login-server char-server map-server; do
+		cp "$classic_bin/$bin" "$libs/lib${bin//-/}classic.so"
+	done
+fi
 "$NDK_BIN/llvm-strip" -o "$libs/libnostalreenglish.so" "$english"
 "$NDK_BIN/llvm-strip" -o "$libs/$(basename "$client_library")" "$client_library"
 
@@ -59,22 +102,30 @@ cp "$CLIENT/rust-ro/LICENSE.md" "$notices/nostalre/rust-ro/"
 cp "$CLIENT/vendor/winit/LICENSE" "$notices/nostalre/winit/"
 cp "$CLIENT/lib/renderer/src/fonts/"*.txt "$notices/nostalre/fonts/"
 
-# tracked files only, import/ fresh from import-tmpl: local server tweaks (git ignored) stay out of the app
 server="$stage/server"
-mkdir -p "$server"
-( cd "$RATHENA" && git ls-files -z conf db npc | tar --null -T - -cf - ) | tar -xf - -C "$server"
-server_imports "$server"
+stage_server "$server"
 ( cd "$server" && python3 -I -m zipfile -c "$stage/assets/server.zip" conf db npc )
 RA_DB="$stage/assets/ragnarok.db" "$ROOT/scripts/make-db.sh" --force
 
+gradle=( ./gradlew --quiet )
+output="$OUT/nostalre.apk"
+if [ -n "$app_id" ]; then
+	gradle+=( --init-script "$ROOT/scripts/app-id.init.gradle" "-PnovaAppId=$app_id" )
+	if [ -n "$app_name" ]; then gradle+=( "-PnovaAppName=$app_name" ); fi
+	output="$OUT/$app_id.apk"
+fi
 if $release; then
-	( cd "$ROOT/android" && ./gradlew --quiet assembleRelease )
+	( cd "$ROOT/android" && "${gradle[@]}" assembleRelease )
 	apk="$ROOT/android/app/build/outputs/apk/release/app-release.apk"
 	[ -f "$apk" ] || { echo "no release key: the release build is unsigned (see --release above)" >&2; exit 1; }
-	"$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)/apksigner" verify "$apk"
+	"$(build_tools)/apksigner" verify "$apk"
 else
-	( cd "$ROOT/android" && ./gradlew --quiet assembleDebug )
+	( cd "$ROOT/android" && "${gradle[@]}" assembleDebug )
 	apk="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
 fi
-cp "$apk" "$OUT/nostalre.apk"
-echo "Built: $OUT/nostalre.apk   (install: adb install -r out/nostalre.apk)"
+if [ -n "$app_id" ] && [ "$(apk_package "$apk")" != "$app_id" ]; then
+	echo "the build is $(apk_package "$apk"), not $app_id" >&2
+	exit 1
+fi
+cp "$apk" "$output"
+echo "Built: $output   (install: scripts/build-nova.sh --install-only, or adb install -r)"
