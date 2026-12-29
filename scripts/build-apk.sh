@@ -2,7 +2,8 @@
 # Builds the Android app: rAthena's servers, the bridge, the English text importer (english/) and nostalRE for Android, a fresh database (the app creates
 # the account), staged into out/build/apk and packed by Gradle. Game files are not bundled, the app reads them from
 # storage.
-# Usage: scripts/build-apk.sh [--only PART[,PART...] | --skip-native] [--classic | --no-classic] [--release]
+# Usage: scripts/build-apk.sh [--only PART[,PART...] | --skip-native] [--classic | --no-classic]
+#                             [--release [--unsigned]]
 #                             [--app-id ID [--app-name NAME]]
 #   --only: rebuild only these native parts and reuse the last build of the others: server, bridge, english, client
 #   --skip-native: rebuild none of them
@@ -11,14 +12,16 @@
 #   --app-id: another application ID (com.nostalre.nova.test): installs beside the real app, with its own data
 #   --release: the release build (not debuggable) for publishing, signed with the release key; it needs the key in
 #   ~/.gradle/gradle.properties (NOSTALRE_STORE_FILE, NOSTALRE_STORE_PASSWORD, NOSTALRE_KEY_ALIAS,
-#   NOSTALRE_KEY_PASSWORD). Without --release a debug build, signed with the release key too when it is there.
+#   NOSTALRE_KEY_PASSWORD). --unsigned: without that key, still make it, as out/nostalre-unsigned.apk: nobody can
+#   install it before signing it with a key of their own. Without --release a debug build, signed with the
+#   release key too when it is there.
 # NOSTALRE_DIR=<checkout> builds another nostalRE checkout than client/, RATHENA_DIR=<checkout> other servers.
 # Output: out/nostalre.apk, or out/<app ID>.apk with --app-id
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 # android/app/build.gradle.kts packs out/build/apk, wherever OUT points
 [ "$OUT" = "$ROOT/out" ] || { echo "build-apk.sh builds in out/ only: unset NOSTALRE_OUT" >&2; exit 1; }
-parts=server,bridge,english,client release=false classic=auto app_id="" app_name=""
+parts=server,bridge,english,client release=false unsigned=false classic=auto app_id="" app_name=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--skip-native) parts="" ;;
@@ -28,10 +31,12 @@ while [ $# -gt 0 ]; do
 		--app-id) app_id="${2:?--app-id needs an ID}"; shift ;;
 		--app-name) app_name="${2:?--app-name needs a name}"; shift ;;
 		--release) release=true ;;
+		--unsigned) unsigned=true ;;
 		*) echo "unknown option: $1" >&2; exit 1 ;;
 	esac
 	shift
 done
+if $unsigned && ! $release; then echo "--unsigned is for --release: a debug build always has a key" >&2; exit 1; fi
 for part in ${parts//,/ }; do
 	case "$part" in
 		server | bridge | english | client) ;;
@@ -115,10 +120,19 @@ if [ -n "$app_id" ]; then
 	output="$OUT/$app_id.apk"
 fi
 if $release; then
+	outputs="$ROOT/android/app/build/outputs/apk/release"
+	rm -f "$outputs"/*.apk # an earlier signed one must not pass for this one
 	( cd "$ROOT/android" && "${gradle[@]}" assembleRelease )
-	apk="$ROOT/android/app/build/outputs/apk/release/app-release.apk"
-	[ -f "$apk" ] || { echo "no release key: the release build is unsigned (see --release above)" >&2; exit 1; }
-	"$(build_tools)/apksigner" verify "$apk"
+	apk="$outputs/app-release.apk"
+	if [ -f "$apk" ]; then
+		"$(build_tools)/apksigner" verify "$apk"
+	elif $unsigned; then
+		apk="$outputs/app-release-unsigned.apk"
+		output="${output%.apk}-unsigned.apk"
+	else
+		echo "no release key: the release build is unsigned (see --release above)" >&2
+		exit 1
+	fi
 else
 	( cd "$ROOT/android" && "${gradle[@]}" assembleDebug )
 	apk="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
