@@ -11,6 +11,9 @@ Each level catches what the one below cannot. Put a test at the lowest level tha
 | Integration | `make test-integration` | The client's network code logs in to real servers, makes a character, enters the map, and finds it after a restart; both eras | host builds, made as needed |
 | Device | `make test-device` | The app on the Nova: hub, new character, windows, five maps, clean exit | a Nova on USB, unlocked, with game files |
 
+The servers have tests of their own too, which log in and play: `tools/ci/nostalre.sh renewal`, then `tools/ci/live.sh renewal`
+in `server/`, and the same with `classic`. The server fork's CI runs them; `make ci` does not.
+
 `make test` runs unit, component and integration; `make check` adds the static and generated checks; `make ci` also builds the
 app, as GitHub does. None of them needs game files or a device.
 
