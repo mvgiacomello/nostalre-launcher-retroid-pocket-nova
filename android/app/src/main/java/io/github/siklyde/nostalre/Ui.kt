@@ -166,7 +166,7 @@ object Ui {
 			val color = if( primary ) GOLD else if( onClick != null ) PARCHMENT else DIM
 			for( button in glyphs )
 				addView( glyph( context, button, if( primary ) GOLD else PARCHMENT ), LinearLayout.LayoutParams( -2, -2 ).apply { marginEnd = dp( context, 5f ) } )
-			addView( text( context, if( onClick != null ) 15f else 11f, color, if( primary ) bold( context ) else null ).apply { text = label } )
+			addView( text( context, if( onClick != null ) 15f else 11f, color, if( primary ) bold( context ) else null ).apply { text = label; maxLines = 1 } )
 			if( onClick != null ) {
 				isClickable = true
 				minimumHeight = dp( context, 44f )

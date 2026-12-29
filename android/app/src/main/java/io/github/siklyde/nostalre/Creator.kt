@@ -37,8 +37,9 @@ class Creator(
 	private val onCancel: () -> Unit,
 ) {
 	private companion object {
-		const val PER_ROW = 10
-		const val PER_PAGE = 20
+		/** From here on a row has room for ten hair styles that can still be told apart */
+		const val WIDE_DP = 700
+		const val ROWS = 2
 		const val NAME_LENGTH = 23
 		const val SUMMONER = 4218 // rAthena JOB_SUMMONER: the job a Doram starts as
 	}
@@ -50,8 +51,11 @@ class Creator(
 	private var direction = 0
 	private var page = 0
 
+	private val perRow = if( context.resources.configuration.screenWidthDp < WIDE_DP ) 6 else 10
+	private val perPage = perRow * ROWS
+
 	private val styles get() = hairLimits.styles( sex, doram )
-	private val pages get() = ( styles.count() + PER_PAGE - 1 ) / PER_PAGE
+	private val pages get() = ( styles.count() + perPage - 1 ) / perPage
 
 	private val preview = SpriteView( context, ground = true )
 	private val raceChoices = listOf( false to "Human", true to "Doram" ).associate { ( value, label ) ->
@@ -60,10 +64,10 @@ class Creator(
 	private val sexChoices = listOf( CharacterSprite.MALE to "Male", CharacterSprite.FEMALE to "Female" ).associate { ( value, label ) ->
 		value to choice( label ) { setSex( value ) }
 	}
-	private val raceNote = Ui.text( context, 12f, Ui.DIM )
+	private val raceNote = Ui.text( context, 12f, Ui.DIM ).apply { maxLines = 1 }
 	private val pageLabel = Ui.text( context, 11f, Ui.DIM )
 	private val styleGrid = LinearLayout( context ).apply { orientation = LinearLayout.VERTICAL }
-	private val styleTiles = List( PER_PAGE ) { i ->
+	private val styleTiles = List( perPage ) { i ->
 		ImageView( context ).apply {
 			isFocusable = true
 			isClickable = true
@@ -125,7 +129,7 @@ class Creator(
 			} )
 		}
 		// a row shares the column's width: fixed tiles ran past a narrow column, the last ones out of sight and reach
-		styleTiles.chunked( PER_ROW ).forEach { row ->
+		styleTiles.chunked( perRow ).forEach { row ->
 			styleGrid.addView( LinearLayout( context ).apply {
 				row.forEach { addView( it, LinearLayout.LayoutParams( 0, Ui.dp( context, 36f ), 1f ).apply { marginEnd = Ui.dp( context, 4f ) } ) }
 			}, LinearLayout.LayoutParams( -1, -2 ).apply { bottomMargin = Ui.dp( context, 4f ) } )
@@ -180,12 +184,7 @@ class Creator(
 			addView( section( "PATH" ) )
 			addView( path )
 			addView( View( context ), LinearLayout.LayoutParams( -1, 0, 1f ) )
-			addView( error, gap( 8f ) )
-			addView( LinearLayout( context ).apply {
-				addView( create )
-				addView( Ui.hint( context, listOf( "B" ), "Cancel" ) { onCancel() }.apply { isFocusable = true },
-					LinearLayout.LayoutParams( -2, -2 ).apply { marginStart = Ui.dp( context, 8f ) } )
-			} )
+			addView( error )
 		}
 		val body = LinearLayout( context ).apply {
 			addView( ScrollView( context ).apply {
@@ -206,8 +205,9 @@ class Creator(
 			Ui.breadcrumb( context, "CHARACTERS ›", "NEW CHARACTER" ),
 			Ui.text( context, 12f, Ui.DIM ).apply { text = if( freeSlot != null ) "Slot ${freeSlot + 1} of $slots" else "No free slot" },
 			body,
-			Ui.text( context, 13f ).apply { text = "Pick a look; the preview shows all but the name." },
-			listOf( Ui.hint( context, listOf( "✥" ), "choose" ), Ui.hint( context, listOf( "L1", "R1" ), "style page" ) ),
+			Ui.hint( context, listOf( "✥" ), "choose" ),
+			// on the bottom line with the rest: beside the preview they had half the room they need
+			listOf( Ui.hint( context, listOf( "L1", "R1" ), "style page" ), create, Ui.hint( context, listOf( "B" ), "Cancel" ) { onCancel() }.apply { isFocusable = true } ),
 		)
 	}
 
@@ -236,7 +236,7 @@ class Creator(
 	private fun setSex( value: Int ) {
 		sex = value
 		hair = hair.coerceIn( styles )
-		page = ( hair - styles.first ) / PER_PAGE
+		page = ( hair - styles.first ) / perPage
 		update()
 	}
 
@@ -267,7 +267,7 @@ class Creator(
 	private fun update() {
 		raceChoices.forEach { ( value, view ) -> view.background = Ui.choice( context, value == doram ) }
 		sexChoices.forEach { ( value, view ) -> view.background = Ui.choice( context, value == sex ) }
-		raceNote.text = if( doram ) "The Summoner line" else "Every class but the Summoner's"
+		raceNote.text = if( doram ) "Summoner" else "Most jobs"
 		startJob.text = Characters.jobName( if( doram ) SUMMONER else 0 )
 		startPlace.text = if( doram ) startPlaces.second else startPlaces.first
 		path.text = if( doram ) "Summoner, then Spirit Handler" else "Novice, then a first job and on to the fourth, or an expanded class"
@@ -276,7 +276,7 @@ class Creator(
 		drawPreview()
 	}
 
-	private fun styleAt( index: Int ): Int? = ( styles.first + page * PER_PAGE + index ).takeIf { it in styles }
+	private fun styleAt( index: Int ): Int? = ( styles.first + page * perPage + index ).takeIf { it in styles }
 
 	private fun drawStyles() {
 		pageLabel.text = if( pages > 1 ) "page ${page + 1} / $pages" else "${styles.count()} styles"

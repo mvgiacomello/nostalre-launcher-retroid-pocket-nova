@@ -29,8 +29,8 @@ import kotlin.math.abs
  * one was made or deleted.
  *
  * Controller: left/right or L1/R1 step through the line-up, A plays (or makes, on the last stop), X makes, Y deletes,
- * Start opens the settings ([SettingsScreen]), which take the controller while open, Select exports the logs
- * ([LogExport]). Touch: swipe or tap a neighbour to step, and the buttons along the bottom.
+ * Start opens the settings ([SettingsScreen]) and Select the help ([HelpScreen]), which take the controller while
+ * open. Touch: swipe or tap a neighbour to step, and the buttons along the bottom.
  * [onRestart] starts the servers again with new server settings, then the hub selecting a character. [onEnglish]
  * installs (or with true removes) the English text ([EnglishText]), then restarts the servers. [onSave] exports,
  * imports or restores the save ([Saves]).
@@ -66,6 +66,7 @@ class Hub(
 	private var startPlaces = "" to ""
 	private var creator: Creator? = null
 	private var settingsScreen: SettingsScreen? = null
+	private var helpScreen: HelpScreen? = null
 	private val looks = mutableMapOf<Int, Bitmap?>()
 
 	private val root = FrameLayout( context )
@@ -144,7 +145,7 @@ class Hub(
 			// until it is installed; then it lives in the settings
 			if( !EnglishText.installed( context ) )
 				addView( Ui.hint( context, listOf( "EN" ), "Install English text", primary = true ) { onEnglish( selectedId(), false ) } )
-			addView( Ui.hint( context, listOf( "SEL" ), "Logs" ) { LogExport.ask( context ) } )
+			addView( Ui.hint( context, listOf( "SEL" ), "Help" ) { openHelp() } )
 			addView( Ui.hint( context, listOf( "≡" ), "Settings" ) { settings() } )
 		}
 		select = Ui.screen( context, Ui.breadcrumb( context, null, "CHARACTERS" ), corner, body, help, listOf(
@@ -279,6 +280,7 @@ class Hub(
 
 	fun onKey( event: KeyEvent ): Boolean {
 		settingsScreen?.let { return it.onKey( event ) }
+		helpScreen?.let { return it.onKey( event ) }
 		creator?.let { creator ->
 			if( event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_BUTTON_B ) {
 				if( event.action == KeyEvent.ACTION_UP )
@@ -294,7 +296,7 @@ class Hub(
 			KeyEvent.KEYCODE_BUTTON_X -> { { startCreating() } }
 			KeyEvent.KEYCODE_BUTTON_Y -> { { characters.getOrNull( selected )?.let { confirmDelete( it ) } } }
 			KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> { { settings() } }
-			KeyEvent.KEYCODE_BUTTON_SELECT -> { { LogExport.ask( context ) } }
+			KeyEvent.KEYCODE_BUTTON_SELECT -> { { openHelp() } }
 			else -> return false
 		}
 		// held left/right keeps stepping; the rest act once
@@ -341,7 +343,7 @@ class Hub(
 
 	/** Start or Settings: the settings screen, once the account's group is read (off the main thread). */
 	private fun settings() {
-		if( creator != null || settingsScreen != null )
+		if( creator != null || settingsScreen != null || helpScreen != null )
 			return
 		thread( name = "settings" ) {
 			val group = runCatching { Account.group( context ) }.getOrDefault( Account.Group.ADVENTURER )
@@ -350,7 +352,7 @@ class Hub(
 	}
 
 	private fun openSettings( group: Account.Group ) {
-		if( creator != null || settingsScreen != null )
+		if( creator != null || settingsScreen != null || helpScreen != null )
 			return
 		val screen = SettingsScreen( context, group, { remove -> onEnglish( selectedId(), remove ) }, onSave ) { changed -> closeSettings( changed ) }
 		settingsScreen = screen
@@ -362,6 +364,24 @@ class Hub(
 	/** Back to the line-up; server settings [changed]: the servers restart with them first. */
 	private fun closeSettings( changed: Boolean ) {
 		settingsScreen = null
+		backToLineUp()
+		if( changed )
+			onRestart( selectedId() )
+	}
+
+	private fun openHelp() {
+		if( creator != null || settingsScreen != null || helpScreen != null )
+			return
+		val screen = HelpScreen( context ) {
+			helpScreen = null
+			backToLineUp()
+		}
+		helpScreen = screen
+		select.visibility = View.GONE
+		root.addView( screen.view() )
+	}
+
+	private fun backToLineUp() {
 		root.removeAllViews()
 		root.addView( select )
 		select.visibility = View.VISIBLE
@@ -369,8 +389,6 @@ class Hub(
 		root.isFocusable = true
 		root.defaultFocusHighlightEnabled = false
 		root.requestFocus()
-		if( changed )
-			onRestart( selectedId() )
 	}
 
 	private fun selectedId() = characters.getOrNull( selected )?.id ?: 0
