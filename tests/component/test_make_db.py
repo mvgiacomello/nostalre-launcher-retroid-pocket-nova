@@ -1,11 +1,13 @@
-"""scripts/make-db.sh: the database the app ships and the desktop servers use, from rAthena's MySQL schema"""
+"""scripts/make-db.sh: the database the app ships and the desktop servers use, from rAthena's MySQL schema; and what the
+APK carries of the servers (stage_assets in scripts/common.sh)"""
 import os
 import pathlib
 import sqlite3
 import tempfile
 import unittest
+import zipfile
 
-from tests.lib.env import RATHENA, SCRIPTS, need, run
+from tests.lib.env import RATHENA, SCRIPTS, bash, need, run
 
 
 class MakeDb(unittest.TestCase):
@@ -48,6 +50,21 @@ class MakeDb(unittest.TestCase):
         self.assertEqual(self.sql("SELECT name FROM `char`"), [("Toti",)])
         self.assertEqual(self.make("--force").returncode, 0)
         self.assertEqual(self.sql("SELECT name FROM `char`"), [])
+
+    def test_the_apps_assets(self):
+        assets = self.db.parent.parent / "assets"
+        assets.mkdir()
+        # an older build's, its log left behind: neither may pass for the new one's
+        for name in ("ragnarok.db", "ragnarok.db-wal", "server.zip"):
+            (assets / name).write_text("old")
+        self.assertEqual(bash(f'stage_assets "{assets}"').returncode, 0)
+        self.assertEqual(sorted(f.name for f in assets.iterdir()), ["ragnarok.db", "server.zip"])
+        with zipfile.ZipFile(assets / "server.zip") as packed:
+            names = set(packed.namelist())
+        self.assertLessEqual({"conf/map_athena.conf", "conf/import/map_conf.txt", "npc/scripts_custom.conf"}, names)
+        made = (assets / "server.zip").stat().st_mtime_ns
+        self.assertEqual(bash(f'stage_assets "{assets}"').stdout, "")
+        self.assertEqual((assets / "server.zip").stat().st_mtime_ns, made)  # the same source: left as it is
 
 
 if __name__ == "__main__":

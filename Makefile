@@ -112,7 +112,7 @@ test-unit-rust: ## The client's and the English importer's tests
 	$(WITH_ENV) cd "$$CLIENT" && cargo test --quiet --locked --workspace
 
 test-unit-kotlin: ## The app's JVM tests
-	$(WITH_ENV) cd android && ANDROID_HOME="$$SDK" ./gradlew --quiet testDebugUnitTest
+	scripts/test-app.sh
 
 test-component: build-host ## Each program by itself: servers of both eras, database, bridge, importer
 	$(UNITTEST) $(or $(TESTS),discover -s tests/component -t .)

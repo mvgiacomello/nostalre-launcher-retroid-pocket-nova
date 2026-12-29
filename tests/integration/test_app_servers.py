@@ -1,7 +1,6 @@
 """The app's supervisor over real servers of both eras: the Kotlin suite RealServersTest, which skips itself where the
-servers, the database or the session probe are not built. `make test-unit-kotlin` has none of them on a clean machine, so
-here they are there, and a skip is a failure."""
-import os
+servers or the session probe are not built. `make test-unit-kotlin` has none of them on a clean machine; here they are
+there, and a skip is a failure."""
 import pathlib
 import unittest
 import xml.etree.ElementTree as xml
@@ -20,14 +19,10 @@ class AppServers(unittest.TestCase):
         need(CLIENT / "target" / "debug" / "examples" / "session_probe", "make build-host")
         for era in ("renewal", "classic"):
             need(server_bin(era) / "map-server", "make build-host")
-        database = OUT / "build" / "apk" / "assets" / "ragnarok.db"  # where the app's build leaves it
-        if not database.exists():
-            made = run([SCRIPTS / "make-db.sh"], env={**os.environ, "RA_DB": str(database)})
-            self.assertEqual(made.returncode, 0, made.stdout)
 
         RESULTS.unlink(missing_ok=True)
         # --rerun: Gradle does not know that the servers are what is tested
-        result = bash(f'cd "$ROOT/android" && ./gradlew --quiet testDebugUnitTest --rerun --tests {SUITE}', timeout=1500)
+        result = run([SCRIPTS / "test-app.sh", "--rerun", "--tests", SUITE], timeout=1500)
         self.assertEqual(result.returncode, 0, result.stdout[-6000:])
         suite = xml.parse(RESULTS).getroot()
         self.assertGreater(int(suite.get("tests")), 0)

@@ -20,7 +20,8 @@ app, as GitHub does. None of them needs game files or a device.
 ## Rules
 
 - **Skips are loud.** Without a tool or a build, a check says that it was skipped and how to get it. With `CI=true` (lint)
-  or `TEST_STRICT=1` (tests), as on GitHub, it fails instead.
+  or `TEST_STRICT=1` (tests), as on GitHub, it fails instead. The app's tests need no build: `make test-unit-kotlin` packs
+  the server data they start from by itself.
 - **No game files.** Tests make tiny archives and tables of their own.
 - **Nothing shared.** Server tests run in their own folder and database, on free ports, so they can run beside a game.
 - **Logs are results.** A server test fails on any error or warning in a server's log, not only on its exit code. Kept logs

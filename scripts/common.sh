@@ -142,6 +142,23 @@ stage_server() {
 	server_imports "$1"
 }
 
+# server.zip and a new ragnarok.db into folder $1, as the APK carries them; nothing to do when they are from the same
+# source already
+stage_assets() {
+	local dest=$1 work="$1.partial" from
+	from="$(git -C "$RATHENA" rev-parse HEAD) $(git -C "$RATHENA" diff HEAD -- conf db npc sql-files tools | git hash-object --stdin)"
+	if [ -f "$dest/server.zip" ] && [ -f "$dest/ragnarok.db" ] && [ "$(cat "$dest.from" 2>/dev/null)" = "$from" ]; then return 0; fi
+	rm -rf "$work" "$dest.from" && mkdir -p "$work" "$dest"
+	stage_server "$work/server"
+	( cd "$work/server" && python3 -I -m zipfile -c "$work/server.zip" conf db npc )
+	RA_DB="$work/ragnarok.db" "$ROOT/scripts/make-db.sh" --force
+	# a log left beside the old database is not this one's
+	rm -f "$dest"/ragnarok.db*
+	mv "$work/server.zip" "$work/ragnarok.db" "$dest/"
+	rm -rf "$work"
+	echo "$from" > "$dest.from"
+}
+
 # The PIDs of game servers running on the device, of any copy of the app (they share the ports); empty when none do
 server_pids() {
 	adb shell "pidof libloginserver.so libcharserver.so libmapserver.so libloginserverclassic.so libcharserverclassic.so libmapserverclassic.so" \

@@ -107,10 +107,7 @@ cp "$CLIENT/rust-ro/LICENSE.md" "$notices/nostalre/rust-ro/"
 cp "$CLIENT/vendor/winit/LICENSE" "$notices/nostalre/winit/"
 cp "$CLIENT/lib/renderer/src/fonts/"*.txt "$notices/nostalre/fonts/"
 
-server="$stage/server"
-stage_server "$server"
-( cd "$server" && python3 -I -m zipfile -c "$stage/assets/server.zip" conf db npc )
-RA_DB="$stage/assets/ragnarok.db" "$ROOT/scripts/make-db.sh" --force
+stage_assets "$stage/assets"
 
 gradle=( ./gradlew --quiet )
 output="$OUT/nostalre.apk"
