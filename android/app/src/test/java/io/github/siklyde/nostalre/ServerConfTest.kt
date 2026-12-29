@@ -181,4 +181,41 @@ class ServerConfTest {
 		val world = ServerConf.World( starterWings = true )
 		assertEquals( world, ServerConf.World.from( world.toMap() ) )
 	}
+
+	/** The setting's lines in the servers' own conf files, commented out or not: a typo would be ignored, silently. */
+	private fun known( name: String ) = File( "../../server/conf/$name" ).readLines()
+		.map { it.trim().removePrefix( "//" ).trim().substringBefore( ':' ) }.toSet()
+
+	@Test fun aSleepingDeviceAndQuickReconnectsKeepTheirConnection() {
+		val packet = parse( ServerConf.packetFile() )
+		assertTrue( "longer than a night", packet.getValue( "stall_time" ).toInt() >= 12 * 60 * 60 )
+		assertEquals( "127.0.0.1", packet["allow"] )
+		assertTrue( known( "packet_athena.conf" ).containsAll( packet.keys ) )
+	}
+
+	@Test fun charactersAreSavedEveryMinute() {
+		val map = parse( ServerConf.mapFile() )
+		assertEquals( "60", map["autosave_time"] )
+		assertTrue( known( "map_athena.conf" ).containsAll( map.keys ) )
+	}
+
+	@Test fun everyServerPutsTheTimeInItsLog() {
+		assertTrue( "rAthena keeps 19 characters", ServerConf.TIMESTAMPS.substringAfter( ": " ).length <= 19 )
+		for( ( text, conf ) in listOf( ServerConf.mapFile() to "map_athena.conf", ServerConf.loginFile() to "login_athena.conf" ) ) {
+			assertTrue( conf, ServerConf.TIMESTAMPS in text.lines() )
+			assertTrue( conf, "timestamp_format" in known( conf ) )
+		}
+	}
+
+	/** The shipped conf stays as it is. */
+	@Test fun reliabilitySettingsGoIntoTheImportFolderOnly() {
+		val server = java.nio.file.Files.createTempDirectory( "server" ).toFile()
+		try {
+			ServerConf.writeReliability( server )
+			assertEquals( setOf( "conf/import/packet_conf.txt", "conf/import/map_conf.txt", "conf/import/login_conf.txt" ),
+				server.walk().filter { it.isFile }.map { it.relativeTo( server ).path }.toSet() )
+		} finally {
+			server.deleteRecursively()
+		}
+	}
 }

@@ -141,6 +141,20 @@ object ServerConf {
 		line( "mob_spawn_delay", 100 / world.respawn )
 	}
 
+	/** The picks a save backup carries, as each one's saved map ([Rates.from], [World.from]), and back ([restore]). */
+	fun picks( context: Context ): Map<String, Map<String, Any>> = mapOf(
+		"rates" to rates( context ).toMap(),
+		"world" to world( context ).toMap(),
+		"helpers" to helpersOff( context ).let { off -> Helper.entries.associate { it.file to ( it !in off ) } },
+	)
+
+	/** Unknown or missing picks are the defaults, as when read from the app's own. */
+	fun restore( context: Context, picks: Map<String, Map<String, Any>> ) {
+		picks["rates"]?.let { saveRates( context, Rates.from( it ) ) }
+		picks["world"]?.let { saveWorld( context, World.from( it ) ) }
+		picks["helpers"]?.let { on -> saveHelpersOff( context, Helper.entries.filter { on[it.file] == false }.toSet() ) }
+	}
+
 	private fun ratePrefs( context: Context ) = context.getSharedPreferences( "rates", Context.MODE_PRIVATE )
 
 	fun rates( context: Context ): Rates = Rates.from( ratePrefs( context ).all )
@@ -200,6 +214,39 @@ object ServerConf {
 		appendLine( "      NoSell: true" )
 	}
 
+	/** Every server log line with its time, to put beside the others and the game's; at most 19 characters */
+	const val TIMESTAMPS = "timestamp_format: [%d/%b %H:%M:%S]"
+
+	/**
+	 * conf/import/packet_conf.txt. A sleeping device stops the game's keepalive but not the clock the server measures
+	 * silence by, so the usual minute would end the session of whoever sleeps longer; a day never does. A game that
+	 * ends closes its connection, so none of them linger. And no connection limit for this device itself: the game, the
+	 * hub and their retries are all 127.0.0.1, and five quick ones would lock the player out for ten minutes.
+	 */
+	fun packetFile(): String = buildString {
+		appendLine( "// Written by the nostalRE app at every server start: one player, on this device" )
+		appendLine( "stall_time: ${24 * 60 * 60}" )
+		appendLine( "allow: 127.0.0.1" )
+	}
+
+	/** conf/import/map_conf.txt: characters saved every minute, not five: what a crash or an empty battery can cost. */
+	fun mapFile(): String = buildString {
+		appendLine( "// Written by the nostalRE app at every server start" )
+		appendLine( "autosave_time: 60" )
+		appendLine( TIMESTAMPS )
+	}
+
+	/** conf/import/login_conf.txt */
+	fun loginFile(): String = "// Written by the nostalRE app at every server start\n$TIMESTAMPS\n"
+
+	/** [packetFile], [mapFile] and [loginFile], before every start (an app update unpacks the servers' files afresh). */
+	fun writeReliability( server: File ) {
+		val conf = File( server, "conf/import" ).apply { mkdirs() }
+		File( conf, "packet_conf.txt" ).writeText( packetFile() )
+		File( conf, "map_conf.txt" ).writeText( mapFile() )
+		File( conf, "login_conf.txt" ).writeText( loginFile() )
+	}
+
 	/** The saved starter wings into the servers' import files, before every start (an app update unpacks them afresh). */
 	fun writeWings( context: Context ) {
 		val on = world( context ).starterWings
@@ -207,7 +254,7 @@ object ServerConf {
 		// char_athena.conf alone: the import file holds the last write
 		val conf = read( context, "char_athena.conf" )
 		File( server, "conf/import/char_conf.txt" ).apply { parentFile?.mkdirs() }
-			.writeText( wingsCharFile( on, conf["start_items"], conf["start_items_doram"] ) )
+			.writeText( wingsCharFile( on, conf["start_items"], conf["start_items_doram"] ) + TIMESTAMPS + "\n" )
 		File( server, "db/import/item_db.yml" ).apply { parentFile?.mkdirs() }.writeText( wingsItemFile( on ) )
 	}
 
