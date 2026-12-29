@@ -35,6 +35,13 @@ elif args[0] == "install":
     print("Success")
 elif command == "getprop ro.product.model":
     print(device["model"] + "\r")
+elif command.startswith("pm ") and (root / "deaf").exists():
+    sys.exit("cmd: Can't find service: package")
+elif command.startswith("pm list packages"):
+    # as Android does it: every package with the text in its name
+    print("package:com.nostalre.nova.test\r")
+    if (root / "installed.apk").exists():
+        print("package:com.nostalre.nova\r")
 elif command.startswith("pm path"):
     if (root / "installed.apk").exists():
         print("package:/data/app/base.apk\r")
@@ -49,7 +56,16 @@ elif command.startswith("run-as"):
     if not state["debuggable"]:
         sys.exit("run-as: package not debuggable")
     package, _, inner = command[len("run-as "):].partition(" ")
-    sys.exit(subprocess.run(inner, shell=True, cwd=files).returncode)
+    if "cksum" in inner and (root / "deaf").exists():
+        sys.exit("error: closed")
+    status = subprocess.run(inner, shell=True, cwd=files).returncode
+    if "tar " in inner and (root / "checkpoint").exists():
+        # the servers' last changes reach the database just after it was copied
+        (root / "checkpoint").unlink()
+        import sqlite3
+        db = sqlite3.connect(files / "files/save/ragnarok.db")
+        db.execute("INSERT INTO char VALUES ('JustMade')"); db.commit(); db.close()
+    sys.exit(status)
 else:
     sys.exit("fake adb: unexpected " + command)
 '''
@@ -101,6 +117,10 @@ class FakeDevice:
     def servers(self, *looks):
         """What each look for running servers finds"""
         (self.root / "servers").write_text("\n".join(looks))
+
+    def flag(self, name):
+        """deaf: adb is there and the device answers nothing useful; checkpoint: the save changes as it is copied"""
+        (self.root / name).write_text("")
 
     def save(self, world="", characters=("Toti",)):
         folder = self.root / "data" / "files" / "save" / world

@@ -15,7 +15,17 @@ if ! adb shell run-as "$GAME_APP" true </dev/null >/dev/null 2>&1; then
 	echo "$GAME_APP cannot be read: it is not installed, or a release build (export the save in the app instead)" >&2
 	exit 1
 fi
-if ! adb shell run-as "$GAME_APP" ls files/save/ragnarok.db </dev/null >/dev/null 2>&1; then
+# every world's database on the device, with a checksum each. Any world: someone may play Classic only. It fails when the
+# device does not answer, which must not pass for "no save"
+databases() {
+	local out
+	out=$(adb shell "run-as $GAME_APP sh -c 'for db in files/save/ragnarok.db files/save/*/ragnarok.db; do [ -f \$db ] && cksum \$db; done; echo end'" \
+		</dev/null 2>/dev/null | tr -d '\r') || return 1
+	[ "${out##*$'\n'}" = end ] || return 1
+	printf '%s\n' "$out" | sed '$d'
+}
+if ! before=$(databases); then echo "the Nova did not answer: no backup" >&2; exit 1; fi
+if [ -z "$before" ]; then
 	echo "$GAME_APP has no save yet" >&2
 	exit 2
 fi
@@ -39,7 +49,11 @@ whole() {
 for try in 1 2 3; do
 	rm -rf "$partial/save"
 	adb exec-out "run-as $GAME_APP tar -cf - -C files save" </dev/null 2>/dev/null | tar -xf - -C "$partial" 2>/dev/null || true
-	if whole; then break; fi
+	# the same databases before and after: a checkpoint in between moves the log's changes into a database that was
+	# already copied, and what is left passes every check without them
+	after=$(databases) || after=""
+	if [ "$before" = "$after" ] && [ "$(wc -l <<< "$before")" -eq "$(find "$partial/save" -name ragnarok.db 2>/dev/null | wc -l)" ] && whole; then break; fi
+	before=$after
 	if [ "$try" = 3 ]; then
 		echo "the save could not be copied whole; nothing was changed on the device" >&2
 		exit 1

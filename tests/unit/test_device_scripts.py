@@ -94,8 +94,23 @@ class Install(DeviceCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("Close the app", result.stdout)
         looks = [i for i, c in enumerate(self.device.calls) if "pidof" in c]
-        self.assertEqual(len(looks), 3)
+        self.assertEqual(len(looks), 4)  # and once more after the backup
         self.assertGreater(self.device.calls.index(self.installs()[0]), looks[-1])
+
+    def test_refuses_when_the_app_is_opened_during_the_backup(self):
+        self.device.servers("", "101")
+        self.assertIn("opened again", self.refused())
+
+    def test_a_device_that_does_not_answer_is_not_a_first_install(self):
+        self.device.flag("deaf")
+        self.refused()
+
+    def test_a_classic_only_player_is_backed_up_too(self):
+        (self.device.root / "data/files/save/ragnarok.db").unlink()
+        self.device.save("classic", ("Old",))
+        self.assertEqual(self.install().returncode, 0)
+        folder, = self.device.backups.iterdir()
+        self.assertTrue((folder / "save/classic/ragnarok.db").exists())
 
     def test_no_backup_no_install(self):
         self.device.state["debuggable"] = False
@@ -134,6 +149,20 @@ class Backup(DeviceCase):
         result = self.script("backup-save.sh")
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertEqual(list(self.device.backups.iterdir()), [])
+
+    def test_a_save_that_changes_under_the_copy_is_copied_again(self):
+        """SQLite's log reaching the database half way: the first copy is whole, and lacks the newest character"""
+        self.device.save()
+        self.device.flag("checkpoint")
+        result = self.script("backup-save.sh")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("2 characters: Toti, JustMade", result.stdout)
+
+    def test_no_answer_is_not_no_save(self):
+        self.device.save()
+        self.device.flag("deaf")
+        self.assertEqual(self.script("backup-save.sh").returncode, 1)
+        self.assertFalse(self.device.backups.exists())
 
     def test_no_save_is_its_own_status(self):
         (self.device.root / "data").mkdir()

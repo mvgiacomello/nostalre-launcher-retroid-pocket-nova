@@ -33,7 +33,13 @@ got=$(apk_package "$apk")
 
 ANDROID_SERIAL=$(nova_serial)
 export ANDROID_SERIAL
-installed=$(adb shell pm path "$app" </dev/null 2>/dev/null | tr -d '\r' | sed -n 's/^package://p' | head -1 || true)
+# asked in a way that fails when the device does not answer: "not installed" means that there is no save to back up
+packages=$(adb shell pm list packages "$app" </dev/null | tr -d '\r')
+installed=""
+if grep -qx "package:$app" <<< "$packages"; then
+	installed=$(adb shell pm path "$app" </dev/null | tr -d '\r' | sed -n 's/^package://p' | sed -n 1p)
+	[ -n "$installed" ] || { echo "$app is installed, but the Nova does not say where: not installing" >&2; exit 1; }
+fi
 if [ -n "$installed" ]; then
 	old=$(mktemp -d)
 	trap 'rm -rf "$old"' EXIT
@@ -66,6 +72,7 @@ if [ -n "$installed" ]; then
 			echo "no backup, so not installing (--no-backup installs anyway)" >&2
 			exit 1
 		fi
+		if [ -n "$(server_pids)" ]; then echo "the app was opened again during the backup: close it and start over" >&2; exit 1; fi
 	fi
 fi
 adb install -r "$apk" </dev/null
