@@ -2,3 +2,4 @@
 /game-data/*
 !/game-data/README.md
 __pycache__/
+/backups/
