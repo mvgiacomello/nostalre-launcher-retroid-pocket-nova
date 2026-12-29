@@ -40,6 +40,19 @@ class Common(unittest.TestCase):
         self.assertEqual(bash(show, {"NOSTALRE_ERA": "renewal"}).stdout, "host/bin db\n")
         self.assertEqual(bash(show, {"NOSTALRE_ERA": "classic"}).stdout, "host/bin-classic db-classic\n")
 
+    def test_the_other_worlds_servers_are_noticed(self):
+        with tempfile.TemporaryDirectory() as tmp, socket.create_server(("127.0.0.1", 0)) as server:
+            port, env = server.getsockname()[1], {"NOSTALRE_OUT": tmp, "NOSTALRE_ERA": "classic"}
+            self.assertNotEqual(bash(f"other_world_runs {port}", env).returncode, 0)  # nobody's we started
+            (pathlib.Path(tmp) / "logs").mkdir()
+            era = pathlib.Path(tmp) / "logs" / "servers-era"
+            era.write_text("renewal\n")
+            self.assertEqual(bash(f"other_world_runs {port}", env).returncode, 0)
+            era.write_text("classic\n")
+            self.assertNotEqual(bash(f"other_world_runs {port}", env).returncode, 0)
+            era.write_text("renewal\n")  # left from a run that is over
+        self.assertNotEqual(bash(f"other_world_runs {port}", env).returncode, 0)
+
     def test_stage_server_leaves_local_settings_out(self):
         with tempfile.TemporaryDirectory() as tmp:
             checkout, stage = pathlib.Path(tmp) / "checkout", pathlib.Path(tmp) / "stage"

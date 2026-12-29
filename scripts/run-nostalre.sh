@@ -13,6 +13,10 @@
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
+if other_world_runs; then
+	echo "the $(cat "$OUT/logs/servers-era") world's servers are running: stop them first" >&2
+	exit 1
+fi
 client="$CLIENT"
 client_info="$(native_client_info "$client")"
 exe="${client_info##*$'\n'}"

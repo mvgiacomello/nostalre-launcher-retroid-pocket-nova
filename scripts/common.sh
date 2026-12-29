@@ -44,6 +44,14 @@ SKILL_SPAM_CAST_MS=800
 # Whether something accepts connections on 127.0.0.1:$1 (bash's own /dev/tcp: macOS has no ss)
 port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
+# Whether run-servers.sh's servers for the other world are up, on port ${1:-6900}: both worlds use the same ports, and a
+# client of one must not play on the other
+other_world_runs() {
+	local running
+	running=$(cat "$OUT/logs/servers-era" 2>/dev/null) || return 1
+	[ "$running" != "$ERA" ] && port_open "${1:-6900}"
+}
+
 # Waits up to $1 s for a line of file $3 to contain $2 (not every macOS has timeout). Returns 1 when none came.
 wait_for_line() {
 	local tries=$1

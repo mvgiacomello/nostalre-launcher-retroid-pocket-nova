@@ -14,6 +14,8 @@ mkdir -p "$logs"
 rm -f "$logs/map.log" # the ready wait below must not find the last run's line
 [ -f "$db/ragnarok.db" ] || { echo "no database, run scripts/make-db.sh first (RA_DB=$db/ragnarok.db)" >&2; exit 1; }
 
+if other_world_runs; then echo "the $(cat "$logs/servers-era") world's servers are running: stop them first" >&2; exit 1; fi
+echo "$ERA" > "$logs/servers-era"
 trap 'kill $(jobs -p) 2>/dev/null; wait' EXIT INT TERM
 server_imports "$RATHENA"
 
