@@ -42,6 +42,9 @@ class ServerService : Service() {
 
 		val STOP_ORDER = listOf( "map-server", "char-server", "login-server", "grf-server" )
 
+		/** From the moment a start is asked for, before the supervisor gets to its first server */
+		private val FIRST = ServerStatus.Starting( "login-server", 1, STOP_ORDER.size )
+
 		/** The servers in start order: char-server needs login-server, map-server needs char-server. */
 		fun specs( grfArgs: List<String>, world: World = World.RENEWAL ) = listOf(
 			ServerSpec( "login-server", world.program( "login-server" ), emptyList(), 6900, needed = true,
@@ -51,7 +54,8 @@ class ServerService : Service() {
 				client = "map-server", linked = "loading complete", unlinked = "has disconnected" ),
 			// it writes the characters in game as it stops: a slow device must not have it killed over that
 			ServerSpec( "map-server", world.program( "map-server" ), emptyList(), 5121, stopMs = 30_000 ),
-			ServerSpec( "grf-server", "libgrfserver.so", grfArgs, 8001, stopMs = 5_000 ),
+			// only the hub's pictures and map names: no reason to end a game
+			ServerSpec( "grf-server", "libgrfserver.so", grfArgs, 8001, stopMs = 5_000, optional = true ),
 		)
 
 		/** What the servers are doing. Written on the main thread, or by the supervisor between start and stop */
@@ -97,7 +101,7 @@ class ServerService : Service() {
 		fun start( context: Context, gameDir: File ) {
 			val before = status
 			if( !before.alive )
-				status = ServerStatus.Starting( "login-server", 1, STOP_ORDER.size )
+				status = FIRST
 			try {
 				context.startForegroundService( Intent( context, ServerService::class.java ).putExtra( EXTRA_GAME_DIR, gameDir.path ) )
 			} catch( e: RuntimeException ) {
@@ -154,6 +158,9 @@ class ServerService : Service() {
 
 	private fun launch( gameDir: File ) {
 		stopping = false
+		// the last run may have ended after this start was asked for
+		if( !status.alive )
+			status = FIRST
 		getSystemService( NotificationManager::class.java ).cancel( NOTIFICATION_FAILED )
 		// the world of this whole run, until its last backup is written
 		val world = World.current( this )

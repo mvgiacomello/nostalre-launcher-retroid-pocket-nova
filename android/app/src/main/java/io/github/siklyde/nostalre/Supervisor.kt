@@ -22,6 +22,8 @@ class ServerSpec(
 	val unlinked: String? = null,
 	/** How long it may take to save and exit before it is killed */
 	val stopMs: Long = 10_000,
+	/** The game can do without it: when it can't run it is left out, and the others go on */
+	val optional: Boolean = false,
 )
 
 /** What the servers are doing, for the hub and the notification. */
@@ -126,6 +128,8 @@ class Supervisor(
 	private val running = mutableMapOf<String, Run>()
 	private val startAt = mutableMapOf<String, Long>()
 	private var restarting: ServerStatus.Restarting? = null
+	/** [ServerSpec.optional] ones that could not run */
+	private val without = mutableSetOf<String>()
 	private var worker: Thread? = null
 
 	fun start() = lock.withLock {
@@ -184,15 +188,24 @@ class Supervisor(
 
 	private fun died( spec: ServerSpec, exitCode: Int, uptimeMs: Long ): ServerStatus.Failed? {
 		runCatching { host.died( spec, exitCode, uptimeMs ) }
-		val again = policy.died( spec.name, host.now() ) ?: return ServerStatus.Failed( spec.name, ServerStatus.Reason.KEEPS_STOPPING, spec.port )
+		val again = policy.died( spec.name, host.now() ) ?: return fail( spec, ServerStatus.Reason.KEEPS_STOPPING )
 		startAt[spec.name] = host.now() + again.delayMs
 		restarting = ServerStatus.Restarting( spec.name, again.attempt ).also { host.status( it ) }
+		return null
+	}
+
+	private fun fail( spec: ServerSpec, reason: ServerStatus.Reason ): ServerStatus.Failed? {
+		if( !spec.optional )
+			return ServerStatus.Failed( spec.name, reason, spec.port )
+		without += spec.name
 		return null
 	}
 
 	/** Starts the next server that is due, if the ones it needs are up. */
 	private fun startNext(): ServerStatus.Failed? {
 		for( ( i, spec ) in specs.withIndex() ) {
+			if( spec.name in without )
+				continue
 			val run = running[spec.name]
 			if( run == null ) {
 				val again = startAt[spec.name]
@@ -201,7 +214,7 @@ class Supervisor(
 				if( restarting == null )
 					host.status( ServerStatus.Starting( spec.name, i + 1, specs.size ) )
 				if( !portFree( spec.port ) )
-					return if( stopRequested() ) null else ServerStatus.Failed( spec.name, ServerStatus.Reason.PORT_TAKEN, spec.port )
+					return if( stopRequested() ) null else fail( spec, ServerStatus.Reason.PORT_TAKEN )
 				return launch( spec, restarted = again != null )
 			}
 			if( spec.needed && !run.ready && !host.portOpen( spec.port ) )
@@ -256,7 +269,7 @@ class Supervisor(
 				startAt[spec.client!!] = host.now()
 			}
 		}
-		val up = running.size == specs.size && running.values.all { it.ready && it.linkBy == null }
+		val up = running.size == specs.size - without.size && running.values.all { it.ready && it.linkBy == null }
 		if( up && running.values.all { it.child.alive } ) {
 			restarting = null
 			host.status( ServerStatus.Running )

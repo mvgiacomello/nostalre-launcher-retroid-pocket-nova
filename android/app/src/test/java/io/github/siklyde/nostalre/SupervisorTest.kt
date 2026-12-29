@@ -226,6 +226,29 @@ class SupervisorTest {
 		assertTrue( "the save is backed up then too", "stopped" in events )
 	}
 
+	/** The hub's pictures come from grf-server; the game itself never asks it: no reason to end a game. */
+	@Test fun theGameGoesOnWithoutTheServerOfTheHubsPictures() {
+		host.onLaunch = { if( it.name == "grf-server" ) it.exit( 134 ) }
+		val supervisor = supervise( limit = 3 )
+		running()
+		assertEquals( 3, events.count { it == "start grf-server" } )
+		assertTrue( listOf( "login-server", "char-server", "map-server" ).all { child( it ).alive } )
+		// and the others are still looked after
+		host.statuses.clear()
+		child( "map-server" ).exit( 139 )
+		running()
+		assertEquals( 2, events.count { it == "start map-server" } )
+		supervisor.end()
+		assertTrue( host.statuses.last() === ServerStatus.Stopped )
+	}
+
+	@Test fun anotherAppOnThePicturesPortDoesNotKeepTheGameFromStarting() {
+		host.othersPort = 8001
+		supervise()
+		running()
+		assertFalse( "start grf-server" in events )
+	}
+
 	@Test fun aPortSomeoneElseHoldsIsNotTakenForTheServer() {
 		host.othersPort = 6900
 		assertTrue( supervise().join( 5_000 ) )
