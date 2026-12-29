@@ -24,6 +24,7 @@ android {
 		versionCode = 10
 		versionName = "0.4.0"
 		ndk { abiFilters += "arm64-v8a" }
+		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 	}
 
 	signingConfigs {
@@ -56,6 +57,9 @@ android {
 	// the "libraries" are executables: they must exist as real files in the native library dir to be run
 	packaging { jniLibs { useLegacyPackaging = true } }
 
+	// Robolectric: Android's own SQLite, intents and manifest in the unit tests
+	testOptions { unitTests { isIncludeAndroidResources = true } }
+
 	compileOptions {
 		sourceCompatibility = JavaVersion.VERSION_17
 		targetCompatibility = JavaVersion.VERSION_17
@@ -66,4 +70,8 @@ dependencies {
 	testImplementation( "junit:junit:4.13.2" )
 	// Android has org.json built in; JVM unit tests need the real one (EnglishDownload reads GitHub's file list)
 	testImplementation( "org.json:json:20250517" )
+	testImplementation( "org.robolectric:robolectric:4.16.1" )
+	// on an emulator (src/androidTest): ./gradlew connectedDebugAndroidTest
+	androidTestImplementation( "androidx.test:runner:1.5.0" )
+	androidTestImplementation( "androidx.test.ext:junit:1.1.5" )
 }
