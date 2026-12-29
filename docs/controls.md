@@ -28,8 +28,11 @@ layout (A and B, X and Y swapped), and sets what the back buttons and the D-pad 
 
 The skill bar has 36 slots, in three sets of twelve: four with L1, four with L1 and R1, four with R1. The row at the bottom
 shows which button fires what. *Controller* also sets whether the row fades, and what the wheel's eight places open: at first
-inventory, equipment, skills, status, quests, party, emotes and the world map. A skill that needs a target starts its aim at the
+inventory, equipment, skills, status, quests, party, commands and the world map. A skill that needs a target starts its aim at the
 locked one. *Controller* can also make X lock first and attack second, and a quick press cast at the lock at once.
+
+The *Commands* page does with one press what else had to be typed: recruit or dismiss a companion, emotes, your own chat lines,
+and `@go` and a few more where the account may use them.
 
 ## In menus, dialogs and shops
 
@@ -52,7 +55,7 @@ new one, Start opens the settings and Select a help page.
 ## Touch
 
 Everything can also be tapped. The stick at the bottom left walks, *Attack* attacks the nearest monster with the skill bar
-around it, and *Talk* appears near an NPC. Tapping the chat line opens the keyboard.
+around it, and *Talk* appears near an NPC. Tapping the chat line opens the keyboard. Drag a list to scroll it.
 
 Other handhelds' back buttons may send something else: the log then says `no button for Android keycode`, with the number to
 put into an issue.

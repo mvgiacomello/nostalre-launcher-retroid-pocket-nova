@@ -17,6 +17,7 @@ What this fork changes for players and builders, newest first. The original proj
 - **The controller,** mostly by alvarodms: a skill bar that shows its buttons, remapping, a quick wheel, and quests, party,
   selection boxes, upgrades, death and teleport menus without touch.
 - **Target lock:** the D-pad chooses whom to fight without attacking, and the back buttons and D-pad take a job of your choice.
+- **A Commands page** in the menu: recruit a companion, emotes, chat lines and `@go` without a keyboard.
 - **AI players,** mostly by alvarodms: they join your party, camp in parties you can join, keep shops in towns, and take
   their level from the map. Also the Booster Event, a pickup area, and a pillar of light over rare drops.
 - **Companions** of up to five, set in the app.
@@ -31,6 +32,7 @@ What this fork changes for players and builders, newest first. The original proj
 
 - The app has its own ID, `com.nostalre.nova`, and installs beside the original.
 - Sleep no longer ends the session, and tapping the icon returns to a running game.
+- The cart is a panel like the storage, and a finger drags lists.
 - Dialogs, menus and touch controls are laid out for a narrow 4:3 screen.
 - Frames come at an even pace, and music is decoded beside the game rather than in it.
 
