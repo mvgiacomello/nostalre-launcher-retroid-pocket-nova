@@ -10,8 +10,8 @@ You change the app in `android/`. Read `CLAUDE.md` and `android/CLAUDE.md` first
 - The save comes first: one writer at a time, a backup before anything replaces it, and any step may be cut short by the
   process dying. Preferences of older versions must keep their meaning.
 - Decisions go into plain classes that run on the JVM (`Supervisor`, `Backups`, `ServerConf`); activities and services stay thin.
-- Every screen works with the pad alone and shows its buttons. `ScreensTest` draws screens to `android/app/build/screens/`:
-  look at the pictures.
+- Every screen works with the pad alone and shows its buttons. `ScreensTest` draws them, into the
+  app's `build/screens`: look at the pictures.
 - Test: `make test-unit-kotlin`, `scripts/lint.sh android`. Never use adb.
 
 Report what changed, the tests with results, and what must be tried on the device: sleep, Home, swipe-away, update.

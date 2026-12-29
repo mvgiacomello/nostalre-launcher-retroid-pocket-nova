@@ -19,5 +19,5 @@ Kotlin, no UI framework: views are built in code with `Ui.kt`. `../CLAUDE.md` ha
 - Style: tabs, spaces inside parentheses, a KDoc sentence where the reason is not obvious. Match the file.
 
 `make test-unit-kotlin` runs the JVM tests, `scripts/lint.sh android` Android's lint, `make build-fast` packs the app around the
-native parts as last built. `ScreensTest` draws screens into `app/build/screens/`; `RealServersTest` starts real servers and is
+native parts as last built. `ScreensTest` draws screens into the app's `build/screens`; `RealServersTest` starts real servers and is
 skipped without `make build-host`.

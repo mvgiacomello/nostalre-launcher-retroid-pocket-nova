@@ -181,7 +181,8 @@ class Docs(unittest.TestCase):
         for page in self.PAGES:
             for path in re.findall(r"`((?:android|bridge|client|docs|english|scripts|server|tests|\.github|\.claude|\.vscode)/[\w./-]*)`",
                                    page.read_text(encoding="utf-8")):
-                if self.missing(ROOT / path) and self.missing(page.parent / path):
+                # what a build leaves is there on this machine only
+                if "/build/" in path or (self.missing(ROOT / path) and self.missing(page.parent / path)):
                     wrong.append(f"{page.relative_to(ROOT)}: {path}")
         self.assertEqual(wrong, [])
 
