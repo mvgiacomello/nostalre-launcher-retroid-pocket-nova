@@ -7,8 +7,8 @@ The other adventurers you meet are run by the server. Some will come with you.
   *Companions* sets 0 to 5.
 - **Or hire one:** the Recruiter in Prontera (147, 190) sends a tank, a healer or a damage dealer of your level, and makes the
   party when you have none.
-- **They follow you,** across maps and into instances, and fight, heal and buff as their class does. They stand by role: tanks in front,
-  drawing the monsters to themselves, healers and casters behind.
+- **They follow you,** across maps and into instances, and fight, heal and buff as their class does. They
+  stand by role: tanks in front, drawing the monsters to themselves, healers and casters behind.
 - **They are back when you log in,** after a restart too, until you send them off or leave the party. One you have outgrown by
   5 levels catches up.
 - **MVPs:** they fight one that is on your party or that you attack, but start on none by themselves.
