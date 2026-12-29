@@ -1,0 +1,11 @@
+# Files the client asks for that kRO's 2025 data and official_data.grf really do not have, one path a line, as
+# check_log.py prints them. A missing file not listed here fails the device test: either something new broke, or it
+# belongs here, with the reason.
+# minimaps nobody drew
+data/texture/유저인터페이스/map/iz_int02.bmp
+data/texture/유저인터페이스/map/int_land02.bmp
+# effects rAthena names and kRO never shipped as STR files
+ro2year
+ring4
+# the login sound of older clients
+data/wav/login.wav
