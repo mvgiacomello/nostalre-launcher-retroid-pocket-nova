@@ -9,8 +9,9 @@
 In each, `origin` is this project's fork and `upstream` is fetch only. `nova` is the branch we build; `main` follows
 upstream unchanged.
 
-`make upstream` lists what they have that `nova` has not, what would conflict, and which files need a close look. GitHub runs it
-every Monday (`.github/workflows/upstream.yml`) and leaves the answer in the run's summary. It changes nothing.
+`make upstream` lists what they, and the forks we ported from (alvarodms's and Eppy-xDYS's), have that `nova` has not, what
+would conflict, and which files need a close look. GitHub runs it every Monday (`.github/workflows/upstream.yml`) and
+leaves the answer in the run's summary. It changes nothing.
 
 About once a month:
 

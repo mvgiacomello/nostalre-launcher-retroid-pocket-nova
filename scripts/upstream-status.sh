@@ -13,6 +13,7 @@ UPSTREAMS="${UPSTREAMS:-\
 . alvarodms https://github.com/alvarodms/nostalre-launcher.git main
 client si-klyde https://github.com/si-klyde/nostalre.git main
 client alvarodms https://github.com/alvarodms/nostalre.git main
+client eppy https://github.com/Eppy-xDYS/nostalre.git main
 server si-klyde https://github.com/si-klyde/rathena-nostalre.git nostalre
 server alvarodms https://github.com/alvarodms/rathena-nostalre.git nostalre}"
 # what a merge must not change unseen
