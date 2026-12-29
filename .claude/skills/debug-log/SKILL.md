@@ -1,6 +1,6 @@
 ---
 name: debug-log
-description: Find the cause of a problem seen in nostalRE Nova (a missing texture, disconnect, crash, stuck window, wrong server behaviour) from logs, then reproduce it off the device and fix it with a test. Use when something in the game looks or behaves wrong.
+description: Find the cause of a problem seen in nostalRE Nova (a disconnect, crash, stuck window, wrong server behaviour) from logs, then reproduce it off the device and fix it with a test. Use when something in the game looks or behaves wrong; for something invisible or a missing texture use debug-missing-texture.
 ---
 
 # From a symptom to a fix
