@@ -15,6 +15,8 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.text.InputType
+import android.text.SpannableStringBuilder
+import android.text.style.RelativeSizeSpan
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -24,6 +26,7 @@ import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
@@ -53,6 +56,10 @@ class MainActivity : Activity() {
 	private var startFresh = false
 	private var skipBackup = false
 	private var lowSpaceSeen = false
+	/** The app was started, not come back to: into the game at once if the player wants that ([GameSession.continues]) */
+	private var continues = false
+	/** Set while that is under way: true once the player asked for the hub instead */
+	private var stayed: AtomicBoolean? = null
 
 	override fun onCreate( savedInstanceState: Bundle? ) {
 		super.onCreate( savedInstanceState )
@@ -61,7 +68,7 @@ class MainActivity : Activity() {
 		when( GameSession.entry( intent?.action, isTaskRoot ) ) {
 			GameSession.Entry.CHOOSE_FOLDER -> closeGame() // the servers may still run from before this activity
 			GameSession.Entry.STEP_ASIDE -> finish()
-			GameSession.Entry.HUB -> Unit
+			GameSession.Entry.HUB -> continues = savedInstanceState == null && GameSession.continues( this )
 		}
 	}
 
@@ -87,6 +94,8 @@ class MainActivity : Activity() {
 		val status = ServerService.status
 		if( hub != null && !busy && status is ServerStatus.Failed )
 			showFailure( status ) // back from a game the servers left
+		else if( hub != null && !busy && !GameSession.open( this ) && GameDir.get( this ) == null )
+			proceed() // the card with the game files was taken out: said now, not after Play
 		else if( hub != null )
 			hub.refresh() // back from another app: stats may have changed, creation in progress stays
 		else if( !busy )
@@ -110,10 +119,21 @@ class MainActivity : Activity() {
 		}
 		val gameDir = GameDir.get( this )
 		if( gameDir == null || chooseDir ) {
-			val message = dirError ?: "Choose your game folder: the kRO client folder, the one holding data.grf."
-			screen( message, "Choose folder" ) {
-				startActivityForResult( Intent( Intent.ACTION_OPEN_DOCUMENT_TREE ), REQUEST_DIR )
+			val choose = { startActivityForResult( Intent( Intent.ACTION_OPEN_DOCUMENT_TREE ), REQUEST_DIR ) }
+			val picked = GameDir.picked( this )
+			if( gameDir == null && !chooseDir && picked != null && GameDir.missingCard( picked ) != null ) {
+				screen( "The memory card with your game files is not in the device. Put it back and try again. " +
+					"Your characters are safe: they are on the device itself.", "Try again", "Choose another folder" to choose ) { proceed() }
+				return
 			}
+			val message = dirError
+				?: picked?.takeIf { gameDir == null }?.let { "Your game folder can't be used any more. ${GameDir.problem( it )}" }
+				?: "Choose your game folder: the kRO client folder, the one holding data.grf."
+			screen( message, "Choose folder", if( gameDir == null ) null else "Keep the current one" to {
+				chooseDir = false
+				dirError = null
+				proceed()
+			} ) { choose() }
 			return
 		}
 		dirWarning?.let { warning ->
@@ -138,14 +158,19 @@ class MainActivity : Activity() {
 			// a new world is asked how it should treat its player, once; one with characters is as they know it
 			if( problem == null && !PlayStyle.asked( this ) && runCatching { Saves.store( this ).heroes().isNotEmpty() }.getOrDefault( false ) )
 				PlayStyle.markAsked( this )
+			val last = if( continues && problem == null ) lastCharacter() else 0
 			val offer = problem == null && offerEnglish && EnglishText.offerOnce( this )
-			if( problem == null )
+			if( problem == null ) {
 				offerEnglish = false
+				// once for each start of the app: leaving the game comes through here too, and ends at the hub
+				continues = false
+			}
 			runOnUiThread {
 				busy = false
 				when {
 					problem != null -> problem()
 					offer -> offerEnglish()
+					last != 0 -> continueWith( last )
 					else -> enter()
 				}
 			}
@@ -353,6 +378,16 @@ class MainActivity : Activity() {
 			) )
 	}
 
+	/** The character last played, 0 when it is not in the save any more. */
+	private fun lastCharacter(): Int {
+		val id = GameSession.character( this )
+		return if( runCatching { Account.id( this )?.let { Characters.list( this, it ) }.orEmpty().any { it.id == id } }.getOrDefault( false ) ) id else 0
+	}
+
+	/** Into the game without the hub, until B says otherwise. */
+	private fun continueWith( charId: Int ) =
+		if( GameSession.open( this ) ) play( charId ) else play( charId, AtomicBoolean().also { stayed = it } )
+
 	/** The hub, after what a new world still has to ask. */
 	private fun enter() = when {
 		Account.name( this ) == null -> askName()
@@ -362,9 +397,10 @@ class MainActivity : Activity() {
 
 	private fun askStyle() {
 		val styles = listOf( PlayStyle.RECOMMENDED ) + ( PlayStyle.entries - PlayStyle.RECOMMENDED )
-		menu( "How do you want to play?\nYou can change this, and every part of it, in the settings at any time.\n\n" +
-			styles.joinToString( "\n\n" ) { "${it.label}: ${it.about}" }, styles.map { style ->
-			style.label to {
+		menu( "How do you want to play?\nYou can change this, and every part of it, in the settings at any time.", styles.map { style ->
+			val label = SpannableStringBuilder( if( style == PlayStyle.RECOMMENDED ) "${style.label} (recommended)" else style.label )
+				.append( "\n${style.about}", RelativeSizeSpan( 0.75f ), 0 )
+			label to {
 				val before = ServerSettings.load( this )
 				val picked = style.apply( before )
 				ServerSettings.save( this, picked )
@@ -418,24 +454,39 @@ class MainActivity : Activity() {
 		setContentView( hub.view() )
 	}
 
-	/** Waits for the servers (still starting after an app start), then enters the game with [charId]; back to it if it is open. */
-	private fun play( charId: Int ) {
+	/**
+	 * Waits for the servers (still starting after an app start), then enters the game with [charId]; back to it if it
+	 * is open. [stay] turning true meanwhile leaves it at the hub.
+	 */
+	private fun play( charId: Int, stay: AtomicBoolean? = null ) {
 		if( GameSession.open( this ) )
 			return NativeGame.start( this )
+		fun waiting( message: String ) {
+			val layout = screen( message )
+			if( stay != null )
+				layout.addView( Ui.hint( this, listOf( "B" ), "Characters" ) { stayAtHub() }, LinearLayout.LayoutParams( -2, -2 ) )
+		}
 		val gameDir = GameDir.get( this ) ?: return proceed()
 		busy = true
 		// stopped from the notification, or given up on since: Play means start
 		if( !ServerService.status.alive )
 			ServerService.start( this, gameDir )
+		if( stay != null )
+			waiting( "Continuing your game…" )
 		thread( name = "play" ) {
 			val deadline = SystemClock.elapsedRealtime() + START_TIMEOUT_MS
 			var shown: ServerStatus? = null
 			// by their status, not their ports: another app's servers could be the ones that answer
 			while( ServerService.status !== ServerStatus.Running ) {
+				if( stay?.get() == true )
+					return@thread
 				val status = ServerService.status
 				val failed = status as? ServerStatus.Failed
 				if( failed != null || !status.alive || SystemClock.elapsedRealtime() > deadline ) {
 					runOnUiThread {
+						if( stay?.get() == true )
+							return@runOnUiThread
+						stayed = null
 						busy = false
 						if( failed != null ) showFailure( failed )
 						else screen( "The servers did not start. Logs: ${Paths( this ).logs}", "Retry", "Back" to { showHub( charId ) } ) { play( charId ) }
@@ -444,7 +495,7 @@ class MainActivity : Activity() {
 				}
 				if( status !== shown ) {
 					shown = status
-					runOnUiThread { screen( when( status ) {
+					runOnUiThread { if( stay?.get() != true ) waiting( when( status ) {
 						is ServerStatus.Starting -> "Starting servers (${status.step}/${status.steps})…"
 						is ServerStatus.Restarting -> "${status.name} stopped, starting it again…"
 						else -> "Starting servers…"
@@ -452,12 +503,17 @@ class MainActivity : Activity() {
 				}
 				Thread.sleep( 100 )
 			}
+			if( stay?.get() == true )
+				return@thread
 			// the game's config written here, off the main thread
 			val prepared = when {
 				!NativeGame.available( this ) -> Result.failure( IllegalStateException( "this APK has no game client" ) )
 				else -> runCatching { NativeGame.prepare( this, gameDir, charId ) }
 			}
 			runOnUiThread {
+				if( stay?.get() == true )
+					return@runOnUiThread
+				stayed = null
 				busy = false
 				if( prepared.isSuccess )
 					NativeGame.start( this )
@@ -465,6 +521,14 @@ class MainActivity : Activity() {
 					screen( "Couldn't prepare the game: ${prepared.exceptionOrNull()?.message}", "Back" ) { showHub( charId ) }
 			}
 		}
+	}
+
+	/** B while the app goes straight into the game. */
+	private fun stayAtHub() {
+		stayed?.set( true )
+		stayed = null
+		busy = false
+		showHub()
 	}
 
 	@Deprecated( "framework Activity API" )
@@ -585,11 +649,17 @@ class MainActivity : Activity() {
 	override fun dispatchKeyEvent( event: KeyEvent ): Boolean {
 		if( hub?.onKey( event ) == true )
 			return true
+		if( stayed != null && event.keyCode in listOf( KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_START ) ) {
+			// on the release, like the hub's own Back: it must not reach the hub as another press
+			if( event.action == KeyEvent.ACTION_UP )
+				stayAtHub()
+			return true
+		}
 		return super.dispatchKeyEvent( event )
 	}
 
 	/** A message over a list of choices, the first one in front; it scrolls when they are many */
-	private fun menu( message: String, options: List<Pair<String, () -> Unit>> ) {
+	private fun menu( message: String, options: List<Pair<CharSequence, () -> Unit>> ) {
 		hub = null
 		val list = LinearLayout( this ).apply {
 			orientation = LinearLayout.VERTICAL

@@ -8,6 +8,7 @@ import android.content.Intent
 /** Getting back to the game: a running one is resumed, not covered or started twice; else the last character is offered. */
 object GameSession {
 	private const val KEY_CHARACTER = "character"
+	private const val KEY_CONTINUE = "continue"
 
 	/** What a new hub activity does. */
 	enum class Entry { HUB, STEP_ASIDE, CHOOSE_FOLDER }
@@ -50,6 +51,11 @@ object GameSession {
 	fun character( context: Context ): Int = prefs( context ).getInt( KEY_CHARACTER, 0 )
 
 	fun played( context: Context, charId: Int ) = prefs( context ).edit().putInt( KEY_CHARACTER, charId ).apply()
+
+	/** Whether starting the app goes on with the character last played, without a stop at the hub. */
+	fun continues( context: Context ): Boolean = prefs( context ).getBoolean( KEY_CONTINUE, false )
+
+	fun setContinues( context: Context, on: Boolean ) = prefs( context ).edit().putBoolean( KEY_CONTINUE, on ).apply()
 
 	fun forget( context: Context ) = prefs( context ).edit().remove( KEY_CHARACTER ).apply()
 

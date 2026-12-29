@@ -3,6 +3,7 @@ package io.github.siklyde.nostalre
 import android.app.Application
 import android.content.Intent
 import android.os.Environment
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -224,8 +225,7 @@ class StartTest {
 		Account.setName( app, "player" )
 		start()
 		waitFor( "How do you want to play?" )
-		waitFor( "Weekend Hero" ).let { assertFalse( "the text is no button", it.isClickable ) }
-		shown().first { it.text.toString() == "Weekend Hero" }.performClick()
+		waitFor( "Weekend Hero" ).performClick()
 		assertEquals( PlayStyle.WEEKEND, PlayStyle.of( ServerSettings.load( app ) ) )
 		assertTrue( PlayStyle.asked( app ) )
 	}
@@ -238,6 +238,61 @@ class StartTest {
 		waitFor( "CHARACTERS" )
 		assertTrue( PlayStyle.asked( app ) )
 		assertEquals( ServerSettings.defaults, ServerSettings.load( app ) )
+	}
+
+	private fun lastPlayed( name: String ): Int = SaveDb.open( app ).use { db ->
+		db.rawQuery( "SELECT char_id FROM `char` WHERE name = ?", arrayOf( name ) ).use { it.moveToFirst(); it.getInt( 0 ) }
+	}.also { GameSession.played( app, it ) }
+
+	@Test fun continuingGoesPastTheHubUntilBIsPressed() {
+		save( "Leaf" )
+		installed()
+		lastPlayed( "Leaf" )
+		GameSession.setContinues( app, true )
+		start()
+		until( "waiting for the servers" ) { shown().any { "Characters" == it.text.toString() } }
+		val b = KeyEvent.KEYCODE_BUTTON_B
+		activity!!.get().dispatchKeyEvent( KeyEvent( KeyEvent.ACTION_DOWN, b ) )
+		activity!!.get().dispatchKeyEvent( KeyEvent( KeyEvent.ACTION_UP, b ) )
+		waitFor( "CHARACTERS" )
+		// and it stays there
+		Thread.sleep( 300 )
+		ShadowLooper.idleMainLooper()
+		waitFor( "CHARACTERS" )
+	}
+
+	/** Coming back from the game (or anywhere) is not starting the app: it ends at the hub. */
+	@Test fun onlyStartingTheAppContinues() {
+		save( "Leaf" )
+		installed()
+		GameSession.setContinues( app, true )
+		start() // nobody played yet
+		waitFor( "CHARACTERS" )
+		lastPlayed( "Leaf" )
+		activity!!.get().setContentView( View( app ) )
+		MainActivity::class.java.getDeclaredField( "hub" ).apply { isAccessible = true }.set( activity!!.get(), null )
+		activity!!.pause().resume()
+		waitFor( "CHARACTERS" )
+	}
+
+	@Test fun aDeletedCharacterIsNotContinuedWith() {
+		save( "Leaf" )
+		installed()
+		lastPlayed( "Leaf" )
+		SaveDb.open( app ).use { it.execSQL( "UPDATE `char` SET char_id = char_id + 1" ) }
+		GameSession.setContinues( app, true )
+		start()
+		waitFor( "CHARACTERS" )
+	}
+
+	@Test fun aCardThatIsOutIsNamedAndTheFolderKept() {
+		save( "Leaf" )
+		installed()
+		GameDir.set( app, File( "/storage/1234-ABCD/ro" ) )
+		start()
+		waitFor( "The memory card with your game files is not in the device" )
+		assertFalse( startedServers() )
+		assertEquals( File( "/storage/1234-ABCD/ro" ), GameDir.picked( app ) )
 	}
 
 	@Test fun aNewerSaveIsLeftToTheNewerApp() {

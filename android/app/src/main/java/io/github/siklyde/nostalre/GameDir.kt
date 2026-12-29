@@ -17,8 +17,22 @@ object GameDir {
 	private const val OFFICIAL = "official_data.grf"
 	const val OFFICIAL_URL = "https://llchrisll.github.io/ROTPDocs/misc/custom_officials/"
 
-	fun get( context: Context ): File? =
-		prefs( context ).getString( KEY, null )?.let { File( it ) }?.takeIf { valid( it ) }
+	fun get( context: Context ): File? = picked( context )?.takeIf { valid( it ) }
+
+	/** The folder picked, there or not, usable or not. */
+	fun picked( context: Context ): File? = prefs( context ).getString( KEY, null )?.let { File( it ) }
+
+	/**
+	 * The memory card [dir] is on, when that card is not in the device ("1234-ABCD"): Android names a card's folder
+	 * after it, and takes the folder away with the card.
+	 */
+	fun missingCard( dir: File, storage: File = File( "/storage" ) ): String? {
+		val path = dir.path.removePrefix( "${storage.path}/" )
+		val volume = path.substringBefore( '/' )
+		if( path == dir.path || volume in listOf( "emulated", "self" ) || File( storage, volume ).isDirectory )
+			return null
+		return volume
+	}
 
 	fun set( context: Context, dir: File ) {
 		prefs( context ).edit().putString( KEY, dir.path ).apply()

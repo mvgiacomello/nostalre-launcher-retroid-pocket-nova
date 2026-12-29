@@ -2,8 +2,6 @@ package io.github.siklyde.nostalre
 
 import android.app.Activity
 import android.system.Os
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 
 /**
@@ -19,46 +17,20 @@ object NativeGame {
 	fun start( activity: Activity ) = GameSession.show( activity )
 
 	/**
-	 * config.json for [start]: keeps what the client saved (window layout, options), sets what the app decides.
+	 * What [start] needs: the game's config ([GameConfig]) and loose files, and the last run's traces put aside.
 	 * Off the main thread: it walks the game folder's loose files.
 	 */
 	fun prepare( activity: Activity, gameDir: File, charId: Int ) {
-		val file = File( activity.filesDir, "config.json" )
-		val config = runCatching { JSONObject( file.readText() ) }.getOrElse { JSONObject() }
-		config.put( "grf_paths", JSONArray( GameDir.archives( gameDir ).map { it.path } ) )
-		config.put( "bgm_path", File( gameDir, "BGM" ).path )
-		// kRO's tables beside its archive (System/, SystemEN/: map titles, pop-ups, titles, damage skins), which the
-		// client folder WARPGATE downloads has; scripts/run-nostalre.sh gives a desktop run the same
-		config.put( "install_dir", gameDir.path )
-		config.put( "data_dir", looseFiles( activity, gameDir )?.path ?: JSONObject.NULL )
-		config.put( "login_servers", JSONArray().put( JSONObject().apply {
-			put( "name", "nostalRE" )
-			put( "host", "127.0.0.1" )
-			put( "port", 6900 )
-		} ) )
-		config.put( "solo", JSONObject().apply {
-			put( "username", Account.name( activity ) )
-			put( "password", Account.PASSWORD )
-			put( "char_id", charId )
-		} )
-		teleportPicksLevel( config )
-		file.writeText( config.toString( 2 ) )
+		val data = looseFiles( activity, gameDir )
+		val english = EnglishText.Dirs( activity ).root.takeIf { EnglishText.installed( activity ) }
+		GameConfig.save( activity ) { look ->
+			GameConfig.Launch( gameDir, data, listOfNotNull( english ), Account.name( activity ), charId, GameConfig.frameRate( activity ), look )
+		}
 		GameSession.played( activity, charId )
 		// a crash of the last run goes on record with its log
 		runCatching { AppExits.collectGame( activity ) }
 		// the client writes client.log anew each run: keep the one before, maybe a crash's
 		Logs.keepPrevious( File( activity.filesDir, "client.log" ) )
-	}
-
-	/**
-	 * Teleport picks its level, as Heal does, so Lv 1 can sit on the skill bar beside Lv 2. The client saves it off,
-	 * so it is set at every launch. Whether Lv 1 asks first is the server's Quick Teleport Lv 1 (Settings, Skills).
-	 */
-	private fun teleportPicksLevel( config: JSONObject ) {
-		val custom = config.optJSONObject( "custom" ) ?: JSONObject().also { config.put( "custom", it ) }
-		val skill = custom.optJSONObject( "skill" ) ?: JSONObject().also { custom.put( "skill", it ) }
-		val teleport = skill.optJSONObject( "al_teleport" ) ?: JSONObject().also { skill.put( "al_teleport", it ) }
-		teleport.put( "separate_lvl", true )
 	}
 
 	/**

@@ -25,7 +25,7 @@ import java.io.File
  * is also drawn into build/screens, to look at.
  */
 @RunWith( RobolectricTestRunner::class )
-@Config( qualifiers = "w640dp-h480dp-land-xhdpi" )
+@Config( qualifiers = "w640dp-h480dp-land-xhdpi", shadows = [AllFilesEnvironment::class] )
 @GraphicsMode( GraphicsMode.Mode.NATIVE )
 class ScreensTest {
 	private lateinit var activity: Activity
@@ -112,6 +112,20 @@ class ScreensTest {
 		assertTrue( "$seen", seen.size > 6 )
 	}
 
+	@Test fun theRoomEachPartTakesIsCounted() {
+		val screen = settings()
+		open( screen, "Storage" )
+		val deadline = System.nanoTime() + 20_000_000_000
+		while( texts().any { it.text.toString() == "…" } ) {
+			assertTrue( "still counting", System.nanoTime() < deadline )
+			Thread.sleep( 20 )
+			layOut()
+		}
+		assertTrue( texts().any { "free on the device" in it.text } )
+		draw( "settings-storage-counted" )
+		fits( "storage" )
+	}
+
 	@Test fun thePadStepsSavesAndResets() {
 		val screen = settings()
 		open( screen, "Rates" )
@@ -143,5 +157,66 @@ class ScreensTest {
 		press( screen, KeyEvent.KEYCODE_BUTTON_B )
 		assertEquals( true, closed )
 		assertEquals( PlayStyle.SOLO, PlayStyle.of( ServerSettings.load( activity ) ) )
+	}
+
+	@Test fun aLookIsKeptForTheNextGame() {
+		val screen = settings()
+		open( screen, "Look" )
+		press( screen, KeyEvent.KEYCODE_DPAD_DOWN )
+		press( screen, KeyEvent.KEYCODE_DPAD_DOWN )
+		press( screen, KeyEvent.KEYCODE_BUTTON_A )
+		assertEquals( Look.BATTERY, GameConfig.look( activity ) )
+		assertEquals( 30, GameConfig.frameRate( activity ) )
+		press( screen, KeyEvent.KEYCODE_DPAD_DOWN )
+		press( screen, KeyEvent.KEYCODE_DPAD_RIGHT )
+		assertEquals( "60 frames is the original look", Look.ORIGINAL, GameConfig.look( activity ) )
+		press( screen, KeyEvent.KEYCODE_BUTTON_B )
+		assertEquals( "no server restart for it", false, closed )
+	}
+
+	/** Applied once: what the player then changes in the game stays. */
+	@Test fun aPickedLookIsWrittenOnce() {
+		GameConfig.pickLook( activity, Look.ENHANCED )
+		val looks = mutableListOf<Look?>()
+		repeat( 2 ) {
+			GameConfig.save( activity ) { look ->
+				looks += look
+				GameConfig.Launch( File( "/game" ), null, emptyList(), "player", 1, GameConfig.frameRate( activity ), look )
+			}
+		}
+		assertEquals( listOf( Look.ENHANCED, null ), looks )
+		assertEquals( Look.ENHANCED, GameConfig.look( activity ) )
+	}
+
+	@Test fun aLauncherSeesAGameWithABanner() {
+		val app = activity.applicationInfo
+		assertEquals( android.content.pm.ApplicationInfo.CATEGORY_GAME, app.category )
+		assertEquals( "banner", activity.resources.getResourceEntryName( app.banner ) )
+	}
+
+	@Test fun theHelpFits() {
+		show( HelpScreen( activity ) { }.view() )
+		draw( "help" )
+		fits( "help" )
+	}
+
+	@Test fun characterCreationFits() {
+		val creator = Creator( activity, 0, 15, ServerConf.Hair( 1..42, 1..42, 1..10, 0..8 ), "Izlude (iz_int)" to "Lasagna (lasa_fild01)", { }, { } )
+		show( creator.view() )
+		draw( "creator" )
+		fits( "character creation" )
+		// the last thing there is to say, at its longest
+		creator.onKey( KeyEvent( KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_START ) )
+		val tiles = tiles( root )
+		assertEquals( 12, tiles.size )
+		assertTrue( "hair styles too small to tell apart: ${tiles.first().width}", tiles.all { it.width >= 64 } )
+		val cancel = text( "Cancel" )
+		assertEquals( "Cancel on one line", 1, cancel.lineCount )
+	}
+
+	private fun tiles( view: View ): List<android.widget.ImageView> = when( view ) {
+		is android.widget.ImageView -> listOf( view )
+		is ViewGroup -> ( 0 until view.childCount ).flatMap { tiles( view.getChildAt( it ) ) }
+		else -> emptyList()
 	}
 }

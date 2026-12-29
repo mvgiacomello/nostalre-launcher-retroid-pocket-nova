@@ -44,6 +44,7 @@ class SettingsScreen(
 	}
 
 	private val saved = ServerSettings.load( context )
+	private val gameConfig = GameConfig.read( context )
 	private var draft = saved
 
 	private val changed: Boolean get() = draft != saved
@@ -62,9 +63,11 @@ class SettingsScreen(
 	) + ServerSettings.categories.map { category ->
 		Tab( category.title, category.about, category.settings ) { category.settings.map { settingRow( it ) } }
 	} + listOf(
-		Tab( "Account", "What you can do with commands typed in chat. Saved now; from your next game.", null ) { groupRows() },
+		Tab( "Look", "How the game looks, against how long the battery lasts. From your next game.", null ) { lookRows() },
+		Tab( "Account", "What you can do with commands typed in chat. Saved now; from your next game.", null ) { groupRows() + continueRow() },
 		Tab( "Game text", "The language of the game's own text.", null ) { englishRows() },
 		Tab( "Save", "Your characters: copies of them, and going back to one.", null ) { saveRows() },
+		Tab( "Storage", "The room the game takes on this device.", null ) { storageRows() },
 	)
 	private var current = 0
 
@@ -251,7 +254,7 @@ class SettingsScreen(
 			addView( line )
 			if( below != null )
 				addView( below )
-			setOnFocusChangeListener { _, focused -> if( focused && about.isNotEmpty() ) help.text = about }
+			setOnFocusChangeListener { _, focused -> if( focused ) help.text = about.ifEmpty { tabs[current].about } }
 		}
 	}
 
@@ -398,6 +401,53 @@ class SettingsScreen(
 
 	private fun groupRows() = Account.Group.entries.map { group ->
 		pickRow( group.label, group.about, { this.group == group } ) { setGroup( group ) }
+	}
+
+	private fun continueRow() = toggleRow( "Continue at once",
+		"Starting the app goes straight into the game with the character you played last. B while it starts brings you here.",
+		{ GameSession.continues( context ) } ) { GameSession.setContinues( context, it ) }
+
+	private fun lookRows() = Look.entries.map { look ->
+		pickRow( look.label, look.about, { GameConfig.look( context, gameConfig ) == look } ) {
+			GameConfig.pickLook( context, look )
+			refresh()
+		}
+	} + stepRow( "Frame rate", "Frames a second, with the screen's refresh rate to match. 120 is the smoothest, and drains the battery fastest.",
+		GameConfig.FRAME_RATES, 60, { "$it" }, { GameConfig.frameRate( context ) } ) { GameConfig.setFrameRate( context, it ) }
+
+	/** The room each part takes, counted in the background, and the way to another game folder. */
+	private fun storageRows(): List<Row> {
+		fun size() = Ui.text( context, 15f, typeface = Ui.bold( context ) ).apply { text = "…" }
+		fun note( value: String ) = Ui.text( context, 12f, Ui.DIM ).apply { text = value }
+		val ( game, app, backups ) = List( 3 ) { size() }
+		val gameNote = note( GameDir.picked( context )?.path.orEmpty() )
+		val appNote = note( "Characters, game server, English text and logs" )
+		thread( name = "storage" ) {
+			val use = runCatching { Storage.use( context ) }.getOrNull()
+			help.post {
+				if( use == null ) {
+					listOf( game, app, backups ).forEach { it.text = "?" }
+					return@post
+				}
+				game.text = Storage.show( use.game )
+				app.text = Storage.show( use.app )
+				backups.text = Storage.show( use.backups )
+				gameNote.append( "\n${Storage.show( use.gameFree )} free there" )
+				appNote.append( "\n${Storage.show( use.appFree )} free on the device" )
+				if( Saves.lowSpace( context ) )
+					appNote.setTextColor( Ui.ERROR )
+			}
+		}
+		fun row( label: String, about: String, value: View, below: View ) = Row( label, about, below ).apply { line.addView( value ) }
+		return listOf(
+			row( "Game files", "Yours, only ever read. A opens the folder picker, for when you move them.", game, gameNote ).apply {
+				onPress = { context.startActivity( GameSession.chooseFolderIntent( context ) ) }
+				line.addView( pill( "Change" ) { onPress() }.apply { background = Ui.choice( context, true ) },
+					LinearLayout.LayoutParams( -2, Ui.dp( context, 34f ) ).apply { marginStart = Ui.dp( context, 12f ) } )
+			},
+			row( "The app", "Removing the English text (Game text) frees the most of it.", app, appNote ),
+			row( "Backups", "In the \"${Saves.folder( context.packageName )}\" folder. Old ones are deleted by themselves.", backups, note( "Automatic backups of your characters" ) ),
+		)
 	}
 
 	/** The styles, then what the picks are when they are none of them. */

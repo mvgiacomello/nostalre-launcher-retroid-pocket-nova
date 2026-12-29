@@ -8,6 +8,13 @@ import android.view.ViewGroup
 class GameActivity : NativeActivity() {
 	override fun onCreate( savedInstanceState: Bundle? ) {
 		super.onCreate( savedInstanceState )
+		// before the window is shown, so the panel changes its rate once
+		runCatching {
+			val rate = GameConfig.read( this ).optInt( "frame_rate", 60 )
+			display?.let { DisplayRate.pick( it, rate ) }?.let { mode ->
+				window.attributes = window.attributes.apply { preferredDisplayModeId = mode }
+			}
+		}
 		// NativeActivity's content view is not focusable, so the window's focus stays on the DecorView and the input
 		// method ignores the client's showSoftInput (made on the content view) as "not served"
 		val content = findViewById<ViewGroup>( android.R.id.content ).getChildAt( 0 )
