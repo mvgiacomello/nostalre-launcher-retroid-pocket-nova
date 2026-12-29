@@ -24,7 +24,8 @@ What this fork changes for players and builders, newest first. The original proj
 - **A Commands page** in the menu: recruit a companion, emotes, chat lines and `@go` without a keyboard.
 - **AI players,** mostly by alvarodms: they join your party, camp in parties you can join, keep shops in towns, and take
   their level from the map. Also the Booster Event, a pickup area, and a pillar of light over rare drops.
-- **Companions** of up to five, set in the app.
+- **Companions** of up to five, set in the app. They are back when you log in, go into instances and fight MVPs, and tanks
+  draw the monsters. The Recruiter in Prontera has one for you when nobody is near.
 - **More NPCs** to switch on: Explorer Warper, MVP Room, MVP Arena, MVP Ladder, Bank, and seasonal events by date.
 - **Looks:** Original, Enhanced and Battery, and 30, 60 or 120 frames a second. *Continue at once* skips the hub.
 - **Your own server files:** scripts, items and settings in `server_override/` of the game folder.
@@ -63,5 +64,4 @@ What this fork changes for players and builders, newest first. The original proj
 
 ### Not finished
 
-- Companions leave at logout and do not come back, stay out of instances and mostly avoid bosses.
 - Classic has not been played through, and loads with errors about Renewal items of the Booster Event.
