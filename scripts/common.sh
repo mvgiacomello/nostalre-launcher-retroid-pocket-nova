@@ -1,6 +1,8 @@
 # Shared paths and settings, sourced by the other scripts.
+# shellcheck shell=bash disable=SC2034 # its variables are theirs to use
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT="$ROOT/out"
+# build output, databases and logs; NOSTALRE_OUT=<dir> keeps a second set (the tests, another server checkout)
+OUT="${NOSTALRE_OUT:-$ROOT/out}"
 # the rAthena checkout: the server/ submodule, or another one (RATHENA_DIR)
 RATHENA="${RATHENA_DIR:-$ROOT/server}"
 BRIDGE="$ROOT/bridge"
@@ -17,7 +19,7 @@ case "$(uname -s)" in
 	Darwin)
 		SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}" NDK_HOST=darwin-x86_64
 		# Homebrew's own Rust has no Android target and hides rustup's; Gradle's JDK is not on the PATH either
-		PATH="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:$PATH"
+		PATH="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:$PATH:$SDK/platform-tools"
 		[ -n "${JAVA_HOME:-}" ] || ! [ -d /opt/homebrew/opt/openjdk@17 ] ||
 			export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 		;;
@@ -27,8 +29,71 @@ export ANDROID_HOME="$SDK"
 NDK="${ANDROID_NDK_HOME:-$SDK/ndk/30.0.16248370}"
 NDK_PREBUILT="$NDK/toolchains/llvm/prebuilt/$NDK_HOST"
 NDK_BIN="$NDK_PREBUILT/bin"
+# the world the host scripts run, NOSTALRE_ERA=renewal|classic: its servers (build-server.sh host <era>) and its own
+# database, as in the app
+ERA="${NOSTALRE_ERA:-renewal}"
+if [ "$ERA" = classic ]; then ERA_SUFFIX=-classic; else ERA_SUFFIX=""; fi
+HOST_BIN="$OUT/host/bin$ERA_SUFFIX"
+HOST_DB="$OUT/db$ERA_SUFFIX"
 # skill spam test: one cast every this many ms
 SKILL_SPAM_CAST_MS=800
+
+# Whether something accepts connections on 127.0.0.1:$1 (bash's own /dev/tcp: macOS has no ss)
+port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+
+# Waits up to $1 s for a line of file $3 to contain $2 (not every macOS has timeout). Returns 1 when none came.
+wait_for_line() {
+	local tries=$1
+	until grep -aqF "$2" "$3" 2>/dev/null; do
+		[ "$tries" -gt 0 ] || return 1
+		tries=$((tries - 1))
+		sleep 1
+	done
+}
+
+# grep -aoP for every system: each match of the Perl expression $1, one a line, in the files (or stdin) after it. \K
+# leaves out what is before it. macOS's grep has no -P.
+grep_matches() {
+	local re=$1
+	shift
+	RE="$re" perl -ne 'BEGIN { $re = qr/$ENV{RE}/ } while (/$re/g) { print "$&\n" }' "$@"
+}
+
+# The newest Android build tools' folder
+build_tools() {
+	local dir
+	# shellcheck disable=SC2012 # version folders: no odd names, and sort -V orders them
+	dir=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
+	[ -n "$dir" ] || { echo "no Android build tools in $SDK" >&2; return 1; }
+	echo "$dir"
+}
+
+# The app ID inside an APK file
+apk_package() { "$(build_tools)/aapt2" dump badging "$1" | sed -n "s/^package: name='\([^']*\)'.*/\1/p"; }
+
+apk_version_code() { "$(build_tools)/aapt2" dump badging "$1" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p"; }
+apk_version() { "$(build_tools)/aapt2" dump badging "$1" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p"; }
+# The SHA-256 of the certificate an APK is signed with; empty when it is not signed
+apk_signer() {
+	"$(build_tools)/apksigner" verify --print-certs "$1" 2>/dev/null |
+		sed -n 's/.*certificate SHA-256 digest: *\([0-9a-f]*\).*/\1/p' | head -1
+}
+
+# The Nova's adb serial, by its model: never whatever else is plugged in. ADB_SERIAL picks one of several, and must
+# still be a Nova.
+nova_serial() {
+	local serial model
+	command -v adb >/dev/null || { echo "adb is not on the PATH ($SDK/platform-tools)" >&2; return 1; }
+	for serial in ${ADB_SERIAL:-$(adb devices | awk '$2 == "device" { print $1 }')}; do
+		model=$(adb -s "$serial" shell getprop ro.product.model </dev/null | tr -d '\r')
+		if [ "$model" = "Retroid Pocket Nova" ]; then
+			echo "$serial"
+			return 0
+		fi
+	done
+	echo "no authorized Retroid Pocket Nova found (check 'adb devices')" >&2
+	return 1
+}
 
 native_client_info() {
 	( cd "$1" && cargo metadata --offline --no-deps --format-version 1 ) | python3 -c '
@@ -56,6 +121,20 @@ server_imports() {
 	for tmpl in "$1"/conf/import-tmpl "$1"/conf/msg_conf/import-tmpl "$1"/db/import-tmpl; do
 		[ -d "${tmpl%-tmpl}" ] || cp -r "$tmpl" "${tmpl%-tmpl}"
 	done
+}
+
+# conf, db and npc of the server checkout into folder $1, as the app ships them: tracked files only, import/ fresh from
+# import-tmpl, so local server tweaks (git ignored) stay out
+stage_server() {
+	mkdir -p "$1"
+	( cd "$RATHENA" && git ls-files -z conf db npc | tar --null -T - -cf - ) | tar -xf - -C "$1"
+	server_imports "$1"
+}
+
+# The PIDs of game servers running on the device, of any copy of the app (they share the ports); empty when none do
+server_pids() {
+	adb shell "pidof libloginserver.so libcharserver.so libmapserver.so libloginserverclassic.so libcharserverclassic.so libmapserverclassic.so" \
+		</dev/null 2>/dev/null | tr -d '\r' || true
 }
 
 # A GM command (or any line) into the chat of the native game on the USB-connected device: Enter opens the chat

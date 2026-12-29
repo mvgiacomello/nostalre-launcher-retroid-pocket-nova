@@ -2,17 +2,17 @@
 # Runs rAthena's login, char and map servers on this machine (SQLite, out/db), for nostalRE on the desktop
 # (scripts/run-nostalre.sh starts them itself). Ctrl+C stops them.
 # Needs: scripts/build-server.sh host, make-db.sh.
-# Usage: scripts/run-servers.sh
+# Usage: scripts/run-servers.sh   (NOSTALRE_ERA=classic: the pre-renewal world, build-server.sh host classic)
 # SECOND_MAP_SERVER=<map> runs a second map server (port 5122) that alone loads that map: a warp there is a
 # map-server move (0x0ac7). The configuration files stay as they are; the two servers read generated ones.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
 logs="$OUT/logs"
-db="$OUT/db"
+db="$HOST_DB"
 mkdir -p "$logs"
 rm -f "$logs/map.log" # the ready wait below must not find the last run's line
-[ -f "$db/ragnarok.db" ] || { echo "no database, run scripts/make-db.sh first" >&2; exit 1; }
+[ -f "$db/ragnarok.db" ] || { echo "no database, run scripts/make-db.sh first (RA_DB=$db/ragnarok.db)" >&2; exit 1; }
 
 trap 'kill $(jobs -p) 2>/dev/null; wait' EXIT INT TERM
 server_imports "$RATHENA"
@@ -34,13 +34,13 @@ fi
 	pids=""
 	trap 'kill $pids 2>/dev/null; wait' EXIT INT TERM
 	cd "$RATHENA"
-	export RA_SQLITE_DIR="$db" PATH="$OUT/host/bin:$PATH"
+	export RA_SQLITE_DIR="$db" PATH="$HOST_BIN:$PATH"
 	# started through PATH: rathena changes into the binary's directory when given a path
 	login-server > "$logs/login.log" 2>&1 &
 	pids="$pids $!"
 	sleep 1; char-server > "$logs/char.log" 2>&1 &
 	pids="$pids $!"
-	sleep 1; map-server "${first_conf[@]}" > "$logs/map.log" 2>&1 &
+	sleep 1; map-server ${first_conf[@]+"${first_conf[@]}"} > "$logs/map.log" 2>&1 &
 	pids="$pids $!"
 	if [ -n "$second_conf" ]; then
 		map-server --map-config "$second_conf" > "$logs/map2.log" 2>&1 &
@@ -50,7 +50,8 @@ fi
 ) &
 
 for log in map ${second_map:+map2}; do
-	timeout 180 bash -c "until grep -aq 'Map-server connected to char-server' '$logs/$log.log' 2>/dev/null; do sleep 1; done"
+	wait_for_line 180 'Map-server connected to char-server' "$logs/$log.log" ||
+		{ echo "the servers did not come up in 3 minutes (see $logs)" >&2; exit 1; }
 done
 echo "Ready: login server on 127.0.0.1:6900  (logs in $logs)"
 wait

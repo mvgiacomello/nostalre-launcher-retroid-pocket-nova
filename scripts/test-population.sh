@@ -70,16 +70,16 @@ start_servers() { # start_servers <enable 0|1> [extra battle conf line...]
 	rm -f "$logs"/{login,char,map}.log
 	(
 		cd "$RATHENA"
-		export RA_SQLITE_DIR="$(dirname "$db")" PATH="$bin:$PATH"
+		export RA_SQLITE_DIR="$work/db" PATH="$bin:$PATH"
 		exec login-server > "$logs/login.log" 2>&1
 	) & pids="$pids $!"
 	sleep 1
-	( cd "$RATHENA"; export RA_SQLITE_DIR="$(dirname "$db")" PATH="$bin:$PATH"; exec char-server > "$logs/char.log" 2>&1 ) &
+	( cd "$RATHENA"; export RA_SQLITE_DIR="$work/db" PATH="$bin:$PATH"; exec char-server > "$logs/char.log" 2>&1 ) &
 	pids="$pids $!"
 	sleep 1
-	( cd "$RATHENA"; export RA_SQLITE_DIR="$(dirname "$db")" PATH="$bin:$PATH"; exec map-server > "$logs/map.log" 2>&1 ) &
+	( cd "$RATHENA"; export RA_SQLITE_DIR="$work/db" PATH="$bin:$PATH"; exec map-server > "$logs/map.log" 2>&1 ) &
 	pids="$pids $!"
-	timeout 240 bash -c "until grep -aq 'Map-server connected to char-server' '$logs/map.log' 2>/dev/null; do sleep 1; done" \
+	wait_for_line 240 'Map-server connected to char-server' "$logs/map.log" \
 		|| { echo "map-server did not come up (see $logs/map.log)" >&2; exit 1; }
 }
 
@@ -93,8 +93,8 @@ probe() {
 # the GM command made it: rAthena logs only the commands that succeed
 logged() { [ "$(sql "SELECT COUNT(*) FROM atcommandlog WHERE command LIKE '$1%'")" -gt 0 ]; }
 pop_lines() { grep -ac 'Population engine' "$logs/map.log" || true; }
-npc_count() { grep -aoP "Done loading '\K\d+(?=' NPCs)" "$logs/map.log" | tail -1 || true; }
-arena_npcs() { grep -acP '^\w+,\d+,\d+,\d+\t(script|duplicate\([^)]*\)|shop|warp)\t' "$RATHENA/npc/custom/population/arena.txt" 2>/dev/null || echo 0; }
+npc_count() { grep_matches "Done loading '\K\d+(?=' NPCs)" "$logs/map.log" | tail -1 || true; }
+arena_npcs() { grep_matches '^\w+,\d+,\d+,\d+\t(script|duplicate\([^)]*\)|shop|warp)\t' "$RATHENA/npc/custom/population/arena.txt" 2>/dev/null | wc -l | tr -d ' '; }
 tmp="$(mktemp -d)"
 trap 'stop_servers; cp "$saved" "$conf"; rm -f "$saved"; rm -rf "$tmp"' EXIT
 [ -f "$conf" ] || : > "$conf"
@@ -139,11 +139,11 @@ if [ "$what" = on ] || [ "$what" = all ]; then
 	# @populate <n> needs the autosummon stopped first (it refuses while the engine runs)
 	probe "$tmp/on.txt" --warp prontera --chat "@populate stop" --chat "@populate 20 prontera" --chat "@zeny 777" \
 		--social wait:8 --social "say:@populate stats" --social "say:@who" --social wait:2 --seconds 3
-	active=$(grep -aoP 'Active / created / errors : \K\d+' "$tmp/on.txt" | tail -1 || true)
+	active=$(grep_matches 'Active / created / errors : \K\d+' "$tmp/on.txt" | tail -1 || true)
 	check "AC5 @populate stats: ${active:-?} active, want 20" "$(yes_no '[ "${active:-0}" = 20 ]')"
 
 	# a shell's name from @who: any listed name but ours
-	shell=$(grep -aoP 'message: "Name: \K[^|()"]+?(?= *(\(|\||"))' "$tmp/on.txt" | grep -vxF "$char" | head -1 || true)
+	shell=$(grep_matches 'message: "Name: \K[^|()"]+?(?= *(\(|\||"))' "$tmp/on.txt" | grep -vxF "$char" | head -1 || true)
 	if [ -n "$shell" ]; then
 		# "empty" holds the keyword "pt" but is not a request (the "party" stage below covers real ones)
 		probe "$tmp/party.txt" --social "whisper:$shell:empty" --social wait:5 --seconds 2
@@ -177,7 +177,7 @@ fi
 # --- s2: phone tuning --------------------------------------------------------
 # found <file> <map> <n>: the player count of the n-th "@whomap <map>" reply (shells count as players)
 found() {
-	grep -aoP "message: \"\K(No player|\d+ players?) found in map '$2'" "$1" | sed -n "${3}p" \
+	grep_matches "message: \"\K(No player|\d+ players?) found in map '$2'" "$1" | sed -n "${3}p" \
 		| sed -E 's/^No player.*/0/; s/^([0-9]+).*/\1/'
 }
 if [ "$what" = s2 ] || [ "$what" = all ]; then
@@ -197,10 +197,10 @@ if [ "$what" = s2 ] || [ "$what" = all ]; then
 		--social "say:@populate timingreset" --social wait:4 --social "say:@populate timing" \
 		--social "say:@whomap prt_fild08" --social wait:22 \
 		--social "say:@whomap prontera" --social "say:@whomap prt_fild08" --seconds 1
-	total=$(grep -aoP 'message: "\K\d+(?= players? found\.)' "$tmp/s2.txt" | head -1 || true)
+	total=$(grep_matches 'message: "\K\d+(?= players? found\.)' "$tmp/s2.txt" | head -1 || true)
 	p1=$(found "$tmp/s2.txt" prontera 1); p2=$(found "$tmp/s2.txt" prontera 2); p3=$(found "$tmp/s2.txt" prontera 3)
 	f1=$(found "$tmp/s2.txt" prt_fild08 1); f2=$(found "$tmp/s2.txt" prt_fild08 2)
-	examined=$(grep -aoP 'Avg shells examined/walked *: \K[0-9.]+' "$tmp/s2.txt" | head -1 || true)
+	examined=$(grep_matches 'Avg shells examined/walked *: \K[0-9.]+' "$tmp/s2.txt" | head -1 || true)
 	# @who comes first, @whomap a moment later: a shell may spawn, die or be released in between (+-2)
 	check "AC1 all shells on the player's map: @who ${total:-?} ~ prontera ${p1:-?} (+-2), more than the player" \
 		"$(yes_no '[ -n "$total" ] && [ -n "$p1" ] && [ "$total" -le $((p1 + 2)) ] && [ "$total" -gt 1 ]')"
@@ -224,7 +224,7 @@ if [ "$what" = s2 ] || [ "$what" = all ]; then
 	# default grace: the vendor must outlive the gap between the two sessions
 	start_servers 1
 	probe "$tmp/s2-board.txt" --dump StoreEntry --social wait:12 --seconds 1
-	vendor=$(grep -aoP 'VendingBoardShown \{ aid: \K\d+' "$tmp/s2-board.txt" | head -1 || true)
+	vendor=$(grep_matches 'VendingBoardShown \{ aid: \K\d+' "$tmp/s2-board.txt" | head -1 || true)
 	if [ -n "$vendor" ]; then
 		before=$(sql "SELECT COUNT(*) FROM picklog")
 		# @refresh re-sends the units in sight: the shop sign sent at login comes before the steps listen
@@ -246,7 +246,7 @@ if [ "$what" = s3 ] || [ "$what" = all ]; then
 	check "AC5 max 50 in the boot line" "$(yes_no 'grep -aq "Population engine: on (max 50 shells)" "$logs/map.log"')"
 
 	# the boot's monster count: npc.cpp scales each spawn line of more than one by mob_count_rate
-	cached() { grep -aoP "'\K\d+(?=' Mobs Cached)" "$logs/map.log" | tail -1 || true; }
+	cached() { grep_matches "'\K\d+(?=' Mobs Cached)" "$logs/map.log" | tail -1 || true; }
 	start_servers 0 "mob_count_rate: 100"; m1=$(cached)
 	start_servers 0 "mob_count_rate: 200"; m2=$(cached)
 	check "AC5 mob_count_rate 200: ${m2:-?} monsters vs ${m1:-?} at 100 (want 1.9-2x)" \
@@ -326,8 +326,11 @@ if [ "$what" = levels ] || [ "$what" = all ]; then
 
 	start_servers 1 "$grace" "$full_density"
 	probe "$tmp/levels.txt" "${visit[@]}" --seconds 1
-	map_level() { grep -aoP "map '$1' has monster level \K\d+" "$logs/map.log" | head -1 || true; }
-	low=$(map_level prt_fild08); low2=$(map_level gef_fild00); mid=$(map_level gef_fild10); high=$(map_level tur_dun04)
+	map_level() { grep_matches "map '$1' has monster level \K\d+" "$logs/map.log" | head -1 || true; }
+	low=$(map_level prt_fild08)
+	# shellcheck disable=SC2034 # read in yes_no's text
+	low2=$(map_level gef_fild00)
+	mid=$(map_level gef_fild10); high=$(map_level tur_dun04)
 	check "AC1 monster levels from moblist: prt_fild08 ${low:-?} < 10, gef_fild10 ${mid:-?} in 30-60, tur_dun04 ${high:-?} >= 85" \
 		"$(yes_no '[ "${low:-99}" -lt 10 ] && [ "${mid:-0}" -ge 30 ] && [ "${mid:-0}" -le 60 ] && [ "${high:-0}" -ge 85 ]')"
 	check "AC1 prt_fild08 shells fit" "$(yes_no 'levels_check "$tmp/levels.txt" prt_fild08 "${low:-0}"')"
@@ -339,7 +342,7 @@ if [ "$what" = levels ] || [ "$what" = all ]; then
 
 	start_servers 1 "$grace" "$full_density" "population_engine_map_levels: 0"
 	probe "$tmp/levels-off.txt" --social "say:@warp gef_fild10" --social wait:14 --social "say:@populate levels" --seconds 1
-	top=$(grep -aoP 'shell job .* lv \K99(?=/70 )' "$tmp/levels-off.txt" | wc -l || true)
+	top=$(grep_matches 'shell job .* lv \K99(?=/70 )' "$tmp/levels-off.txt" | wc -l || true)
 	check "AC4 switch off: the old 99/70 shells on gef_fild10 ($top), no map level computed" \
 		"$(yes_no '[ "$top" -gt 0 ] && ! grep -aq "has monster level" "$logs/map.log"')"
 fi
@@ -357,7 +360,7 @@ if [ "$what" = party ] || [ "$what" = all ]; then
 
 	# two field shells from @who; they outlive the gap between sessions (the demand grace, 3 min)
 	probe "$tmp/p-who.txt" --social wait:10 --social "say:@who" --seconds 1
-	names=$(grep -aoP 'message: "Name: \K[^|()"]+?(?= *(\(|\||"))' "$tmp/p-who.txt" | grep -vxF "$char" || true)
+	names=$(grep_matches 'message: "Name: \K[^|()"]+?(?= *(\(|\||"))' "$tmp/p-who.txt" | grep -vxF "$char" || true)
 	shell=$(echo "$names" | sed -n 1p)
 	shell2=$(echo "$names" | sed -n 2p)
 	check "AC1 two shells to party with: '${shell:-?}', '${shell2:-?}'" "$(yes_no '[ -n "$shell" ] && [ -n "$shell2" ]')"
@@ -413,7 +416,7 @@ if [ "$what" = party ] || [ "$what" = all ]; then
 	check "AC9 no fake party id saved" "$(yes_no '[ "$(sql "SELECT COUNT(*) FROM \`char\` WHERE party_id >= 1879048192")" = 0 ]')"
 	# @who names each character's party; the party list itself comes at login, before the probe prints events
 	probe "$tmp/p-restart.txt" --social wait:6 --social "say:@who" --social wait:1 --seconds 1
-	in_party=$(grep -aoP "message: \"Name: \K[^|(]+(?=.*Party: '$char Party')" "$tmp/p-restart.txt" | sort -u | tr '\n' ',' || true)
+	in_party=$(grep_matches "message: \"Name: \K[^|(]+(?=.*Party: '$char Party')" "$tmp/p-restart.txt" | sort -u | tr '\n' ',' || true)
 	check "AC9 after a restart the party holds the player only: ${in_party:-nobody}" "$(yes_no '[ "$in_party" = "$char," ]')"
 fi
 

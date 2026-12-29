@@ -58,7 +58,7 @@ end=$((start + seconds * 1000))
 casts=0
 late=0
 while [ "$(now_ms)" -lt $end ]; do
-	for round in 1 2 3 4 5; do
+	for _ in 1 2 3 4 5; do
 		[ "$(now_ms)" -lt $end ] || break
 		game_in_front || { echo "stopped: the game left the front" >&2; exit 1; }
 		for skill in "${skills[@]}"; do

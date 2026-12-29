@@ -6,11 +6,11 @@
 # The client speaks one packet version (PACKETVER, common.sh) to a Renewal server.
 # Needs: nostalre-client checked out (the client is built incrementally before each run).
 # Usage: scripts/run-nostalre.sh   (NOSTALRE_DIR=<checkout>, default client/;
+#   NOSTALRE_ERA=classic for the pre-renewal world;
 #   NOSTALRE_TRACE=0 to trace only unhandled packets;
 #   NOSTALRE_SCRIPT=<file> NOSTALRE_CHAR_ID=<id>: log in as tester, enter that character and run the script,
 #   see scripts/run-nostalre-script.sh)
 set -euo pipefail
-source "$(dirname "$0")/common.sh"
 source "$(dirname "$0")/common.sh"
 
 client="$CLIENT"
@@ -18,13 +18,13 @@ client_info="$(native_client_info "$client")"
 exe="${client_info##*$'\n'}"
 # always build: a no-op when nothing changed, and a run never shows a client older than the code
 ( cd "$client" && cargo build -q --release --bin "${exe##*/}" )
-[ -x "$OUT/host/bin/map-server" ] || "$ROOT/scripts/build-server.sh" host
-[ -f "$OUT/db/ragnarok.db" ] || "$ROOT/scripts/make-db.sh" --test-account
+[ -x "$HOST_BIN/map-server" ] || "$ROOT/scripts/build-server.sh" host "$ERA"
+[ -f "$HOST_DB/ragnarok.db" ] || RA_DB="$HOST_DB/ragnarok.db" "$ROOT/scripts/make-db.sh" --test-account
 
 # GRFs in DATA.INI order (data.grf alone without one), then official_data.grf when it is there and DATA.INI does not
 # name it, as the Android app does (GameDir.archives); the client's first archive wins too, game-data/data over
 # them; everything else the client keeps as it wrote it
-python3 -I - "$client" "$ROOT/game-data" "$OUT" <<'EOF'
+python3 -I - "$client" "$ROOT/game-data" "$OUT" "$ERA" <<'EOF'
 import configparser, json, os, shutil, sys
 client, data, out = sys.argv[1], sys.argv[2], sys.argv[3]
 path = os.path.join(client, "config.json")
@@ -63,6 +63,7 @@ for loose in layers:
             os.makedirs(os.path.dirname(link), exist_ok=True)
             os.symlink(source, link)
 config["data_dir"] = mirror if layers else None
+config["era"] = sys.argv[4]
 config["login_servers"] = [{"name": "nostalRE", "host": "127.0.0.1", "port": 6900}]
 # a scripted run logs in and enters its character by itself (the hub's solo launch)
 char_id = os.environ.get("NOSTALRE_CHAR_ID")
@@ -77,14 +78,15 @@ json.dump(config, open(path, "w"), indent=2)
 EOF
 
 logs="$OUT/logs"
-if ss -ltn | grep -q '127.0.0.1:6900 '; then
+if port_open 6900; then
 	echo "servers already running: using them"
 else
 	rm -f "$logs/map.log" # the wait below must not find the last run's line
 	"$ROOT/scripts/run-servers.sh" &
 	servers=$!
 	trap 'kill $servers 2>/dev/null; wait' EXIT INT TERM
-	timeout 180 bash -c "until grep -aq 'Map-server connected to char-server' '$logs/map.log' 2>/dev/null; do sleep 1; done"
+	wait_for_line 180 'Map-server connected to char-server' "$logs/map.log" ||
+		{ echo "the servers did not come up in 3 minutes (see $logs)" >&2; exit 1; }
 fi
 
 # the client reads config.json from the working directory; NOSTALRE_LOG gives a second client its own log

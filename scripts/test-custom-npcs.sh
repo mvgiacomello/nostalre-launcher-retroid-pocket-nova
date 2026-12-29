@@ -128,7 +128,7 @@ class=$(sql "SELECT class FROM \`char\` WHERE char_id = $id")
 check "Job Master makes job level 10 a Swordman (class $class)" "$([ "$class" = 1 ] && echo 0 || echo 1)"
 
 # the Healer: 2 cells north of it, HP 1
-read -r hx hy < <(grep -m1 -oP '^prontera,\K\d+,\d+(?=,\d+\tduplicate\(Healer\))' "$RATHENA/npc/custom/healer.txt" | tr , ' ')
+read -r hx hy < <(grep_matches '^prontera,\K\d+,\d+(?=,\d+\tduplicate\(Healer\))' "$RATHENA/npc/custom/healer.txt" | head -1 | tr , ' ')
 sql "UPDATE \`char\` SET hp = 1, last_map = 'prontera', last_x = $hx, last_y = $((hy + 2)) WHERE char_id = $id"
 play "$tmp/talk.txt"
 hp=$(sql "SELECT hp || '/' || max_hp FROM \`char\` WHERE char_id = $id")

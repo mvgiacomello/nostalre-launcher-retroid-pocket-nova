@@ -8,18 +8,17 @@
 #                   character, Spammer: created on first use (the network crate's session probe), made a level 99
 #                   Wizard with 99 INT so it has the SP, cast in Prontera
 #   FILE            any script file
-# Screenshots (grim, the whole screen; gamescopectl when run inside a headless gamescope), the client log and a
+# Screenshots (grim or macOS's screencapture, the whole screen; gamescopectl when run inside a headless gamescope), the client log and a
 # summary go to out/nostalre-script/<time>-<name>/.
 # GM commands are checked against the server's command log (atcommandlog), like common.sh game_command does.
 # Uses the servers of scripts/run-nostalre.sh, started if they are not running.
 # Usage: scripts/run-nostalre-script.sh tour|spam|FILE [args]   (NOSTALRE_CHAR=<name>, default the first character)
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
-source "$(dirname "$0")/common.sh"
 
 what="${1:?usage: run-nostalre-script.sh tour|spam|FILE [args]}"
 shift
-db="$OUT/db/ragnarok.db"
+db="$HOST_DB/ragnarok.db"
 logs="$OUT/logs"
 sql() { sqlite3 -batch -noheader "$db" "$1"; }
 
@@ -141,6 +140,8 @@ log="$logs/nostalre-script.log"
 				shot="${shot//[^A-Za-z0-9_.-]/}"
 				if [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
 					gamescopectl screenshot "$run/$shot.png" > /dev/null 2>&1 || true
+				elif command -v screencapture > /dev/null; then
+					screencapture -x "$run/$shot.png" || true
 				else
 					grim "$run/$shot.png" 2>/dev/null || true
 				fi
