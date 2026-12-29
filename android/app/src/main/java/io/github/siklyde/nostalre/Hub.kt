@@ -315,7 +315,7 @@ class Hub(
 		played.text = playedAgo( character.lastLogin )
 		help.text = when {
 			gameOpen -> "Your game is still open: go back to it."
-			fileProblems.isNotEmpty() -> "Your server files have ${if( fileProblems.size == 1 ) "a problem" else "${fileProblems.size} problems"}: see Settings, Server files."
+			fileProblems.isNotEmpty() -> "${fileProblems.size} server file problem${if( fileProblems.size == 1 ) "" else "s"}: see Settings"
 			else -> "Enter $map as ${character.name}."
 		}
 	}

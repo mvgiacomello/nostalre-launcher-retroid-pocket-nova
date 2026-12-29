@@ -283,12 +283,13 @@ class ScreensTest {
 		ServerOverrides.of( activity ).apply( own.parentFile!! )
 		hubFits( "hub-server-files", "Play" )
 		val deadline = System.nanoTime() + 10_000_000_000
-		while( texts().none { it.text.startsWith( "Your server files have a problem" ) } ) {
+		while( texts().none { it.text.toString() == "1 server file problem: see Settings" } ) {
 			assertTrue( "${texts().map { it.text }}", System.nanoTime() < deadline )
 			Thread.sleep( 20 )
 			layOut()
 		}
 		draw( "hub-server-files" )
+		assertEquals( "the end is not cut off", 1, text( "1 server file problem: see Settings" ).lineCount )
 	}
 
 	private fun hubFits( picture: String, vararg labels: String ) {
