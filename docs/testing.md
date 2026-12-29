@@ -4,15 +4,15 @@ Each level catches what the one below cannot. Put a test at the lowest level tha
 
 | Level | Command | What it covers | Needs |
 | --- | --- | --- | --- |
-| Static | `make lint` | Shell (syntax, shellcheck), workflows, Python, JSON, rustfmt, clippy, Android lint | shellcheck and actionlint, or Docker |
+| Static | `make lint` (`make lint-fast` for the quick ones) | Shell (syntax, shellcheck), workflows, Python, JSON, rustfmt, clippy, Android lint | shellcheck and actionlint, or Docker |
 | Generated | `make check-data` | The client's tables match the server's data and packets | `make setup` |
 | Unit | `make test-unit` | Client, importer, app, bridge, shared server rules, scripts, the device test's logic | |
 | Component | `make test-component` | One real program at a time: each server of both eras loads everything, the database, the bridge over HTTP, the importer | host builds, made as needed |
 | Integration | `make test-integration` | The client's network code logs in to real servers, makes a character, enters the map, and finds it after a restart; both eras | host builds, made as needed |
 | Device | `make test-device` | The app on the Nova: hub, new character, windows, five maps, clean exit | a Nova on USB, unlocked, with game files |
 
-`make test` runs unit, component and integration; `make ci` adds the static and generated checks. None of them needs game
-files or a device.
+`make test` runs unit, component and integration; `make check` adds the static and generated checks; `make ci` also builds the
+app, as GitHub does. None of them needs game files or a device.
 
 ## Rules
 

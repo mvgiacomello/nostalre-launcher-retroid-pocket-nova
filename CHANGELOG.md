@@ -5,19 +5,57 @@ What this fork changes for players and builders, newest first. The original proj
 
 ## Unreleased
 
-### Added
+### For players
 
-- `make` as the one way in, a VS Code menu with the same commands, and CI on GitHub.
-- Tests at every level, up to a run on the Nova in a separate test app.
-- `make install` backs the save up before it updates the app; `make backup-save` does only that.
-- Pre-renewal (Classic) servers can be built, run on a computer and packed into the app.
-- Documentation for development, tests, saves, architecture and following upstream.
+#### Added
 
-### Changed
+- **Saves:** automatic backups in the shared storage, export, import, and going back to a backup. The servers save every
+  minute, stop in order, and are started again when one crashes.
+- **Settings in tabs,** many of them new, with three play styles to start from: Classic feel, Solo Adventure, Weekend Hero.
+  An *Adventurer* account may use the commands that suit playing alone.
+- **Classic,** the pre-renewal game, as a second world with characters of its own (in builds made with `make build-classic`).
+- **The controller,** mostly by alvarodms: a skill bar that shows its buttons, remapping, a quick wheel, and quests, party,
+  selection boxes, upgrades, death and teleport menus without touch.
+- **AI players,** mostly by alvarodms: they join your party, camp in parties you can join, keep shops in towns, and take
+  their level from the map. Also the Booster Event, a pickup area, and a pillar of light over rare drops.
+- **Companions** of up to five, set in the app.
+- **More NPCs** to switch on: Explorer Warper, MVP Room, MVP Arena, MVP Ladder, Bank, and seasonal events by date.
+- **Looks:** Original, Enhanced and Battery, and 30, 60 or 120 frames a second. *Continue at once* skips the hub.
+- **Your own server files:** scripts, items and settings in `server_override/` of the game folder.
+- A help page, and logs you can export from the app.
+- The English text covers the whole quest log, map banners, special pop-ups, achievements and titles.
+- Maps without a picture in the archives get a minimap drawn from the map itself.
+
+#### Changed
 
 - The app has its own ID, `com.nostalre.nova`, and installs beside the original.
+- Sleep no longer ends the session, and tapping the icon returns to a running game.
+- Dialogs, menus and touch controls are laid out for a narrow 4:3 screen.
+- Frames come at an even pace, and music is decoded beside the game rather than in it.
+
+#### Fixed
+
+- Game folders whose archives are all in the older 0x200 format are accepted, and encrypted entries are read.
+- NPC portraits and login pictures that were there but not found.
+- Buttons that stayed pressed after a loading screen, and a wheel left open by a warp.
+
+### For builders
+
+#### Added
+
+- `make` as the one way in, with a VS Code menu and tasks for the same commands, and CI on GitHub that runs them.
+- Tests at every level, up to a run on the Nova in a separate test app.
+- `make install` backs the save up before it updates the app; `make backup-save` does only that.
+- `make release` and a workflow that drafts releases from tags; `make upstream` and a weekly report of what is new there.
+- Guides for people and for Claude, with agents and skills for the common jobs.
+
+#### Changed
+
 - The scripts run on macOS as it comes, with bash 3.2.
+- rAthena's own workflows no longer run in the server fork.
 
-### Fixed
+### Not finished
 
-- The app accepts game folders whose archives are all in the older 0x200 format, and the bridge reads encrypted entries.
+- Companions leave at logout and do not come back, stay out of instances and mostly avoid bosses.
+- Classic has not been played through, and loads with errors about Renewal items of the Booster Event.
+- Aiming at a target with the D-pad.

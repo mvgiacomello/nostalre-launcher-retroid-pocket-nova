@@ -1,5 +1,9 @@
 nostalRE launcher
 
+This is a fork for the Retroid Pocket Nova, https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova,
+changed since December 2026, of https://github.com/si-klyde/nostalre-launcher by si-klyde. It also has work by
+alvarodms, https://github.com/alvarodms/nostalre. client/ and server/ are forks too, of the projects named below.
+
 The Android app, the bridge and the build and run scripts that package nostalRE with rAthena's servers for
 offline play. Licensed under the GNU General Public License version 3 (LICENSE).
 

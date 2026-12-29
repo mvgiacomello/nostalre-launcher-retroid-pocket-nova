@@ -15,4 +15,6 @@ One change per commit, with a subject such as `scripts: find the Nova by its mod
 style of the file; [CLAUDE.md](CLAUDE.md) has the few rules that hold everywhere. AI tools are welcome, and you answer for
 what they wrote.
 
-**Never** commit or attach game files or anything extracted from them, signing keys, or a save.
+Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+**Never** commit or attach game files or anything extracted from them, signing keys, or a save: [why](docs/legal.md).

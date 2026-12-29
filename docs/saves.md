@@ -6,14 +6,17 @@ app deletes it. Updating does not.
 | World | In the app's private storage |
 | --- | --- |
 | Renewal | `files/save/ragnarok.db` |
-| Classic | `files/save/classic/ragnarok.db` |
+| Classic ([worlds](worlds.md)) | `files/save/classic/ragnarok.db` |
 
 Characters cannot move between the two worlds.
 
 ## Backups
 
-- **By the app:** it backs up by itself after a session and before an update, into the `nostalRE Nova` folder of the shared
-  storage, which stays if the app is uninstalled. *Settings*, *Save* also has *Export*, *Import* and *Backups* (go back to one).
+- **By the app:** it backs up by itself after a session, before an update and before an import, into `nostalRE Nova/saves` in the
+  shared storage (`saves-classic` for Classic), which stays if the app is uninstalled. It keeps the newest six, the last one
+  of each of the last seven days you played, and the last four from before an update or import.
+- **By you:** *Settings*, *Save*, *Export* writes all worlds and settings into one file, to keep or to take to another device.
+  *Import* reads it back, and *Backups* goes back to an automatic one.
 - **By this repository:** `make backup-save` copies the save of both worlds and the client's settings to `backups/` on your
   computer, and checks every database. `make install` does this before each update and stops if it fails.
 

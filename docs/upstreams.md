@@ -9,6 +9,9 @@
 In each, `origin` is this project's fork and `upstream` is fetch only. `nova` is the branch we build; `main` follows
 upstream unchanged.
 
+`make upstream` lists what they have that `nova` has not, what would conflict, and which files need a close look. GitHub runs it
+every Monday (`.github/workflows/upstream.yml`) and leaves the answer in the run's summary. It changes nothing.
+
 About once a month:
 
 1. **Save first.** `make backup-save`, and start from a clean tree with `make ci` passing.
@@ -16,7 +19,7 @@ About once a month:
    never rebase: others build from `nova`, and the launcher's history points to its commits.
 3. **The launcher.** Merge `upstream/main` into `nova`. For the submodules keep our pointers, then move them in a commit
    of their own.
-4. **Regenerate.** `make check-data` names the tables that the new server data changed. Run their scripts and commit the
+4. **Regenerate.** `make check-data` names the tables that the new server data changed. `make generate` writes them; commit the
    client's in the client.
 5. **Check.** `make ci`, then `make test-device`. If the server's `sql-files/` changed, an existing save must still open:
    try a copy, not the real one.

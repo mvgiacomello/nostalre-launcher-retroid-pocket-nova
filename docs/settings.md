@@ -1,0 +1,46 @@
+# Settings and play styles
+
+*Start* in the hub opens the settings, in tabs: L1 and R1 change tab, the D-pad moves and changes, Y puts a tab back to its
+defaults, X leaves without saving. The servers restart with the new settings when you leave the screen; characters keep
+everything. Each world has its own.
+
+## Play styles
+
+Asked at the first start, changed at any time. A style only sets these values; change any of them afterwards.
+
+| | Classic feel | Solo Adventure (recommended) | Weekend Hero |
+| --- | --- | --- | --- |
+| Base and job EXP | 1x | 5x | 25x |
+| Quest EXP | 1x | 3x | 10x |
+| Item drops / cards | 1x / 1x | 3x / 5x | 10x / 25x |
+| EXP lost by dying | 1% | none | none |
+| Bosses come back | official | 2x as fast | 5x as fast |
+| Travel | Warpras take you only where you have been | Warper, everywhere | Warper, everywhere |
+| MVP Room | off | off | on |
+
+## Tabs
+
+| Tab | Settings |
+| --- | --- |
+| Rates | Base EXP, Job EXP, Quest EXP, Item drops, Card drops, Multi level-up, Party EXP bonus |
+| Monsters | Monsters (how many), Respawn speed, Boss respawn |
+| AI Players | AI players, Max AI players, How busy, Companions, Smart skills, AI parties, Transcendent, Daily routine, AI chat, AI replies |
+| AI Shops | AI shops, Shops per town, Shops in, Shop prices, Shops move, Sell loot, Sell supplies, Sell gear, Cards in shops |
+| Character | Death penalty, HP/SP regen, Autoloot, Pickup area, Quick Teleport Lv 1, Starter wings |
+| NPCs | On at first: Job Master, Warper, Healer, Stylist, Reset Girl, Arena Manager. Off at first: Platinum Skills, Mount Rental, Shop Street, Card Remover, Item Signer, Booster Event |
+| Extras | Seasonal event, Explorer Warper, MVP Room, MVP Arena, MVP Ladder, Bank |
+| World | Renewal or Classic, when the app has both: [worlds](worlds.md) |
+| Look | Original, Enhanced (lighting, bloom, grass, shadows) or Battery (30 frames a second), and the frame rate: 30, 60 or 120 |
+| Account | Which `@commands` you may type: Player, Adventurer (the ones that suit playing alone: `@go`, `@autoloot`, `@whodrops`, `@mobinfo`) or GM (all). And *Continue at once*, which skips the hub |
+| Game text | The English text: install, update, remove |
+| Server files | Scripts, items and settings of your own for the servers: [your own NPCs](custom-npcs.md) |
+| Save | Export, import and automatic backups: [saves](saves.md) |
+| Storage | The room everything takes, and another game folder |
+
+The selected row explains itself at the bottom of the screen.
+
+## Where they go
+
+The app writes them as rAthena settings into the servers' `conf/import/` at every start, never into the shipped files. What
+the game itself offers (sound, graphics, windows, controller) is in the client's `config.json`; every key is described in
+`client/docs/configuration.md`. To add a setting, see the `add-server-setting` skill in `.claude/skills/`.

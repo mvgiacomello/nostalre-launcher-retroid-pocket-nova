@@ -1,363 +1,172 @@
-<a id="readme-top"></a>
-
-[![Release][release-shield]][release-url]
-[![Downloads][downloads-shield]][release-url]
-[![Issues][issues-shield]][issues-url]
-[![License][license-shield]][license-url]
-[![Android][android-shield]][release-url]
-[![Discord][discord-shield]][discord-url]
-[![Ko-fi][kofi-shield]][kofi-url]
-
-<br />
 <div align="center">
-  <a href="https://github.com/si-klyde/nostalre-launcher">
-    <img src="docs/images/logo.png" alt="nostalRE" width="96" height="96">
-  </a>
+  <img src="docs/images/logo.png" alt="nostalRE" width="96" height="96">
+  <h1>nostalRE Nova</h1>
+  <p>Ragnarok Online, alone and offline, on the Retroid Pocket Nova.</p>
 
-  <h3 align="center">nostalRE launcher</h3>
-
-  <p align="center">
-    Play nostalRE offline on an Android handheld or a PC: the game, its servers and everything that runs them.
-    <br />
-    <a href="https://github.com/si-klyde/nostalre-launcher/releases/latest"><strong>Download the APK »</strong></a>
-    <br />
-    <br />
-    <a href="#installation">Setup guide</a>
-    &middot;
-    <a href="https://github.com/si-klyde/nostalre-launcher/issues/new">Report a bug</a>
-    &middot;
-    <a href="https://discord.gg/GarBcyCgD">Discord</a>
-    &middot;
-    <a href="https://github.com/si-klyde/nostalre">nostalRE client</a>
-  </p>
+[![CI](https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/actions/workflows/ci.yml/badge.svg?branch=nova)](https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/actions/workflows/ci.yml)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 </div>
 
-<details>
-  <summary>Table of Contents</summary>
-  <ol>
-    <li>
-      <a href="#about-the-project">About The Project</a>
-      <ul>
-        <li><a href="#built-with">Built With</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#getting-started">Getting Started</a>
-      <ul>
-        <li><a href="#prerequisites">Prerequisites</a></li>
-        <li><a href="#installation">Installation</a></li>
-        <li><a href="#english-text">English text</a></li>
-        <li><a href="#updating">Updating</a></li>
-        <li><a href="#troubleshooting">Troubleshooting</a></li>
-      </ul>
-    </li>
-    <li><a href="#usage">Usage</a></li>
-    <li><a href="#play-on-pc">Play on PC</a></li>
-    <li><a href="#build-from-source">Build from source</a></li>
-    <li><a href="#roadmap">Roadmap</a></li>
-    <li><a href="#contributing">Contributing</a></li>
-    <li><a href="#license">License</a></li>
-    <li><a href="#contact">Contact</a></li>
-    <li><a href="#acknowledgments">Acknowledgments</a></li>
-    <li><a href="#support">Support</a></li>
-  </ol>
-</details>
+One Android app holds the game, its servers and a world of AI players. No computer, no network and no account: your
+characters live on the device. This is a fork of [nostalRE](https://github.com/si-klyde/nostalre-launcher) by
+[si-klyde](https://github.com/si-klyde), who built the client, the app and the offline servers. It adds what a 4:3 handheld
+with a controller and a single player ask for, and carries work by [alvarodms](https://github.com/alvarodms/nostalre).
 
-> [!NOTE]
-> **This is nostalRE Nova**, a fork tuned for the Retroid Pocket Nova. It installs beside the original app, with an app ID
-> (`com.nostalre.nova`) and characters of its own. There is no download: [build it from source](#build-from-source). The
-> links above and the badges lead to the original, whose APK is the one to get for any other device.
+It is a personal project in development. It is not affiliated with Gravity or Retroid, and **no game files are included**:
+you bring your own.
 
-## About The Project
-
-[![nostalRE on an Android handheld][product-screenshot]][release-url]
-
-[nostalRE](https://github.com/si-klyde/nostalre) is a native Renewal client written in Rust. This repository
-turns it into a game you can carry around: one Android app holds the client, rAthena's login, char and map
-servers and a database, so you play alone, offline, with no computer or network. The same scripts run nostalRE
-and its servers on a PC.
-
-* Built for handhelds: touch controls sized for a thumb, and full controller support down to NPC dialogs and shops
-* Everything local: the servers run on the device; your characters live in the app
-* Bring your own game files: nothing copyrighted ships with the app
-
-| Path | What it is |
+| | |
 | --- | --- |
-| `client/` | nostalRE, the client (submodule: [our fork](https://github.com/mvgiacomello/nostalre-retroid-pocket-nova) of [si-klyde/nostalre](https://github.com/si-klyde/nostalre)) |
-| `server/` | rAthena with an embedded SQLite backend and Android support (submodule: [our fork](https://github.com/mvgiacomello/rathena-nostalre-retroid-pocket-nova) of [si-klyde/rathena-nostalre](https://github.com/si-klyde/rathena-nostalre)) |
-| `android/` | The Android app: setup, the character hub and creator, the servers as background processes |
-| `bridge/` | `grf-server`: the game files over local HTTP, for the hub's character pictures and map names |
-| `scripts/` | Build and run scripts, and the generators of the client's rAthena-derived tables |
-| `english/` | The importer of the English translation |
-| `tests/`, `docs/` | Tests above single units, and documentation ([testing](docs/testing.md), [architecture](docs/architecture.md)) |
-| `game-data/` | Your own game files for PC play (never committed) |
+| ![The three play styles offered at the first start](docs/images/play-style.png) | ![The settings of the AI players](docs/images/settings.png) |
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+## What this fork adds
 
-### Built With
+- **Your save is protected.** Automatic backups in the shared storage, export, import and going back to one; servers that
+  stop in order; a save every minute. [Saves and backups](docs/saves.md)
+- **It is played with the pad.** A skill bar that shows its buttons, remapping, a quick wheel, dialogs, shops and storage
+  without touch, and menus laid out for the 4:3 screen. [Controls](docs/controls.md)
+- **It is made for one.** Three play styles, more than fifty settings, AI players who join your party, optional NPCs and seasonal
+  events. [Settings](docs/settings.md), [companions](docs/companions.md)
+- **It holds two games.** Classic (pre-renewal) beside Renewal, each with its own characters. [Worlds](docs/worlds.md)
+- **It survives being put down.** Sleep no longer ends the session, tapping the icon returns to the running game, and a
+  server that crashes is started again.
+- **It lives beside the original.** Its own app ID (`com.nostalre.nova`), data and signing key.
 
-* [![Rust][rust-shield]][rust-url]
-* [![Kotlin][kotlin-shield]][kotlin-url]
-* [![C++][cpp-shield]][rathena-url]
-* [![SQLite][sqlite-shield]][sqlite-url]
+[CHANGELOG.md](CHANGELOG.md) has the whole list, with what is not finished yet.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+## Install
 
-## Getting Started
+There is no published build yet: [build it](#build) first, on macOS or Linux.
 
-### Prerequisites
+You need an Android 11 or later device with a 64-bit ARM processor and about 5 GB free. Only the Retroid Pocket Nova is
+targeted; other handhelds may work.
 
-* An Android 11+ device with a 64-bit ARM processor (`arm64-v8a`), for example a Retroid Pocket, an AYN Odin or
-  most phones from the last few years, with about 5 GB free
-* A Windows PC (or Linux with Wine), once, to download the game client
+1. **Get the kRO client.** [WARP0716](https://github.com/CrazyBebop/WARP0716), *Getting the Client*: its WARPGATE
+   downloader, on Windows or Wine, fetches kRO's 2025-07-16 full client into a folder.
+2. **Add `official_data.grf`** from ROenglishRE's
+   [custom officials](https://llchrisll.github.io/ROTPDocs/misc/custom_officials/) page, next to `data.grf`.
+3. **Copy that folder to the device,** or to its microSD card. The `.exe` and `.dll` files are not needed.
+4. **Install the app** (`make install`) and open it: allow access to files, choose the folder, pick a username and a play
+   style, install the English text when it offers to, and make a character.
 
-### Installation
-
-1. **Get the kRO client.** Open [WARP0716](https://github.com/CrazyBebop/WARP0716) and follow *Getting the
-   Client*: its **WARPGATE** downloader fetches kRO's 2025-07-16 full client into a folder.
-2. **Add `official_data.grf`.** Download it from ROenglishRE's
-   [custom officials](https://llchrisll.github.io/ROTPDocs/misc/custom_officials/) page and put it in that folder,
-   next to `data.grf`.
-3. **Copy the folder to your device,** for example as `nostalRE` in the internal storage. Its `.exe` and `.dll`
-   files are not needed.
-4. **Install and open nostalRE.** Download `nostalre-v….-arm64.apk` from the
-   [latest release](https://github.com/si-klyde/nostalre-launcher/releases/latest), open it on the device
-   (allow installs when Android asks), then in the app: *Allow access*, *Choose folder* (the one from step 3),
-   pick a username, make a character and press *Play*.
-
-That is all: the app finds the archives by itself and tells you if something is missing. For English text, tap
-*Install English text* ([below](#english-text)).
+The app only reads the game folder. Updates install over the old version. **Never uninstall to update:** that deletes your
+characters.
 
 <details>
-<summary>What the game folder holds, and what each part gives</summary>
+<summary>What the game folder holds, and what is lost without each part</summary>
 
 | What | Needed? | Without it |
 | --- | --- | --- |
-| `data.grf` (kRO 2025-07-16 exactly, from WARPGATE) | Required | Nothing runs: nostalRE speaks that client's packet version; older or encrypted archives do not work, newer ones are untested (kRO's 2026-04-29 archive cannot be read) |
-| `official_data.grf` (ROenglishRE) | Required | About 400 monsters, NPCs and items the servers use are invisible |
-| English text ([installed by the app](#english-text), kept in its own storage) | Strongly recommended | Korean text, and many newer items without a name or a look: the 2025 archive's own item table knows only about half the items |
-| `System/`, `SystemEN/`, `data/` (from WARPGATE) | Recommended | No map title cards, special pop-ups, title names or damage skins |
-| `BGM/` (from WARPGATE) | Optional | No music |
-| `data/luafiles514/lua files/datainfo/iteminfo_true.lub` (an official kRO install's `System/itemInfo_true.lub`, renamed) | Optional | Item looks come from the English table instead of kRO's own |
+| `data.grf` (kRO 2025-07-16 exactly) | Required | Nothing runs: the client speaks that version's protocol |
+| `official_data.grf` (ROenglishRE) | Strongly recommended | About 400 monsters, NPCs and items the servers use are invisible |
+| English text (installed by the app into its own storage) | Strongly recommended | Korean text, and many newer items without a name or a look |
+| `System/`, `SystemEN/`, `data/` | Recommended | No map title cards, special pop-ups, title names or damage skins |
+| `BGM/` | Optional | No music |
 
-`DATA.INI` is optional: the app reads the archives it lists, in order (the first one holding a file wins), and adds
-`official_data.grf` when the folder has it but `DATA.INI` does not name it. Without one it reads `data.grf`, then
-`official_data.grf`. The app never changes the folder.
+`DATA.INI` is optional: the app reads the archives it lists in order, the first one with a file wins, and adds
+`official_data.grf` when it is there but not named. Without one it reads `data.grf`, then `official_data.grf`. Files in the
+folder's own `data/` win over everything, the installed English text included.
 
 </details>
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+## Build
 
-### English text
-
-kRO's data is in Korean. In the app, tap *Install English text* on the character screen (after a first folder pick
-the app offers it once). It downloads the [ROenglishRE](https://github.com/llchrisll/ROenglishRE) translation by
-llchrisll from GitHub, about 100 MB at the commit this app version was built for, converts it on the device and
-keeps it in the app's own storage: the game folder is not changed, and the translation is never bundled with the
-app. *Settings › English text* removes it, or updates it after an app update moves to a newer translation.
-
-Files in the game folder's own `data/` win over the installed text: an English `data/` copied there by hand (the
-old PC script's output) keeps being used until you delete it.
-
-On the desktop (`scripts/run-nostalre.sh`), the same importer runs on a PC with Rust:
+On macOS or Linux, with the Android SDK and NDK 30, rustup, CMake, Ninja, SQLite 3, Python 3 and a JDK:
 
 ```sh
-git clone https://github.com/llchrisll/ROenglishRE.git
-cargo run --release --manifest-path english/Cargo.toml -- import ROenglishRE server/db/re game-data/english/data
-```
-
-The importer replaces the folder it writes whole: give it a folder of its own, never the game folder's `data/`.
-
-### Updating
-
-Download the new APK and install it over the old one: characters and settings stay. Version 0.1.1 was signed with
-a development key, so 0.1.2 and later cannot install over it; uninstall 0.1.1 first (its characters go with it).
-
-### Troubleshooting
-
-| Message | What to do |
-| --- | --- |
-| *data.grf is not in …* | Choose the client folder itself, the one holding `data.grf`, not its parent |
-| *… from an older client* | That `data.grf` is not kRO's 2025-07-16 client: get it with WARPGATE ([Installation](#installation)) |
-| *No official_data.grf in this folder* | Download it ([Installation](#installation), step 2) and put it next to `data.grf`; you can play without it, minus some monsters and NPCs |
-| *Port … did not open* | A server failed to start: the message shows where its logs are. Restart the app, and [report it](https://github.com/si-klyde/nostalre-launcher/issues/new) with the log if it repeats |
-| Characters or monsters drawn as nothing | `official_data.grf` is missing, or a `DATA.INI` lists it before `data.grf` |
-| Korean text in game | Tap *Install English text* ([English text](#english-text)) |
-| *English text was not installed: …* | The message names what failed (network, free space, a file). Tap *Retry*: files already downloaded are kept |
-
-When reporting a problem, include the app version, the device and Android version, and the steps that lead to it.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Usage
-
-**Touch**: the stick bottom left walks; the arrows above it turn the camera, and + / − beside the minimap zoom;
-*Attack* attacks the nearest
-monster; the round buttons around it use your hotbar's skills and items; *Talk* appears while an NPC is near and
-talks to it. Tap the world to walk there, tap a monster to attack it, tap an NPC to talk.
-
-**Controller**:
-
-| Button | In the field | In a dialog or shop |
-| --- | --- | --- |
-| Left stick | Walk | |
-| Right stick | Move the cursor | |
-| A | Click | Next, choose, add to the basket |
-| B | Right click | Cancel, close |
-| X | Attack the nearest monster | |
-| Y | Pick up an item, or talk to the nearest NPC | |
-| L1 / R1 + face button | Use a hotbar slot | |
-| Select + L1 / R1 | Switch hotbar set | |
-| L2 / R2 | Turn the camera | |
-| Select + Up / Down | Zoom | |
-| R3 | Reset the camera | |
-| D-pad | Arrow keys | Move between choices, items and buttons |
-| Start | Enter | Buy or sell what is in the basket |
-
-The game's menu (inventory, skills, equipment, settings) opens with the device's Back button, or by tapping *Menu*
-in the bottom right corner. The UI scale is in *Settings*.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Play on PC
-
-Needs Rust (through rustup), CMake, Ninja, a C++17 compiler, zlib, SQLite 3 and Python 3; on Debian/Ubuntu also
-nostalRE's own packages (see [client/README.md](https://github.com/si-klyde/nostalre#readme)).
-
-1. Clone with the submodules:
-   ```sh
-   git clone --recurse-submodules https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova.git
-   cd nostalre-launcher-retroid-pocket-nova
-   ```
-2. Put your game files in `game-data/`, laid out like the device's game folder
-   ([game-data/README.md](game-data/README.md)).
-3. Run:
-   ```sh
-   scripts/run-nostalre.sh
-   ```
-   The first run builds the servers and makes a database with a test account (`tester` / `tester`). Every run
-   builds the client, starts the servers and the client, and stops the servers when the client quits.
-   `scripts/run-servers.sh` runs the servers alone.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Build from source
-
-On macOS or Linux, with the Android SDK and NDK r30, rustup, CMake, Ninja, SQLite 3, Python 3 and a JDK:
-
-```sh
-make setup      # prepares the checkout, says what this machine lacks
+git clone --recurse-submodules --branch nova https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova.git
+cd nostalre-launcher-retroid-pocket-nova
+make setup      # prepares the checkout and says what this machine lacks
 make build      # out/nostalre.apk
-make install    # on the connected Nova: backs the save up, then updates the app in place
-make test       # needs no game files and no device
-make help       # everything else
+make install    # on the Nova over USB: backs the save up, then updates the app in place
 ```
 
-`make install` never uninstalls: that would delete your characters ([docs/saves.md](docs/saves.md)). An update must be
-signed with the same key as the installed app: [docs/development.md](docs/development.md) covers signing, partial builds
-and the scripts' settings. The pre-renewal world is in [docs/classic.md](docs/classic.md).
+`make help` lists everything else, and VS Code's *Run and Debug* menu has the same commands.
+[Development](docs/development.md) covers signing, partial builds and settings.
 
-### Tables from rAthena
+To play on the computer instead, put your game files in `game-data/` ([its layout](game-data/README.md)) and run `make run`.
+The first run builds the servers and makes a test account, `tester` / `tester`.
 
-Parts of the client and the app are generated from rAthena's data: skills, effects, items, jobs, skill trees,
-job names. After changing `server/`, rerun the generator and commit its output where it lands;
-`scripts/check-generated.sh` fails while any of them is stale.
+## Test
 
-| Script | Writes |
+```sh
+make test       # units, single programs, and a real login: needs no game files and no device
+make ci         # all that GitHub runs, the app's build included
+make test-device    # end to end on the Nova, in a separate test app
+```
+
+[Testing](docs/testing.md) explains the levels and where a new test belongs.
+
+## Questions
+
+<details>
+<summary><b>Can I move my character from the original app?</b></summary>
+
+Yes, if you can get its `ragnarok.db`: *Settings*, *Save*, *Import* takes a bare database as well as an exported save. The
+original app has no export of its own, and Android lets nobody read its storage unless the build is a debug one.
+</details>
+
+<details>
+<summary><b>Characters or monsters are drawn as nothing, or a texture is missing.</b></summary>
+
+Usually `official_data.grf` is missing, or a `DATA.INI` lists it before `data.grf`. Some files are missing from kRO's own data.
+If it is neither, export the logs (hub, *Help*, X) and open an issue.
+</details>
+
+<details>
+<summary><b>The text is Korean.</b></summary>
+
+*Settings*, *Game text*, *Install*. It downloads the [ROenglishRE](https://github.com/llchrisll/ROenglishRE) translation,
+about 100 MB, and converts it on the device. This is the only thing the app downloads.
+</details>
+
+<details>
+<summary><b>Which game is it, Renewal or Classic?</b></summary>
+
+Both, if you build it with `make build-classic`: L2 in the hub changes world. They share nothing, and Renewal is the one that
+is played and tested; Classic is new and nobody has played through it yet. [Worlds](docs/worlds.md) has the details.
+</details>
+
+<details>
+<summary><b>"Another app uses the game server's port"</b></summary>
+
+Another copy of nostalRE is running. They use the same ports, so only one can play at a time: close the other one.
+</details>
+
+## Documentation
+
+| For players | For developers |
 | --- | --- |
-| `skill-enum.py` | `client/rust-ro/models/src/enums/skill_enums.rs` |
-| `effect-id.py` | `client/rust-ro/models/src/enums/effect_id.rs` |
-| `item-tables.py` | `client/lib/game/src/item_tables.rs` |
-| `job-tables.py` | `client/lib/game/src/job_tables.rs` |
-| `skill-tree.py` | `client/lib/game/src/skill_tree_tables.rs` |
-| `job-names.py` | `android/app/src/main/java/io/github/siklyde/nostalre/JobNames.kt` |
-| `packetdb-dump.sh` | `client/lib/network/data/rathena-20250716.tsv` (with its layout file) |
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Roadmap
-
-- [x] One Android app with the client and the servers, offline
-- [x] Only kRO's 2025 data needed (no older archives)
-- [x] Controller in NPC dialogs, deal popups and shops; talk to the nearest NPC
-- [x] Release-signed APKs
-- [x] Continuous integration for this repository
-- [x] English text set up inside the app, without a PC
-- [x] The app finds the archives itself and says what the folder lacks
-- [ ] Larger dialogs and shop windows on handhelds
-- [ ] No `official_data.grf` needed
-- [ ] A desktop launcher
-
-See the [open issues](https://github.com/si-klyde/nostalre-launcher/issues) for known problems.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+| [Controls](docs/controls.md) | [Development](docs/development.md), [testing](docs/testing.md) |
+| [Settings and play styles](docs/settings.md) | [Architecture](docs/architecture.md) |
+| [Companions](docs/companions.md) | [Following upstream](docs/upstreams.md) |
+| [Saves and backups](docs/saves.md) | [Releasing](docs/releasing.md) |
+| [Renewal and Classic](docs/worlds.md) | [Working with Claude](CLAUDE.md) |
+| [Your own NPCs](docs/custom-npcs.md) | [Game files and the law](docs/legal.md) |
 
 ## Contributing
 
-Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says where a change belongs and how to test it.
+Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says where a change belongs and how to test it, and the
+[code of conduct](CODE_OF_CONDUCT.md) how we treat each other. Report vulnerabilities [privately](SECURITY.md).
 
-Never commit game files, extracted game assets, keys or personal configuration.
+## Credits
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+- [nostalRE](https://github.com/si-klyde/nostalre-launcher) by si-klyde: this project, before it was a fork. If you enjoy
+  it, [support its author](https://ko-fi.com/siklyde); its community is on [Discord](https://discord.gg/GarBcyCgD)
+- [alvarodms](https://github.com/alvarodms/nostalre): most of the controller work, and the AI players' parties, shops and
+  personalities
+- [nostalro-client](https://github.com/nmeylan/nostalro-client) and [rust-ro](https://github.com/nmeylan/rust-ro) by Nicolas
+  Meylan, which the client grew from
+- [rAthena](https://github.com/rathena/rathena), the servers, and Louis T Steinhil's
+  [Population Engine](https://github.com/YlenXWalker/Population-Engine), the AI players
+- [roBrowserLegacy](https://github.com/MrAntares/roBrowserLegacy), whose sprite reading and file protocol the hub follows
+- [ROenglishRE](https://github.com/llchrisll/ROenglishRE) by llchrisll: the English translation and `official_data.grf`
+- [Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans), the hub's font
+
+AI tools help to write, test and review this project, as they do nostalRE.
 
 ## License
 
-GNU General Public License version 3: see [LICENSE](LICENSE). [NOTICE](NOTICE) lists what this builds on.
-nostalRE and rAthena keep their own licenses in their repositories; every release names the tagged sources its
-APK was built from.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Contact
-
-si-klyde: [github.com/si-klyde](https://github.com/si-klyde)
-
-Project link: [https://github.com/si-klyde/nostalre-launcher](https://github.com/si-klyde/nostalre-launcher)
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Acknowledgments
-
-* [nostalro-client](https://github.com/nmeylan/nostalro-client) and [rust-ro](https://github.com/nmeylan/rust-ro) by Nicolas Meylan, which nostalRE grew from
-* [rAthena](https://github.com/rathena/rathena), the servers
-* [roBrowserLegacy](https://github.com/MrAntares/roBrowserLegacy), whose sprite reading and file protocol the hub and bridge follow
-* [ROenglishRE](https://github.com/llchrisll/ROenglishRE) by llchrisll, the English translation (downloaded by the app when the player asks, never bundled) and `official_data.grf`
-* [Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans), the hub's font
-* [Best-README-Template](https://github.com/othneildrew/Best-README-Template), this README's layout
-
-AI tools assist with implementation, debugging, tests and documentation here, as in nostalRE. Changes are built,
-tested and checked on a device before they are released.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Support
-
-<div align="center">
-  <p>If nostalRE brought back some good memories, a coffee helps keep it going.</p>
-  <a href="https://ko-fi.com/siklyde"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
-</div>
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-<!-- MARKDOWN LINKS & IMAGES -->
-[release-shield]: https://img.shields.io/github/v/release/si-klyde/nostalre-launcher?style=for-the-badge
-[release-url]: https://github.com/si-klyde/nostalre-launcher/releases/latest
-[downloads-shield]: https://img.shields.io/github/downloads/si-klyde/nostalre-launcher/total?style=for-the-badge
-[issues-shield]: https://img.shields.io/github/issues/si-klyde/nostalre-launcher?style=for-the-badge
-[issues-url]: https://github.com/si-klyde/nostalre-launcher/issues
-[license-shield]: https://img.shields.io/github/license/si-klyde/nostalre-launcher?style=for-the-badge
-[license-url]: https://github.com/si-klyde/nostalre-launcher/blob/main/LICENSE
-[android-shield]: https://img.shields.io/badge/Android-11%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white
-[discord-shield]: https://img.shields.io/badge/Discord-Join-5865F2?style=for-the-badge&logo=discord&logoColor=white
-[discord-url]: https://discord.gg/GarBcyCgD
-[kofi-shield]: https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white
-[kofi-url]: https://ko-fi.com/siklyde
-[product-screenshot]: https://raw.githubusercontent.com/si-klyde/nostalre/main/docs/images/android-handheld.webp
-[rust-shield]: https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white
-[rust-url]: https://www.rust-lang.org/
-[kotlin-shield]: https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white
-[kotlin-url]: https://kotlinlang.org/
-[cpp-shield]: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
-[rathena-url]: https://github.com/rathena/rathena
-[sqlite-shield]: https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white
-[sqlite-url]: https://www.sqlite.org/
+GNU General Public License, version 3: [LICENSE](LICENSE). The client is under the Apache License 2.0 with parts under other
+licences, and rAthena under the GPL; [NOTICE](NOTICE) lists it all. The licences cover this code, not the game:
+[game files and the law](docs/legal.md).
