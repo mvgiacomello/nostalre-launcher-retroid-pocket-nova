@@ -1,5 +1,6 @@
 package io.github.siklyde.nostalre
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -89,6 +90,14 @@ class ServerOverridesTest {
 		assertTrue( groups, "  Type: PLAYER_GROUP_DB\n  Version: 1\n" in groups )
 		assertTrue( groups, groups.indexOf( "groups_user.yml" ) in 0 until groups.indexOf( "groups_app.yml" ) )
 		assertEquals( ServerConf.groupsFile(), File( server, "conf/import/groups_app.yml" ).readText() )
+	}
+
+	/** rAthena's texts are in the game's encoding, not UTF-8. */
+	@Test fun thePlayersBytesStayAsTheyAre() {
+		val korean = "server_name: ".toByteArray() + byteArrayOf( 0xb0.toByte(), 0xa1.toByte() )
+		file( own, "conf/import/battle_conf.txt", "" ).writeBytes( korean )
+		run()
+		assertArrayEquals( korean, File( server, "conf/import/battle_conf.txt" ).readBytes().copyOf( korean.size ) )
 	}
 
 	@Test fun newScriptsAreLoadedAndReplacedOnesAreNotLoadedTwice() {

@@ -136,7 +136,8 @@ class ServerOverrides( private val server: File ) {
 	fun mergeAppFiles( folder: File ) {
 		val files = lines( list ).ifEmpty { return }
 		for( path in files.filter { it in APP_TEXTS } )
-			File( server, path ).let { it.writeText( "${File( folder, path ).readText()}\n${it.readText()}" ) }
+			// the player's bytes as they are: rAthena's texts are in the game's encoding, not UTF-8
+			File( server, path ).let { it.writeBytes( File( folder, path ).readBytes() + '\n'.code.toByte() + it.readBytes() ) }
 		for( path in files.filter { it in APP_YAMLS } )
 			mergeYaml( path, File( folder, path ) )
 		if( SCRIPT_LIST in files )
