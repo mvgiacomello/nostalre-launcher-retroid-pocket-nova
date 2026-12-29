@@ -3,7 +3,7 @@
 
 use crate::lua::{Key, Lua, parse_table};
 use crate::text::replace;
-use crate::{ImportError, write};
+use crate::{ImportError, World, write};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -17,6 +17,19 @@ struct Item {
 }
 
 impl Item {
+    /// With `other`'s texts where this one's say nothing (the translation has blanks and "..." for what it skipped)
+    fn or(self, other: Self) -> Self {
+        let says = |text: &[u8]| text.iter().any(|b| b.is_ascii_alphanumeric() || *b >= 0x80);
+        let name = |a: Vec<u8>, b| if says(&a) { a } else { b };
+        let desc = |a: Vec<Vec<u8>>, b| if a.iter().any(|l| says(l)) { a } else { b };
+        Item {
+            identified_name: name(self.identified_name, other.identified_name),
+            unidentified_name: name(self.unidentified_name, other.unidentified_name),
+            identified_desc: desc(self.identified_desc, other.identified_desc),
+            unidentified_desc: desc(self.unidentified_desc, other.unidentified_desc),
+        }
+    }
+
     fn from_lua(entry: &Lua) -> Self {
         let text = |key: &str| {
             entry
@@ -53,18 +66,24 @@ fn read_item_info(path: &Path, src: &[u8]) -> Result<Vec<(i64, Lua)>, ImportErro
         .collect())
 }
 
-/// Writes the four tables: Renewal entries, overlaid whole by Pre-Renewal ones (the server is pre-renewal), then
-/// rAthena's names for the items neither has
+/// Writes the four tables: the entries of the `world` the server runs over the other one's (defense, levels and
+/// effects differ), then rAthena's names for the items neither has
 pub fn write_item_tables(
+    world: World,
     renewal: (&Path, &[u8]),
     pre_renewal: (&Path, &[u8]),
     rathena_names: &BTreeMap<i64, Vec<u8>>,
     out: &Path,
 ) -> Result<usize, ImportError> {
     let mut items: BTreeMap<i64, Item> = BTreeMap::new();
-    for (path, src) in [renewal, pre_renewal] {
+    let (under, over) = match world {
+        World::Renewal => (pre_renewal, renewal),
+        World::Classic => (renewal, pre_renewal),
+    };
+    for (path, src) in [under, over] {
         for (id, entry) in read_item_info(path, src)? {
-            items.insert(id, Item::from_lua(&entry));
+            let below = items.remove(&id).unwrap_or_default();
+            items.insert(id, Item::from_lua(&entry).or(below));
         }
     }
     for (id, name) in rathena_names {

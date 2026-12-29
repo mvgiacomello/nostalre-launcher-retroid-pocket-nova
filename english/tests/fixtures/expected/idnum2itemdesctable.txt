@@ -1,5 +1,6 @@
 501#
-Pre-Renewal text
+Renewal text
+Heals _HP_
 #
 502#
 Orange "juice"

@@ -14,7 +14,7 @@ object EnglishText {
 	private const val LIB = "libnostalreenglish.so"
 
 	/** What the importer makes of a commit, raised when that changes: an install by an older app is then worth an update */
-	const val REVISION = 2
+	const val REVISION = 3
 
 	/**
 	 * Where it lives: [root] is the loose folder grf-server reads (`data/` under it), [src] the download. [classicRoot] is

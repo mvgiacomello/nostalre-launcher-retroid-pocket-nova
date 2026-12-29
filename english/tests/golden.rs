@@ -19,14 +19,20 @@ fn fixture_matches_python_output_byte_for_byte() {
     assert_same_tree(&out, &expected());
 }
 
+/// What the server does with an item in Renewal; a Classic world's texts are in tests/quests.rs
 #[test]
-fn pre_renewal_item_text_wins_over_renewal() {
+fn renewal_item_text_wins_over_pre_renewal() {
     let (_tmp, out) = imported();
     let names = read(&out.join("idnum2itemdisplaynametable.txt"));
-    assert!(names.contains("501#Red Potion#\n"), "{names}");
-    assert!(!names.contains("Renewal)"), "{names}");
+    assert!(names.contains("501#Red Potion (Renewal)#\n"), "{names}");
     let desc = read(&out.join("idnum2itemdesctable.txt"));
-    assert!(desc.contains("501#\nPre-Renewal text\n#\n"), "{desc}");
+    assert!(
+        desc.contains("501#\nRenewal text\nHeals _HP_\n#\n"),
+        "{desc}"
+    );
+    // it has none for an unidentified one
+    let desc = read(&out.join("num2itemdesctable.txt"));
+    assert!(desc.contains("502#\nAn orange potion.\n#\n"), "{desc}");
 }
 
 #[test]

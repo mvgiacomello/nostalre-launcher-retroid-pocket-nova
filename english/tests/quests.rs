@@ -88,6 +88,18 @@ fn a_classic_import_holds_only_what_differs() {
     assert!(!skills(&imported.classic).contains("Renewal _text_"));
 }
 
+#[test]
+fn classic_items_say_what_the_older_game_does() {
+    let imported = imported();
+    let out = &imported.classic;
+    let names = read(&out.join("idnum2itemdisplaynametable.txt"));
+    assert!(names.contains("501#Red Potion#\n"), "{names}");
+    let desc = read(&out.join("idnum2itemdesctable.txt"));
+    assert!(desc.contains("501#\nPre-Renewal text\n#\n"), "{desc}");
+    // "..." there
+    assert!(desc.contains("502#\nOrange \"juice\"\n"), "{desc}");
+}
+
 /// How many entries the client finds in one of the tables beside the archive
 fn entries(out: &Path, file: &str, name: &str) -> usize {
     let source = fs::read(out.join("SystemEN").join(file)).unwrap();

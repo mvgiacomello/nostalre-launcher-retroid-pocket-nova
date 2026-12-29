@@ -251,6 +251,7 @@ fn build(
         World::Classic => 0,
     };
     let items = items::write_item_tables(
+        world,
         (&renewal_path, &renewal_items),
         (&pre_renewal_path, &pre_renewal_items),
         &rathena::item_names(rathena_db)?,
