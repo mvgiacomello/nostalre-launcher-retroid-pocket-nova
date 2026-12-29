@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -141,10 +142,16 @@ class Hub(
 		}
 		val corner = LinearLayout( context ).apply {
 			gravity = Gravity.CENTER_VERTICAL
-			addView( Ui.text( context, 12f, Ui.DIM ).apply { text = Account.name( context ) }, LinearLayout.LayoutParams( -2, -2 ).apply { marginEnd = Ui.dp( context, 12f ) } )
+			addView( Ui.text( context, 12f, Ui.DIM ).apply {
+				text = Account.name( context )
+				// a long one gives way to the buttons after it
+				maxLines = 1
+				ellipsize = TextUtils.TruncateAt.END
+				maxWidth = Ui.dp( context, 92f )
+			}, LinearLayout.LayoutParams( -2, -2 ).apply { marginEnd = Ui.dp( context, 12f ) } )
 			// until it is installed; then it lives in the settings
 			if( !EnglishText.installed( context ) )
-				addView( Ui.hint( context, listOf( "EN" ), "Install English text", primary = true ) { onEnglish( selectedId(), false ) } )
+				addView( Ui.hint( context, listOf( "EN" ), "Install English", primary = true ) { onEnglish( selectedId(), false ) } )
 			addView( Ui.hint( context, listOf( "SEL" ), "Help" ) { openHelp() } )
 			addView( Ui.hint( context, listOf( "≡" ), "Settings" ) { settings() } )
 		}

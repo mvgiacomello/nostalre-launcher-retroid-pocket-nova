@@ -10,6 +10,7 @@ import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -186,6 +187,40 @@ class ScreensTest {
 		}
 		assertEquals( listOf( Look.ENHANCED, null ), looks )
 		assertEquals( Look.ENHANCED, GameConfig.look( activity ) )
+	}
+
+	/** With the longest username, and English still to install: all that the top line can hold. */
+	@Test fun theHubFits() {
+		assumeTrue( "the APK's assets are not staged", runCatching { activity.assets.open( "ragnarok.db" ).close() }.isSuccess )
+		activity.applicationInfo.nativeLibraryDir = "/none"
+		Installer.createSave( activity )
+		Account.setName( activity, "W".repeat( 23 ) )
+		SaveDb.open( activity ).use { it.execSQL( "INSERT INTO `char` (account_id, name, class, base_level, last_map) VALUES ((SELECT MAX(account_id) FROM login), ?, 4252, 200, 'prontera')", arrayOf( "W".repeat( 23 ) ) ) }
+		show( Hub( activity, 0, { }, { }, { }, { _, _ -> }, { } ).view() )
+		val deadline = System.nanoTime() + 20_000_000_000
+		while( texts().none { it.text.startsWith( "Base 200" ) } ) {
+			assertTrue( "characters read; ${texts().map { it.text }}", System.nanoTime() < deadline )
+			Thread.sleep( 20 )
+			layOut()
+		}
+		draw( "hub" )
+		for( label in listOf( "Install English", "Help", "Settings", "Play", "New", "Delete" ) )
+			text( label ).let { view ->
+				assertEquals( label, 1, view.lineCount )
+				assertEquals( "$label cut off", 0, view.layout.getEllipsisCount( 0 ) )
+				val at = IntArray( 2 ).also { view.getLocationInWindow( it ) }
+				assertTrue( "$label off the screen: ${at[0]}, ${view.width} wide", at[0] >= 0 && at[0] + view.layout.getLineMax( 0 ) <= 1280 && view.width >= view.layout.getLineMax( 0 ) )
+			}
+	}
+
+	@Test fun theFirstQuestionFits() {
+		val main = Robolectric.buildActivity( MainActivity::class.java ).create().get()
+		MainActivity::class.java.getDeclaredMethod( "askStyle" ).apply { isAccessible = true }.invoke( main )
+		root = main.findViewById<ViewGroup>( android.R.id.content ).getChildAt( 0 )
+		draw( "play-style" )
+		fits( "play style" )
+		val page = ( root as ViewGroup ).getChildAt( 0 )
+		assertTrue( "${page.height} high: it scrolls", page.height <= 960 )
 	}
 
 	@Test fun aLauncherSeesAGameWithABanner() {

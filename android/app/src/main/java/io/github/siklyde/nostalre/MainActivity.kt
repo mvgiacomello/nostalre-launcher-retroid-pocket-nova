@@ -397,7 +397,7 @@ class MainActivity : Activity() {
 
 	private fun askStyle() {
 		val styles = listOf( PlayStyle.RECOMMENDED ) + ( PlayStyle.entries - PlayStyle.RECOMMENDED )
-		menu( "How do you want to play?\nYou can change this, and every part of it, in the settings at any time.", styles.map { style ->
+		menu( "How do you want to play?\nYou can change all of it later, in the settings.", styles.map { style ->
 			val label = SpannableStringBuilder( if( style == PlayStyle.RECOMMENDED ) "${style.label} (recommended)" else style.label )
 				.append( "\n${style.about}", RelativeSizeSpan( 0.75f ), 0 )
 			label to {
