@@ -102,4 +102,23 @@ class RealServersTest {
 		assertTrue( "the map server ended by itself", "Finished." in log( "map-server" ).readText() )
 		assertTrue( "times in the log", Regex( """\[\d\d/\w{3} \d\d:\d\d:\d\d]""" ).containsMatchIn( char ) )
 	}
+
+	/** What the app writes for a world with everything changed is all something the server knows, and every script loads. */
+	@Test fun theServersTakeEverySettingAndExtra() {
+		val changed = ServerSettings.all.fold( PlayStyle.WEEKEND.apply( ServerSettings.defaults ) ) { values, setting ->
+			when( setting ) {
+				is ServerSettings.Toggle -> values.with( setting, !setting.default )
+				is ServerSettings.Step -> if( values[setting] == setting.default ) values.with( setting, setting.steps.first { it != setting.default } ) else values
+			}
+		}.with( ServerSettings.SEASON, Season.CHRISTMAS.ordinal ).with( ServerSettings.WARPER, true ) // Explorer Warper is on: it must win
+		val server = File( folder.root, "server" )
+		File( server, "conf/import/battle_conf.txt" ).writeText( ServerConf.battleFile( changed ) )
+		File( server, "npc/nostalre_off.conf" ).writeText( ServerConf.npcFile( changed ) )
+		File( server, "db/import/item_db.yml" ).writeText( ServerConf.wingsItemFile( true ) )
+		supervisor = Supervisor( specs, ServerService.STOP_ORDER, Host(), RestartPolicy( listOf( 500 ) ) ).also { it.start() }
+		running()
+		val log = log( "map-server" ).readText()
+		val wrong = log.lines().filter { line -> listOf( "[Error]", "Unknown setting", "is invalid", "script error", "not found", "duplicate" ).any { it.lowercase() in line.lowercase() } }
+		assertEquals( "what the map server says about them", emptyList<String>(), wrong )
+	}
 }

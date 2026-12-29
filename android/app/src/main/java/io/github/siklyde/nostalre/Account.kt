@@ -7,12 +7,27 @@ import android.database.sqlite.SQLiteDatabase
 /** The one player account: named by the user, same password everywhere (offline game, nothing to protect). */
 object Account {
 	const val PASSWORD = "ragnarokoffline"
-	private const val GM_GROUP = 99
+
+	/** What the account may do, by its rAthena group [id] (conf/groups.yml). */
+	enum class Group( val id: Int, val label: String, val about: String ) {
+		PLAYER( 0, "Player", "Just the game: no commands but the few every rAthena player has." ),
+		ADVENTURER( 1, "Adventurer", "The commands that suit playing alone, like @go, @autoloot, @whodrops, @mobinfo and @refresh. Type @commands in chat for all." ),
+		GM( 99, "GM", "Every command, @warp, @item and @job too. It can take the fun out of a world quickly." );
+
+		companion object {
+			/** The group an account of the database is in: a GM stays one, everyone else plays as an Adventurer. */
+			fun of( id: Int ) = if( id >= GM.id ) GM else ADVENTURER
+
+			fun picked( id: Int ): Group? = entries.firstOrNull { it.id == id }
+		}
+	}
 
 	/** rAthena's userid limit, kept to characters safe in SQL and packets. */
 	val NAME = Regex( "[A-Za-z0-9_]{4,23}" )
 
 	private const val KEY_NAME = "username"
+	/** The [Group] picked: the database alone can't tell a Player from an account of before there was a choice */
+	private const val KEY_GROUP = "group"
 
 	fun name( context: Context ): String? = prefs( context ).getString( KEY_NAME, null )
 
@@ -32,21 +47,26 @@ object Account {
 			} else {
 				values.put( "sex", "M" )
 				values.put( "email", "a@a.com" )
+				values.put( "group_id", ( picked( context ) ?: Group.ADVENTURER ).id )
 				db.insertOrThrow( "login", null, values )
 			}
 		}
 		prefs( context ).edit().putString( KEY_NAME, name ).apply()
 	}
 
-	/** After another save took the place of this one: goes by its player account's name, with the password the app uses. */
-	fun adopt( context: Context ) {
+	/**
+	 * After another save took the place of this one: goes by its player account's name, with the password the app uses,
+	 * in the [group] its backup says (null: what its database has).
+	 */
+	fun adopt( context: Context, group: Group? = null ) {
 		val name = SaveDb.open( context ).use { db ->
 			playerId( db )?.let { id -> db.rawQuery( "SELECT userid FROM login WHERE account_id = ?", arrayOf( id.toString() ) ).use { if( it.moveToFirst() ) it.getString( 0 ) else null } }
 		}
-		if( name != null )
-			setName( context, name )
-		else
-			forget( context )
+		prefs( context ).edit().remove( KEY_GROUP ).commit()
+		if( name == null )
+			return forget( context )
+		setName( context, name )
+		setGroup( context, group ?: group( context ) )
 	}
 
 	/** For a new save: the username is asked for again, which makes its account. */
@@ -54,19 +74,27 @@ object Account {
 
 	fun id( context: Context ): Int? = SaveDb.open( context ).use { playerId( it ) }
 
-	fun isGm( context: Context ): Boolean = SaveDb.open( context ).use { db ->
-		val id = playerId( db ) ?: return false
-		db.rawQuery( "SELECT group_id FROM login WHERE account_id = ?", arrayOf( id.toString() ) )
-			.use { it.moveToFirst() && it.getInt( 0 ) >= GM_GROUP }
-	}
+	/** The group picked; without a pick (an app or a save from before there was one), what the database says. */
+	fun group( context: Context ): Group = picked( context ) ?: Group.of( SaveDb.open( context ).use { db ->
+		val id = playerId( db ) ?: return Group.ADVENTURER
+		db.rawQuery( "SELECT group_id FROM login WHERE account_id = ?", arrayOf( id.toString() ) ).use { if( it.moveToFirst() ) it.getInt( 0 ) else 0 }
+	} )
 
 	/** Read by the login-server at the next login. */
-	fun setGm( context: Context, gm: Boolean ) {
+	fun setGroup( context: Context, group: Group ) {
 		SaveDb.open( context ).use { db ->
-			val id = playerId( db ) ?: return
-			db.update( "login", ContentValues().apply { put( "group_id", if( gm ) GM_GROUP else 0 ) }, "account_id = ?", arrayOf( id.toString() ) )
+			playerId( db )?.let { id -> db.update( "login", ContentValues().apply { put( "group_id", group.id ) }, "account_id = ?", arrayOf( id.toString() ) ) }
 		}
+		prefs( context ).edit().putInt( KEY_GROUP, group.id ).apply()
 	}
+
+	/** Accounts made before the choice, all plain players or GMs, get their [Group] once. */
+	fun migrateGroup( context: Context ) {
+		if( picked( context ) == null && id( context ) != null )
+			setGroup( context, group( context ) )
+	}
+
+	private fun picked( context: Context ): Group? = Group.picked( prefs( context ).getInt( KEY_GROUP, -1 ) )
 
 	/** The player account: the first one that is not the servers' (a database from elsewhere may have more). */
 	private fun playerId( db: SQLiteDatabase ): Int? =

@@ -339,20 +339,20 @@ class Hub(
 		}
 	}
 
-	/** Start or Settings: the settings screen, once the account's GM flag is read (off the main thread). */
+	/** Start or Settings: the settings screen, once the account's group is read (off the main thread). */
 	private fun settings() {
 		if( creator != null || settingsScreen != null )
 			return
 		thread( name = "settings" ) {
-			val gm = runCatching { Account.isGm( context ) }.getOrDefault( false )
-			root.post { openSettings( gm ) }
+			val group = runCatching { Account.group( context ) }.getOrDefault( Account.Group.ADVENTURER )
+			root.post { openSettings( group ) }
 		}
 	}
 
-	private fun openSettings( isGm: Boolean ) {
+	private fun openSettings( group: Account.Group ) {
 		if( creator != null || settingsScreen != null )
 			return
-		val screen = SettingsScreen( context, isGm, { remove -> onEnglish( selectedId(), remove ) }, onSave ) { changed -> closeSettings( changed ) }
+		val screen = SettingsScreen( context, group, { remove -> onEnglish( selectedId(), remove ) }, onSave ) { changed -> closeSettings( changed ) }
 		settingsScreen = screen
 		select.visibility = View.GONE
 		root.addView( screen.view() )

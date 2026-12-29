@@ -101,7 +101,7 @@ object Saves {
 		}
 		store.replace( candidate )
 		candidate.info?.let { ServerConf.restore( context, it.picks ) }
-		Account.adopt( context )
+		Account.adopt( context, ( candidate.info?.picks?.get( "account" )?.get( "group" ) as? Int )?.let { Account.Group.picked( it ) } )
 		// the pictures are by character number, which someone else has in this save
 		Paths( context ).snapshots.deleteRecursively()
 		GameSession.forget( context )

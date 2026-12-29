@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.time.LocalDate
 
 class ServerConfTest {
 	/** "key: value" lines of a conf text, as rAthena reads them. */
@@ -276,7 +277,7 @@ class ServerConfTest {
 		val conf = File( "../../server/npc/scripts_custom.conf" ).readLines().map { it.substringBefore( "//" ).trim() }
 		val offAt = conf.indexOf( "import: npc/nostalre_off.conf" )
 		assertTrue( "scripts_custom.conf imports npc/nostalre_off.conf", offAt >= 0 )
-		for( npc in ServerSettings.NPCS ) {
+		for( npc in ServerSettings.NPCS + ServerSettings.EXTRAS ) {
 			assertTrue( npc.file, File( "../../server/npc/custom/${npc.file}.txt" ).isFile )
 			val at = conf.indexOf( "npc: npc/custom/${npc.file}.txt" )
 			// on to start with: one the server loads; off: one it leaves out, else turning it on would load it twice
@@ -285,6 +286,91 @@ class ServerConfTest {
 			else
 				assertEquals( npc.file, -1, at )
 		}
+	}
+
+	@Test fun bossesComeBackFasterByTheDelayDivided() {
+		assertEquals( "100", battle( defaults )["boss_spawn_delay"] )
+		assertEquals( "20", battle( defaults.with( ServerSettings.BOSS_RESPAWN, 5 ) )["boss_spawn_delay"] )
+	}
+
+	@Test fun companionsStartAsTheServerShipsThemAndFitAParty() {
+		val shipped = parse( File( "../../server/conf/battle/population_engine.conf" ).readText() )["population_engine_companion_max"]
+		assertEquals( shipped, battle( defaults )["population_engine_companion_max"] )
+		assertEquals( "0", battle( defaults.with( ServerSettings.COMPANIONS, 0 ) )["population_engine_companion_max"] )
+		assertTrue( ServerSettings.COMPANION_STEPS.all { it in 0..11 } ) // the server's range: a party of 12 less the player
+	}
+
+	/** The plan's table, as rAthena's own numbers. */
+	@Test fun playStylesWriteWhatTheySay() {
+		val keys = listOf( "base_exp_rate", "job_exp_rate", "quest_exp_rate", "item_rate_common", "item_rate_card",
+			"death_penalty_base", "death_penalty_job", "boss_spawn_delay" )
+		fun conf( style: PlayStyle ) = battle( style.apply( defaults ) ).let { conf -> keys.map { conf.getValue( it ).toInt() } }
+		assertEquals( listOf( 100, 100, 100, 100, 100, 100, 100, 100 ), conf( PlayStyle.CLASSIC ) )
+		assertEquals( listOf( 500, 500, 300, 300, 500, 0, 0, 50 ), conf( PlayStyle.SOLO ) )
+		assertEquals( listOf( 2500, 2500, 1000, 1000, 2500, 0, 0, 20 ), conf( PlayStyle.WEEKEND ) )
+		assertEquals( listOf( "npc: npc/custom/etc/quest_warper.txt", "delnpc: npc/custom/warper.txt" ).toSet(), npcLines( PlayStyle.CLASSIC.apply( defaults ) ).toSet() )
+		assertEquals( emptyList<String>(), npcLines( PlayStyle.SOLO.apply( defaults ) ) )
+		assertEquals( listOf( "npc: npc/custom/etc/mvp_room.txt" ), npcLines( PlayStyle.WEEKEND.apply( defaults ) ) )
+	}
+
+	/** Every style's value is one the settings offer, else it would read back as the default. */
+	@Test fun aStyleReadsBackAndKeepsTheOtherPicks() {
+		val mine = defaults.with( ServerSettings.MAX_AI, 50 )
+		for( style in PlayStyle.entries ) {
+			val values = style.apply( mine )
+			assertEquals( values, ServerSettings.read( ServerSettings.toMap( values ) ) )
+			assertEquals( style, PlayStyle.of( values ) )
+			assertEquals( 50, values[ServerSettings.MAX_AI] )
+			// one style after another leaves nothing of the first
+			assertEquals( values, style.apply( PlayStyle.WEEKEND.apply( mine ) ) )
+		}
+		assertEquals( null, PlayStyle.of( PlayStyle.SOLO.apply( mine ).with( ServerSettings.BASE_EXP, 10 ) ) )
+	}
+
+	@Test fun onlyOneWarperStandsInTheTowns() {
+		val lines = npcLines( defaults.with( ServerSettings.EXPLORER_WARPER, true ).with( ServerSettings.WARPER, false ) )
+		assertEquals( 1, lines.count { it == "delnpc: npc/custom/warper.txt" } )
+		assertTrue( "delnpc: npc/custom/warper.txt" !in npcLines( defaults ) )
+	}
+
+	@Test fun theSeasonsEventIsLoadedOnItsDays() {
+		fun lines( season: Season, day: String ) = ServerConf.npcFile( defaults.with( ServerSettings.SEASON, season.ordinal ), LocalDate.parse( day ) )
+			.lines().filter { it.startsWith( "npc:" ) }
+		assertEquals( emptyList<String>(), lines( Season.OFF, "2026-12-24" ) )
+		assertEquals( listOf( "npc: npc/events/christmas_2013.txt" ), lines( Season.BY_DATE, "2026-12-24" ) )
+		assertEquals( emptyList<String>(), lines( Season.BY_DATE, "2026-06-15" ) )
+		assertEquals( "a picked one runs all year", listOf( "npc: npc/events/easter_2010.txt" ), lines( Season.EASTER, "2026-12-24" ) )
+	}
+
+	@Test fun seasonsAsTheCalendarHasThem() {
+		val days = mapOf( "2026-11-30" to null, "2026-12-01" to Season.CHRISTMAS, "2027-01-06" to Season.CHRISTMAS, "2027-01-07" to null,
+			"2027-02-14" to Season.VALENTINE, "2027-02-22" to null, "2027-03-28" to Season.EASTER, "2027-03-20" to null, "2027-04-05" to null,
+			"2026-10-31" to Season.HALLOWEEN, "2026-11-08" to null )
+		for( ( day, season ) in days )
+			assertEquals( day, season, Season.on( LocalDate.parse( day ) ) )
+		val easters = listOf( "2024-03-31", "2025-04-20", "2026-04-05", "2027-03-28", "2038-04-25" ).map { LocalDate.parse( it ) }
+		for( easter in easters )
+			assertEquals( easter, Season.easter( easter.year ) )
+	}
+
+	/** Each event is a script the server has and does not load by itself. */
+	@Test fun everySeasonsScriptIsThereAndNotYetLoaded() {
+		val confs = File( "../../server/npc" ).walk().maxDepth( 2 ).filter { it.extension == "conf" && it.name != "nostalre_off.conf" }.toList()
+		assertTrue( confs.size > 3 )
+		for( file in Season.entries.mapNotNull { it.file } ) {
+			assertTrue( file, File( "../../server/npc/events/$file.txt" ).isFile )
+			assertTrue( file, confs.none { conf -> conf.readLines().any { it.trim() == "npc: npc/events/$file.txt" } } )
+		}
+	}
+
+	/** Permission and group names as the server's own file has them; a wrong one is an error in its log. */
+	@Test fun adventurersKeepTheAttendanceRewards() {
+		val shipped = File( "../../server/conf/groups.yml" ).readText()
+		assertTrue( "  - Id: 1\n    Name: Super Player\n" in shipped )
+		assertTrue( "import: conf/import/groups.yml" in shipped.lowercase().replace( "- path", "import" ) )
+		assertTrue( "  - Id: ${Account.Group.ADVENTURER.id}\n    Permissions:\n      attendance: true\n" in ServerConf.groupsFile() )
+		assertEquals( listOf( 0, 1, 99 ), Account.Group.entries.map { it.id } )
+		assertTrue( "  - Id: 99\n" in shipped )
 	}
 
 	@Test fun starterWingsOffByDefaultAndWriteNothing() {
@@ -356,7 +442,7 @@ class ServerConfTest {
 		val server = java.nio.file.Files.createTempDirectory( "server" ).toFile()
 		try {
 			ServerConf.writeReliability( server )
-			assertEquals( setOf( "conf/import/packet_conf.txt", "conf/import/map_conf.txt", "conf/import/login_conf.txt" ),
+			assertEquals( setOf( "conf/import/packet_conf.txt", "conf/import/map_conf.txt", "conf/import/login_conf.txt", "conf/import/groups.yml" ),
 				server.walk().filter { it.isFile }.map { it.relativeTo( server ).path }.toSet() )
 		} finally {
 			server.deleteRecursively()

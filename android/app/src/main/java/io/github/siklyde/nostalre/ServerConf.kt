@@ -2,6 +2,7 @@ package io.github.siklyde.nostalre
 
 import android.content.Context
 import java.io.File
+import java.time.LocalDate
 
 /**
  * Settings of the app's own rAthena servers (files/server/conf) as they read them: "key: value" lines of a conf
@@ -65,7 +66,8 @@ object ServerConf {
 	}
 
 	/** The picks a save backup carries, by store and key as the app saves them, and back ([restore]). */
-	fun picks( context: Context ): Map<String, Map<String, Any>> = ServerSettings.toMap( ServerSettings.load( context ) )
+	fun picks( context: Context ): Map<String, Map<String, Any>> =
+		ServerSettings.toMap( ServerSettings.load( context ) ) + ( "account" to mapOf( "group" to Account.group( context ).id ) )
 
 	fun restore( context: Context, picks: Map<String, Map<String, Any>> ) = ServerSettings.restore( context, picks )
 
@@ -138,12 +140,13 @@ object ServerConf {
 	/** conf/import/login_conf.txt */
 	fun loginFile(): String = "// Written by the nostalRE app at every server start\n$TIMESTAMPS\n"
 
-	/** [packetFile], [mapFile] and [loginFile], before every start (an app update unpacks the servers' files afresh). */
+	/** [packetFile], [mapFile], [loginFile] and [groupsFile], before every start (an app update unpacks the servers' files afresh). */
 	fun writeReliability( server: File ) {
 		val conf = File( server, "conf/import" ).apply { mkdirs() }
 		File( conf, "packet_conf.txt" ).writeText( packetFile() )
 		File( conf, "map_conf.txt" ).writeText( mapFile() )
 		File( conf, "login_conf.txt" ).writeText( loginFile() )
+		File( conf, "groups.yml" ).writeText( groupsFile() )
 	}
 
 	/** The saved starter wings into the servers' import files, before every start (an app update unpacks them afresh). */
@@ -159,13 +162,35 @@ object ServerConf {
 
 	/**
 	 * npc/nostalre_off.conf for the custom NPCs in [values]: scripts_custom.conf imports it after loading its own, so
-	 * it drops (delnpc) the ones turned off and loads (npc) the ones turned on that it leaves out.
+	 * it drops (delnpc) the ones turned off and loads (npc) the ones turned on that it leaves out. The seasonal event
+	 * by date is [today]'s.
 	 */
-	fun npcFile( values: ServerSettings.Values ): String = buildString {
+	fun npcFile( values: ServerSettings.Values, today: LocalDate = LocalDate.now() ): String = buildString {
 		appendLine( "// Written by the nostalRE app at every server start: the custom NPCs turned on or off in its settings" )
+		// both warpers stand on the same spot in half the towns: only one of them
+		val picked = if( values[ServerSettings.EXPLORER_WARPER] ) values.with( ServerSettings.WARPER, false ) else values
 		for( setting in ServerSettings.all )
-			for( line in setting.npcLines( values ) )
+			for( line in setting.npcLines( picked ) )
 				appendLine( line )
+		Season.entries[values[ServerSettings.SEASON]].running( today )?.let { appendLine( "npc: npc/events/${it.file}.txt" ) }
+	}
+
+	/** rAthena's "Super Player": every player command, no GM one ([Account.Group.ADVENTURER]) */
+	private const val ADVENTURER = 1
+
+	/**
+	 * conf/import/groups.yml: Adventurers keep the daily attendance rewards, which rAthena gives to plain players only.
+	 * An import entry changes just the fields it names.
+	 */
+	fun groupsFile(): String = buildString {
+		appendLine( "# Written by the nostalRE app at every server start" )
+		appendLine( "Header:" )
+		appendLine( "  Type: PLAYER_GROUP_DB" )
+		appendLine( "  Version: 1" )
+		appendLine( "Body:" )
+		appendLine( "  - Id: $ADVENTURER" )
+		appendLine( "    Permissions:" )
+		appendLine( "      attendance: true" )
 	}
 
 	/** The saved choice into the servers' npc folder, before every start (an app update unpacks it afresh). */

@@ -176,6 +176,70 @@ class StartTest {
 			assertEquals( names, dir.list()!!.sorted() )
 	}
 
+	private fun groupInSave() = SaveDb.open( app ).use { db ->
+		db.rawQuery( "SELECT group_id FROM login WHERE account_id = ?", arrayOf( Account.id( app ).toString() ) ).use { it.moveToFirst(); it.getInt( 0 ) }
+	}
+
+	private fun asBefore( group: Int ) {
+		save( "Leaf" )
+		app.getSharedPreferences( "account", 0 ).edit().remove( "group" ).commit()
+		SaveDb.open( app ).use { it.execSQL( "UPDATE login SET group_id = $group WHERE userid = 'player'" ) }
+	}
+
+	@Test fun anAccountOfBeforeTheChoiceBecomesAnAdventurerAndAGmStaysOne() {
+		asBefore( 0 )
+		Account.migrateGroup( app )
+		assertEquals( 1, groupInSave() )
+		// picked since: the next start leaves it
+		Account.setGroup( app, Account.Group.PLAYER )
+		Account.migrateGroup( app )
+		assertEquals( 0, groupInSave() )
+		assertEquals( Account.Group.PLAYER, Account.group( app ) )
+		asBefore( 99 )
+		Account.migrateGroup( app )
+		assertEquals( 99, groupInSave() )
+	}
+
+	@Test fun aNewAccountIsAnAdventurer() {
+		save( "Leaf" )
+		assertEquals( 1, groupInSave() )
+	}
+
+	@Test fun aBackupBringsItsAccountsGroupBack() {
+		save( "Fern" )
+		Account.setGroup( app, Account.Group.PLAYER )
+		val file = Saves.store( app ).export( File( folder.root, "fern.zip" ) ) { BackupInfo( Date(), "0.4.0", 1, "renewal", it, ServerConf.picks( app ) ) }
+		save( "Leaf" )
+		installed()
+		Account.setGroup( app, Account.Group.GM )
+		Saves.replace( app, Saves.store( app ).inspect( file ) )
+		assertEquals( Account.Group.PLAYER, Account.group( app ) )
+		assertEquals( 0, groupInSave() )
+	}
+
+	@Test fun aNewWorldIsAskedForItsStyleOnce() {
+		installed()
+		app.getSharedPreferences( "play_style", 0 ).edit().clear().commit()
+		Installer.createSave( app )
+		Account.setName( app, "player" )
+		start()
+		waitFor( "How do you want to play?" )
+		waitFor( "Weekend Hero" ).let { assertFalse( "the text is no button", it.isClickable ) }
+		shown().first { it.text.toString() == "Weekend Hero" }.performClick()
+		assertEquals( PlayStyle.WEEKEND, PlayStyle.of( ServerSettings.load( app ) ) )
+		assertTrue( PlayStyle.asked( app ) )
+	}
+
+	@Test fun someoneWithCharactersIsNotAskedForAStyle() {
+		save( "Leaf" )
+		installed()
+		app.getSharedPreferences( "play_style", 0 ).edit().clear().commit()
+		start()
+		waitFor( "CHARACTERS" )
+		assertTrue( PlayStyle.asked( app ) )
+		assertEquals( ServerSettings.defaults, ServerSettings.load( app ) )
+	}
+
 	@Test fun aNewerSaveIsLeftToTheNewerApp() {
 		save( "Leaf" )
 		installed()

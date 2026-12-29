@@ -135,6 +135,9 @@ class MainActivity : Activity() {
 			val problem = runCatching { prepare( gameDir ) }.getOrElse { error ->
 				{ screen( "Couldn't prepare the game: ${error.message}", "Try again" ) { proceed() } }
 			}
+			// a new world is asked how it should treat its player, once; one with characters is as they know it
+			if( problem == null && !PlayStyle.asked( this ) && runCatching { Saves.store( this ).heroes().isNotEmpty() }.getOrDefault( false ) )
+				PlayStyle.markAsked( this )
 			val offer = problem == null && offerEnglish && EnglishText.offerOnce( this )
 			if( problem == null )
 				offerEnglish = false
@@ -143,8 +146,7 @@ class MainActivity : Activity() {
 				when {
 					problem != null -> problem()
 					offer -> offerEnglish()
-					Account.name( this ) == null -> askName()
-					else -> showHub()
+					else -> enter()
 				}
 			}
 		}
@@ -197,6 +199,8 @@ class MainActivity : Activity() {
 			Installer.upgradeSave( this )
 		if( updated )
 			Installer.run( this )
+		// asked again at the next start if the database is not ready for it
+		runCatching { Account.migrateGroup( this ) }
 		ServerService.start( this, gameDir )
 		return null
 	}
@@ -331,7 +335,7 @@ class MainActivity : Activity() {
 		val gameDir = GameDir.get( this ) ?: return
 		val again = {
 			ServerService.start( this, gameDir )
-			if( Account.name( this ) == null ) askName() else showHub()
+			enter()
 		}
 		if( failure.reason == ServerStatus.Reason.PORT_TAKEN ) {
 			menu( "Another app uses the game server's port (${failure.port}): maybe the other nostalRE app. Close it, then try again.",
@@ -347,6 +351,28 @@ class MainActivity : Activity() {
 				"Try again" to again,
 				"Export logs" to { LogExport.ask( this ) },
 			) )
+	}
+
+	/** The hub, after what a new world still has to ask. */
+	private fun enter() = when {
+		Account.name( this ) == null -> askName()
+		!PlayStyle.asked( this ) -> askStyle()
+		else -> showHub()
+	}
+
+	private fun askStyle() {
+		val styles = listOf( PlayStyle.RECOMMENDED ) + ( PlayStyle.entries - PlayStyle.RECOMMENDED )
+		menu( "How do you want to play?\nYou can change this, and every part of it, in the settings at any time.\n\n" +
+			styles.joinToString( "\n\n" ) { "${it.label}: ${it.about}" }, styles.map { style ->
+			style.label to {
+				val before = ServerSettings.load( this )
+				val picked = style.apply( before )
+				ServerSettings.save( this, picked )
+				PlayStyle.markAsked( this )
+				// the servers started with the settings from before
+				if( picked == before ) showHub() else restartServers( 0 )
+			}
+		} )
 	}
 
 	private fun askName( error: String? = null ) {
@@ -373,7 +399,7 @@ class MainActivity : Activity() {
 				runOnUiThread {
 					busy = false
 					if( error == null )
-						showHub()
+						enter()
 					else
 						screen( "Couldn't save the username: ${error.message}", "Retry" ) { askName() }
 				}
@@ -471,7 +497,7 @@ class MainActivity : Activity() {
 		busy = true
 		val next = {
 			busy = false
-			if( Account.name( this ) == null ) askName() else showHub()
+			enter()
 		}
 		screen( "Install English text? Items, skills and game text in English. It downloads ROenglishRE from GitHub " +
 			"(about 100 MB) and converts it on this device.", "Install", "Not now" to next ) { installEnglish( 0 ) }
@@ -528,8 +554,8 @@ class MainActivity : Activity() {
 				ServerService.start( this, gameDir )
 			runOnUiThread {
 				busy = false
-				if( stopped && Account.name( this ) == null )
-					askName() // English installed from the first folder pick, before any username
+				if( stopped && ( Account.name( this ) == null || !PlayStyle.asked( this ) ) )
+					enter() // English installed from the first folder pick, before any username
 				else if( stopped )
 					showHub( selectId )
 				else

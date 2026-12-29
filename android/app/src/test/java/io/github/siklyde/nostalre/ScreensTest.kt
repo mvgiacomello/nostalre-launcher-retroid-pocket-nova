@@ -73,7 +73,7 @@ class ScreensTest {
 			val layout = view.layout
 			val room = view.width - view.totalPaddingLeft - view.totalPaddingRight
 			for( line in 0 until layout.lineCount )
-				assertTrue( "$what: \"${view.text}\" is ${layout.getLineWidth( line )} wide in $room", layout.getLineWidth( line ) <= room + 1 )
+				assertTrue( "$what: \"${view.text}\" is ${layout.getLineMax( line )} wide in $room", layout.getLineMax( line ) <= room + 1 )
 			assertTrue( "$what: \"${view.text}\" broken inside a word", ( 0 until layout.lineCount - 1 ).all { line ->
 				layout.getLineEnd( line ).let { end -> view.text[end - 1].isWhitespace() || view.text[end].isWhitespace() || view.text[end - 1] in "-/" }
 			} )
@@ -88,7 +88,12 @@ class ScreensTest {
 
 	private var closed: Boolean? = null
 
-	private fun settings() = SettingsScreen( activity, false, { }, { } ) { closed = it }.also {
+	private fun open( screen: SettingsScreen, tab: String ) {
+		screen.open( tab )
+		layOut()
+	}
+
+	private fun settings() = SettingsScreen( activity, Account.Group.ADVENTURER, { }, { } ) { closed = it }.also {
 		show( it.view() )
 		it.focusFirst()
 	}
@@ -109,6 +114,7 @@ class ScreensTest {
 
 	@Test fun thePadStepsSavesAndResets() {
 		val screen = settings()
+		open( screen, "Rates" )
 		press( screen, KeyEvent.KEYCODE_DPAD_RIGHT )
 		assertTrue( texts().any { it.text.toString() == "Save and restart server" } )
 		press( screen, KeyEvent.KEYCODE_BUTTON_Y )
@@ -121,9 +127,21 @@ class ScreensTest {
 
 	@Test fun discardSavesNothing() {
 		val screen = settings()
+		open( screen, "Rates" )
 		press( screen, KeyEvent.KEYCODE_DPAD_RIGHT )
 		press( screen, KeyEvent.KEYCODE_BUTTON_X )
 		assertEquals( false, closed )
 		assertEquals( ServerSettings.defaults, ServerSettings.load( activity ) )
+	}
+
+	@Test fun choosingAStyleSetsItsRates() {
+		val screen = settings()
+		press( screen, KeyEvent.KEYCODE_DPAD_DOWN )
+		press( screen, KeyEvent.KEYCODE_BUTTON_A )
+		assertEquals( listOf( "Choose", "Chosen", "Choose" ), texts().map { it.text.toString() }.filter { it.startsWith( "Cho" ) } )
+		draw( "settings-style-chosen" )
+		press( screen, KeyEvent.KEYCODE_BUTTON_B )
+		assertEquals( true, closed )
+		assertEquals( PlayStyle.SOLO, PlayStyle.of( ServerSettings.load( activity ) ) )
 	}
 }

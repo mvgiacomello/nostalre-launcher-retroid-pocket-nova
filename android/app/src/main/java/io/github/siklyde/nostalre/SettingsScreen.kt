@@ -21,8 +21,8 @@ import kotlin.concurrent.thread
 
 /**
  * The hub's settings, a screen like character creation's, in tabs: the server's ([ServerSettings.categories]), then
- * the app's own (GM commands, [Account]; the English text, [EnglishText]; the save, [Saves]). Server settings save
- * when the screen closes, [onClose] told whether they changed (the servers restart with them); GM commands save at once.
+ * the app's own (what the account may do, [Account.Group]; the English text, [EnglishText]; the save, [Saves]). Server settings save
+ * when the screen closes, [onClose] told whether they changed (the servers restart with them); the account's group saves at once.
  *
  * Controller: L1/R1 change tab, the D-pad goes up and down the rows and left and right changes the one it is on, A sets
  * it, Y puts the tab's settings back to the official ones, X leaves without saving, B or Start saves and goes back
@@ -30,7 +30,7 @@ import kotlin.concurrent.thread
  */
 class SettingsScreen(
 	private val context: Context,
-	isGm: Boolean,
+	private var group: Account.Group,
 	/** Install / update (false) or remove (true) the English text: the settings are saved first, the servers restart */
 	private val onEnglish: ( remove: Boolean ) -> Unit,
 	private val onSave: ( SaveAction ) -> Unit,
@@ -45,7 +45,6 @@ class SettingsScreen(
 
 	private val saved = ServerSettings.load( context )
 	private var draft = saved
-	private var gm = isGm
 
 	private val changed: Boolean get() = draft != saved
 
@@ -58,12 +57,12 @@ class SettingsScreen(
 		var built: List<Row> = emptyList()
 	}
 
-	private val tabs = ServerSettings.categories.map { category ->
+	private val tabs = listOf(
+		Tab( "Play style", "How the world treats you. Each style sets a few of the settings in the next tabs; change any of them after.", emptyList() ) { styleRows() },
+	) + ServerSettings.categories.map { category ->
 		Tab( category.title, category.about, category.settings ) { category.settings.map { settingRow( it ) } }
 	} + listOf(
-		Tab( "Account", "Your account on the app's server.", null ) {
-			listOf( toggleRow( "GM commands", "@ commands in chat, like @warp and @item. Saved now; from your next game.", { gm } ) { setGm( it ) } )
-		},
+		Tab( "Account", "What you can do with commands typed in chat. Saved now; from your next game.", null ) { groupRows() },
 		Tab( "Game text", "The language of the game's own text.", null ) { englishRows() },
 		Tab( "Save", "Your characters: copies of them, and going back to one.", null ) { saveRows() },
 	)
@@ -150,7 +149,7 @@ class SettingsScreen(
 			ServerSettings.save( context, draft )
 	}
 
-	/** X: back without the server settings changed here (GM commands are in already). */
+	/** X: back without the server settings changed here (the account is in already). */
 	private fun discard() = onClose( false )
 
 	/** Y: the tab's server settings back to the official ones. */
@@ -252,7 +251,7 @@ class SettingsScreen(
 			addView( line )
 			if( below != null )
 				addView( below )
-			setOnFocusChangeListener { _, focused -> if( focused ) help.text = about }
+			setOnFocusChangeListener { _, focused -> if( focused && about.isNotEmpty() ) help.text = about }
 		}
 	}
 
@@ -360,6 +359,19 @@ class SettingsScreen(
 		return row
 	}
 
+	/** One of a few to choose from: its name over [about], and a pill saying whether it is the [chosen] one (A or a tap picks it). */
+	private fun pickRow( label: String, about: String, chosen: () -> Boolean, pick: () -> Unit ): Row {
+		val row = Row( label, "", Ui.text( context, 13f, Ui.DIM ).apply { text = about } )
+		val pill = pill( "" ) { pick() }
+		row.onPress = pick
+		refreshers += {
+			pill.text = if( chosen() ) "Chosen" else "Choose"
+			pill.background = Ui.choice( context, chosen() )
+		}
+		row.line.addView( pill, LinearLayout.LayoutParams( Ui.dp( context, 96f ), Ui.dp( context, 34f ) ) )
+		return row
+	}
+
 	private fun pill( label: String, onClick: ( TextView ) -> Unit ) = Ui.text( context, 14f ).apply {
 		text = label
 		maxLines = 1
@@ -369,16 +381,30 @@ class SettingsScreen(
 		setOnClickListener { onClick( this ) }
 	}
 
-	/** GM commands go to the account at once; not saved, the choice shows what the account still has. */
-	private fun setGm( on: Boolean ) {
-		gm = on
-		thread( name = "gm" ) {
-			if( runCatching { Account.setGm( context, on ) }.isFailure )
+	/** The group goes to the account at once; not saved, the choice shows what the account still has. */
+	private fun setGroup( picked: Account.Group ) {
+		val before = group
+		group = picked
+		refresh()
+		thread( name = "group" ) {
+			if( runCatching { Account.setGroup( context, picked ) }.isFailure )
 				help.post {
-					gm = !on
+					group = before
 					refresh()
-					help.text = "GM commands were not saved: the save database is busy. Try again."
+					help.text = "It was not saved: the save database is busy. Try again."
 				}
+		}
+	}
+
+	private fun groupRows() = Account.Group.entries.map { group ->
+		pickRow( group.label, group.about, { this.group == group } ) { setGroup( group ) }
+	}
+
+	/** The styles, then what the picks are when they are none of them. */
+	private fun styleRows() = PlayStyle.entries.map { style ->
+		pickRow( style.label + if( style == PlayStyle.RECOMMENDED ) " (recommended)" else "", style.about, { PlayStyle.of( draft ) == style } ) {
+			draft = style.apply( draft )
+			refresh()
 		}
 	}
 

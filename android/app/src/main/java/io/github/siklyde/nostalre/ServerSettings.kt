@@ -111,6 +111,8 @@ object ServerSettings {
 	val SHOP_MOVE_STEPS = listOf( 0, 10, 30, 60 )
 	// no 10x: the heal timer runs every 500 ms (NATURAL_HEAL_INTERVAL), so faster steps come out uneven
 	val REGEN_STEPS = listOf( 1, 2, 3, 5 )
+	/** AI players one player can have in the party, of the server's 11 at most: more than a party's worth is a crowd to draw */
+	val COMPANION_STEPS = listOf( 0, 1, 2, 3, 5 )
 	/** Death penalty, rAthena's way: 100 is 1% of the EXP. */
 	val DEATH_PENALTY_STEPS = listOf( 0, 25, 50, 100, 200 )
 	/** Pickup area, cells around the item picked up: up to 14, the server's max (about the whole screen). */
@@ -166,6 +168,9 @@ object ServerSettings {
 	val RESPAWN = Step( "world", "respawn", "Respawn speed", "How fast killed monsters come back, times the official speed. Not MVPs or plants.",
 		RESPAWN_STEPS, 1, ::times ) { listOf( "mob_spawn_delay" to 100 / it ) }
 
+	val BOSS_RESPAWN = Step( "world", "boss_respawn", "Boss respawn", "How fast MVPs and mini-bosses come back, times the official speed.",
+		RESPAWN_STEPS, 1, ::times ) { listOf( "boss_spawn_delay" to 100 / it ) }
+
 	// the Population Engine's shells
 	val AI = Toggle( "world", "ai", "AI players", "Other adventurers who hunt, chat and sell around you. Only on the map you are on.",
 		true ) { listOf( "population_engine_enable" to yesNo( it ) ) }
@@ -186,6 +191,9 @@ object ServerSettings {
 	val AI_TRANS = Step( "world", "ai_trans", "Transcendent",
 		"How many AI players with a second class are transcendent (Lord Knight, High Priest), from level 60. Past level 99 they are third classes, a transcendent one's transcendent too.",
 		TRANS_STEPS, 30, ::percent ) { listOf( "population_engine_trans_pct" to it ) }
+	val COMPANIONS = Step( "world", "companions", "Companions",
+		"How many AI players can join your party. Invite one, or whisper \"party\" to them; \"bye\" sends them off. 0: they refuse.",
+		COMPANION_STEPS, 3, ::count ) { listOf( "population_engine_companion_max" to it ) }
 	val AI_ROUTINE = Toggle( "world", "ai_routine", "Daily routine",
 		"AI players in town follow the phone's clock: out and about by day, chatting in the evening (18:00), sitting at night (22:00 to 6:00).",
 		false ) { listOf( "population_engine_daily_cycle" to yesNo( it ) ) }
@@ -260,18 +268,35 @@ object ServerSettings {
 			false ),
 	)
 
+	/** Takes the [WARPER]'s place, whose spots it stands on in half the towns ([ServerConf.npcFile]) */
+	val EXPLORER_WARPER = Npc( "etc/quest_warper", "Explorer Warper",
+		"Warpras instead of the Warper: they take you, free too, only to towns and dungeons whose own Warpra you have found and talked to.", false )
+	val WARPER = NPCS.first { it.file == "warper" }
+	val MVP_ROOM = Npc( "etc/mvp_room", "MVP Room", "Private MVP Room, in Prontera: rent a room for zeny and summon the MVP you want in it.", false )
+	val EXTRAS = listOf(
+		EXPLORER_WARPER,
+		MVP_ROOM,
+		Npc( "etc/mvp_arena", "MVP Arena", "MVP Warper, in Prontera: rooms with sixteen MVPs at once.", false ),
+		Npc( "events/mvp_ladder", "MVP Ladder", "MvP Ladder Warper, in Prontera: your party against every MVP in turn, with a record to beat.", false ),
+		Npc( "etc/bank", "Bank", "Banker, in Prontera: zeny that all your characters share, 500 zeny a visit.", false ),
+	)
+	/** Which of [Season]'s events runs, by its place in the list; the NPCs come from [ServerConf.npcFile], which knows the date */
+	val SEASON = Step( "extras", "season", "Seasonal event",
+		"An event of the official servers. By date: Valentine in February, Easter, Halloween in October and Christmas in December, off between them.",
+		Season.entries.map { it.ordinal }, 0, { Season.entries[it].label } ) { emptyList() }
+
 	val categories = listOf(
 		Category( "Rates", "EXP and drops, as multiples of the official rates.",
 			listOf( BASE_EXP, JOB_EXP, QUEST_EXP, ITEM_DROPS, CARD_DROPS, MULTI_LEVEL_UP, PARTY_BONUS ) ),
-		Category( "Monsters", "How many monsters the maps have, and how fast they come back.", listOf( MONSTERS, RESPAWN ) ),
+		Category( "Monsters", "How many monsters the maps have, and how fast they come back.", listOf( MONSTERS, RESPAWN, BOSS_RESPAWN ) ),
 		Category( "AI Players", "Other adventurers in the world, run by the server.",
-			listOf( AI, MAX_AI, DENSITY, AI_SKILLS, AI_PARTIES, AI_TRANS, AI_ROUTINE, AI_CHAT, AI_REPLIES ) ),
+			listOf( AI, MAX_AI, DENSITY, COMPANIONS, AI_SKILLS, AI_PARTIES, AI_TRANS, AI_ROUTINE, AI_CHAT, AI_REPLIES ) ),
 		Category( "AI Shops", "Shops the AI merchants run in town: where, how many, what they sell and for how much.",
 			listOf( AI_SHOPS, SHOPS_PER_TOWN, SHOP_TOWNS, SHOP_PRICES, SHOPS_MOVE, SHOP_LOOT, SHOP_SUPPLIES, SHOP_GEAR, SHOP_CARDS ) ),
-		Category( "Character", "How your character recovers, and what dying costs.", listOf( REGEN, DEATH_PENALTY, STARTER_WINGS ) ),
-		Category( "Loot", "How drops reach your bag: straight away, or picked up from the ground.", listOf( AUTOLOOT, PICKUP_AREA ) ),
-		Category( "Skills", "Skills as the official game has them, or quicker to use.", listOf( SKIP_TELEPORT_MENU ) ),
+		Category( "Character", "What dying costs, how you recover, and how drops reach your bag.",
+			listOf( DEATH_PENALTY, REGEN, AUTOLOOT, PICKUP_AREA, SKIP_TELEPORT_MENU, STARTER_WINGS ) ),
 		Category( "NPCs", "The custom NPCs, each on or off: the first ones are on to start with.", NPCS ),
+		Category( "Extras", "More to do: MVP fights, a harder way to travel, and the events of the season.", listOf( SEASON ) + EXTRAS ),
 	)
 
 	val all: List<Setting<*>> = categories.flatMap { it.settings }
