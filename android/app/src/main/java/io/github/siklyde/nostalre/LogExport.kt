@@ -52,14 +52,16 @@ object LogExport {
 		}
 	}
 
-	private fun sectionCount() = ( 1 + SERVERS.size ) * 2 + 1
+	private fun sectionCount() = ( 1 + SERVERS.size ) * 2 + 2 + ExitRecords.KEEP
 
 	private fun sections( context: Context ): List<Pair<String, String?>> {
 		val logs = Paths( context ).logs
 		val files = listOf( File( context.filesDir, "client.log" ) ) + SERVERS.map { File( logs, "$it.log" ) }
 		return files.flatMap { file ->
 			listOf( "${file.name} (last run)" to read( file ), "${file.name} (run before)" to read( Logs.previous( file ) ) )
-		} + ( "system log (logcat)" to logcat() )
+		} + ( "how Android saw the app's processes end" to AppExits.android( context ) ) +
+			runCatching { AppExits.collectGame( context ); AppExits.records( context ).sections() }.getOrDefault( emptyList() ) +
+			( "system log (logcat)" to logcat() )
 	}
 
 	private fun read( file: File ) = runCatching { file.readText() }.getOrNull()
