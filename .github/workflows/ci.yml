@@ -34,8 +34,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { submodules: recursive, persist-credentials: false }
       - uses: ./.github/actions/native
-      # in both folders: the client pins its own toolchain
-      - run: (cd client && rustup component add rustfmt clippy) && (cd english && rustup component add rustfmt clippy)
+      # the toolchain that the client pins checks both crates (scripts/lint.sh)
+      - run: cd client && rustup component add rustfmt clippy
       - run: make lint CHECKS="shell shellcheck actionlint python json rustfmt clippy"
       - run: make test-unit-rust
 

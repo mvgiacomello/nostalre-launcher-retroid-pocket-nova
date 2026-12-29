@@ -123,12 +123,15 @@ check_rustfmt() {
 }
 
 check_clippy() {
-	if ! (cd "$ROOT/english" && cargo clippy --version >/dev/null 2>&1); then
+	# the client's toolchain for both: every new Rust has new warnings, and the machine's own is another one each month
+	local toolchain
+	toolchain=$(sed -n 's/^channel = "\(.*\)"/\1/p' "$CLIENT/rust-toolchain.toml")
+	if ! (cd "$CLIENT" && RUSTUP_TOOLCHAIN="$toolchain" cargo clippy --version >/dev/null 2>&1); then
 		skip clippy "clippy is not installed: make setup"
 		return
 	fi
 	# -D warnings reaches this crate only; what the client's crates it tests with print is not ours to fix
-	(cd "$ROOT/english" && cargo clippy --quiet --locked --all-targets -- -D warnings 2>&1 | grep -A12 '^error'
+	(cd "$ROOT/english" && RUSTUP_TOOLCHAIN="$toolchain" cargo clippy --quiet --locked --all-targets -- -D warnings 2>&1 | grep -A12 '^error'
 		[ "${PIPESTATUS[0]}" = 0 ])
 	result "clippy (english)" $?
 	# upstream's client has hundreds of style warnings: only what clippy calls plainly wrong (deny by default) fails.
