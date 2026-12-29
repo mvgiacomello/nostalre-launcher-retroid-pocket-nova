@@ -28,8 +28,8 @@ you bring your own.
 - **It is made for one.** Three play styles, more than fifty settings, AI players who join your party, optional NPCs and seasonal
   events. [Settings](docs/settings.md), [companions](docs/companions.md)
 - **It holds two games.** Classic (pre-renewal) beside Renewal, each with its own characters. [Worlds](docs/worlds.md)
-- **It survives being put down.** Sleep no longer ends the session, tapping the icon returns to the running game, and a
-  server that crashes is started again.
+- **It survives being put down.** Sleep no longer ends the session, monsters leave you alone while the game is off the
+  screen, tapping the icon returns to it, and after a server crash the game goes back in by itself.
 - **It lives beside the original.** Its own app ID (`com.nostalre.nova`), data and signing key.
 
 [CHANGELOG.md](CHANGELOG.md) has the whole list, with what is not finished yet.
