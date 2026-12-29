@@ -142,4 +142,7 @@ if [ -n "$app_id" ] && [ "$(apk_package "$apk")" != "$app_id" ]; then
 	exit 1
 fi
 cp "$apk" "$output"
-echo "Built: $output   (install: scripts/build-nova.sh --install-only, or adb install -r)"
+case "$output" in
+	*-unsigned.apk) echo "Built: $output   (Android installs it only once it is signed)" ;;
+	*) echo "Built: $output   (install: scripts/build-nova.sh --install-only, or adb install -r)" ;;
+esac
