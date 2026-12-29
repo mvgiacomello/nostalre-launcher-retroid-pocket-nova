@@ -164,9 +164,9 @@ class ServerService : Service() {
 			specs( LooseFiles.grfServerArgs( gameDir,
 				EnglishText.folders( this, world ), GameDir.archives( gameDir ) ), world ),
 			STOP_ORDER,
-			Host( world ),
-			// the AI players are the likely cause then, and can be turned off: ask sooner
-			RestartPolicy( limit = { name -> if( name == "map-server" && ai ) 3 else 5 } ),
+			Host( world, gameDir ),
+			// the AI players or the player's own scripts are the likely cause then, and can be turned off: ask sooner
+			RestartPolicy( limit = { name -> if( name == "map-server" && ( ai || ServerOverrides.of( this ).applied().files.isNotEmpty() ) ) 3 else 5 } ),
 		).also { it.start() }
 		backups = Executors.newSingleThreadScheduledExecutor().also {
 			it.scheduleWithFixedDelay( { backUp( world ); warnOfSpace() }, BACKUP_MINUTES, BACKUP_MINUTES, TimeUnit.MINUTES )
@@ -212,17 +212,26 @@ class ServerService : Service() {
 			getSystemService( NotificationManager::class.java ).notify( NOTIFICATION, notification( "Storage almost full: your progress may not be saved" ) )
 	}
 
-	private inner class Host( private val world: World ) : Supervisor.Host {
+	private inner class Host( private val world: World, private val gameDir: File ) : Supervisor.Host {
 		private val paths = Paths( this@ServerService )
 
 		override fun prepare() {
 			paths.logs.mkdirs()
 			runCatching { endLeftovers() }
+			val overrides = ServerOverrides( paths.server )
+			val own = File( gameDir, ServerOverrides.FOLDER )
+			runCatching {
+				overrides.restore()
+				if( ServerOverrides.enabled( this@ServerService ) )
+					overrides.apply( own )
+			}.onFailure { Log.w( TAG, "server files of the player: ${it.message}" ) }
 			// unwritten (storage full...): the servers start with the rates and NPCs the files already have
 			runCatching { ServerConf.writeReliability( paths.server ) }
 			runCatching { ServerConf.writeBattle( this@ServerService ) }
 			runCatching { ServerConf.writeNpcs( this@ServerService ) }
 			runCatching { ServerConf.writeWings( this@ServerService ) }
+			// last: what the app writes wins over the player's own
+			runCatching { overrides.mergeAppFiles( own ) }.onFailure { Log.w( TAG, "server files of the player: ${it.message}" ) }
 		}
 
 		/**

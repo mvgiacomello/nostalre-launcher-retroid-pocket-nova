@@ -122,6 +122,36 @@ class RealServersTest( private val world: World ) {
 		assertTrue( "times in the log", Regex( """\[\d\d/\w{3} \d\d:\d\d:\d\d]""" ).containsMatchIn( char ) )
 	}
 
+	/**
+	 * The player's own files ([ServerOverrides]) in the real map server: a script and an item it takes, one with a
+	 * mistake it names, and the app's settings over the player's.
+	 */
+	@Test fun theServersTakeThePlayersOwnFiles() {
+		val server = File( folder.root, "server" )
+		val own = folder.newFolder( "server_override" )
+		fun own( path: String, text: String ) = File( own, path ).apply { parentFile!!.mkdirs() }.writeText( text )
+		own( "npc/mine/good.txt", "prontera,150,150,4\tscript\tMy Helper\t100,{\n\tend;\n\tOnInit:\n\tdebugmes \"my helper is here: \" + getitemname(602) + \", \" + getbattleflag(\"base_exp_rate\") + \", \" + getbattleflag(\"max_heal_lv\");\n\tend;\n}\n" )
+		own( "npc/mine/bad.txt", "prontera,151,151,4\tscript\tMy Mistake\t100,{\n\tmes \"hello\"\n\tclose;\n}\n" )
+		own( "npc/mine/worse.txt", "prontera,152,152,4\tscript\tNo End\t100,{\n\tmes \"hello\";\n" )
+		own( "db/import/item_db.yml", "Header:\n  Type: ITEM_DB\n  Version: 3\nBody:\n  - Id: 602\n    Name: My Wing\n" )
+		own( "db/import/mob_db.yml", "Header:\n  Type: MOB_DB\n  Version: 5\nBody:\n  - Id: 1002\n    Drops:\n      - Item: No_Such_Item\n        Rate: 1\n" )
+		own( "conf/import/battle_conf.txt", "base_exp_rate: 7700\nmax_heal_lv: 13\n" )
+		val overrides = ServerOverrides( server )
+		overrides.apply( own )
+		val values = ServerSettings.defaults.with( ServerSettings.BASE_EXP, 5 )
+		File( server, "conf/import/battle_conf.txt" ).writeText( ServerConf.battleFile( values, world ) )
+		File( server, "npc/nostalre_off.conf" ).writeText( ServerConf.npcFile( values, world = world ) )
+		File( server, "db/import/item_db.yml" ).writeText( ServerConf.wingsItemFile( true ) )
+		overrides.mergeAppFiles( own )
+		supervisor = Supervisor( specs, ServerService.STOP_ORDER, Host(), RestartPolicy( listOf( 500 ) ) ).also { it.start() }
+		running()
+		val log = mapLoaded()
+		val said = log.lines().firstOrNull { "my helper is here" in it }.orEmpty()
+		assertTrue( "the player's item, the app's rate, the player's other setting: $said", "my helper is here: My Wing, 500, 13" in said )
+		val errors = ServerOverrides.errors( log, overrides.applied().files )
+		assertEquals( "$errors", setOf( "npc/mine/bad.txt", "npc/mine/worse.txt", "db/import/mob_db.yml" ), errors.map { it.substringBefore( ", line" ) }.toSet() )
+	}
+
 	/** What the app writes for a world with everything changed is all something the server knows, and every script loads. */
 	@Test fun theServersTakeEverySettingAndExtra() {
 		val changed = ServerSettings.all.fold( PlayStyle.WEEKEND.apply( ServerSettings.defaults ) ) { values, setting ->

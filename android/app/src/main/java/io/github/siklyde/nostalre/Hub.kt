@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.os.SystemClock
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.KeyEvent
@@ -67,6 +68,9 @@ class Hub(
 	private var selected = 0
 	private var gameOpen = false
 	private var hairLimits: ServerConf.Hair? = null
+	/** What is wrong in the player's own server files, for the map server or before it */
+	private var fileProblems = emptyList<String>()
+	private var watching = false
 	private var startPlaces = "" to ""
 	private var creator: Creator? = null
 	private var settingsScreen: SettingsScreen? = null
@@ -176,6 +180,7 @@ class Hub(
 		root.addView( select )
 		message.text = "Reading your characters…"
 		load( selectId )
+		watchServerFiles()
 		return root
 	}
 
@@ -206,6 +211,36 @@ class Hub(
 					message.visibility = View.VISIBLE
 				}
 			}
+		}
+	}
+
+	/** Follows the map server through the player's own scripts, which it reads a while after the game may start. */
+	private fun watchServerFiles() {
+		if( watching )
+			return
+		watching = true
+		thread( name = "server-files", isDaemon = true ) {
+			val overrides = ServerOverrides.of( context )
+			val log = File( Paths( context ).logs, "map-server.log" )
+			val deadline = SystemClock.elapsedRealtime() + 180_000
+			while( true ) {
+				val applied = overrides.applied()
+				// the log is the last run's until this one starts its map server
+				val text = if( applied.files.isNotEmpty() && ServerService.status === ServerStatus.Running ) runCatching { log.readText( Charsets.ISO_8859_1 ) }.getOrDefault( "" ) else ""
+				val found = applied.problems + ServerOverrides.errors( text, applied.files )
+				root.post {
+					if( found != fileProblems ) {
+						fileProblems = found
+						if( creator == null && characters.isNotEmpty() )
+							showSelected( 0 )
+					}
+				}
+				val done = ServerOverrides.loaded( text ) || ( ServerService.status === ServerStatus.Running && applied.files.isEmpty() )
+				if( done || SystemClock.elapsedRealtime() > deadline )
+					break
+				Thread.sleep( 1000 )
+			}
+			root.post { watching = false }
 		}
 	}
 
@@ -278,7 +313,11 @@ class Hub(
 		place.text = map
 		zeny.text = "${"%,d".format( character.zeny )} z"
 		played.text = playedAgo( character.lastLogin )
-		help.text = if( gameOpen ) "Your game is still open: go back to it." else "Enter $map as ${character.name}."
+		help.text = when {
+			gameOpen -> "Your game is still open: go back to it."
+			fileProblems.isNotEmpty() -> "Your server files have ${if( fileProblems.size == 1 ) "a problem" else "${fileProblems.size} problems"}: see Settings, Server files."
+			else -> "Enter $map as ${character.name}."
+		}
 	}
 
 	private fun showNew() {
@@ -376,7 +415,7 @@ class Hub(
 	private fun openSettings( group: Account.Group ) {
 		if( creator != null || settingsScreen != null || helpScreen != null )
 			return
-		val screen = SettingsScreen( context, group, { remove -> onEnglish( selectedId(), remove ) }, onSave, onWorld ) { changed -> closeSettings( changed ) }
+		val screen = SettingsScreen( context, group, { remove -> onEnglish( selectedId(), remove ) }, onSave, onWorld, fileProblems ) { changed -> closeSettings( changed ) }
 		settingsScreen = screen
 		select.visibility = View.GONE
 		root.addView( screen.view() )

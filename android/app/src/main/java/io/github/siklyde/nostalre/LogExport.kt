@@ -79,6 +79,8 @@ object LogExport {
 			Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}), ${Build.SUPPORTED_ABIS.joinToString()}
 			Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), build ${Build.DISPLAY}
 			Free storage: $free MB
+			World: ${World.current( context ).label}
+			Own server files: ${ServerOverrides.of( context ).applied().files.size}
 		""".trimIndent()
 	}
 

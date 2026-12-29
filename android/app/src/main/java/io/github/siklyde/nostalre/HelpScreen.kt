@@ -59,6 +59,9 @@ class HelpScreen( private val context: Context, private val onClose: () -> Unit 
 			section( "BEING AWAY" )
 			text( "Put the device to sleep or go to another app at any time: the game stays open and your character is saved every minute. " +
 				"Sit down in a town first if monsters are about. Your characters are also backed up after each session (Settings, Save)." )
+			section( "YOUR OWN SCRIPTS" )
+			text( "Made for rAthena: put them in server_override/npc in your game folder, items and monsters in server_override/db/import, server " +
+				"settings in server_override/conf/import. Settings, Server files says what is in use and what is wrong with it." )
 			section( "WHEN SOMETHING GOES WRONG" )
 			text( "X exports the logs: one file that says what happened, to send with a problem report. Your characters are not in it." )
 		}

@@ -417,9 +417,16 @@ class MainActivity : Activity() {
 		}
 		val settings = ServerSettings.load( this )
 		val ai = failure.name == "map-server" && settings[ServerSettings.AI]
+		// any of the three reads them
+		val own = ServerOverrides.of( this ).applied().files.isNotEmpty()
 		menu( "The game server keeps stopping (${failure.name}). The last minute of play may be lost, your characters are not." +
-			if( ai ) " The AI players may be the reason: try without them. You can turn them on again in the settings." else "",
+			when {
+				own -> " Your own server files may be the reason: try without them. They stay in your game folder, and you can turn them on again in the settings."
+				ai -> " The AI players may be the reason: try without them. You can turn them on again in the settings."
+				else -> ""
+			},
 			listOfNotNull(
+				if( own ) "Start without your server files" to { ServerOverrides.setEnabled( this, false ); again() } else null,
 				if( ai ) "Start without AI players" to { ServerSettings.save( this, settings.with( ServerSettings.AI, false ) ); again() } else null,
 				"Try again" to again,
 				"Export logs" to { LogExport.ask( this ) },

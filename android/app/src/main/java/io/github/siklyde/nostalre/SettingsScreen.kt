@@ -36,6 +36,8 @@ class SettingsScreen(
 	private val onSave: ( SaveAction ) -> Unit,
 	/** To another world: the settings are saved first, for this one */
 	private val onWorld: ( World ) -> Unit = { },
+	/** What the servers say is wrong in the player's own files ([ServerOverrides]) */
+	private val fileProblems: List<String> = emptyList(),
 	private val onClose: ( changed: Boolean ) -> Unit,
 ) {
 	/** What can be done with the save ([Saves]): a copy to keep, another one in its place, or an earlier one of this one (%s: the folder) */
@@ -49,8 +51,10 @@ class SettingsScreen(
 	private val saved = ServerSettings.load( context )
 	private val gameConfig = GameConfig.read( context )
 	private var draft = saved
+	private val ownFilesSaved = ServerOverrides.enabled( context )
+	private var ownFiles = ownFilesSaved
 
-	private val changed: Boolean get() = draft != saved
+	private val changed: Boolean get() = draft != saved || ownFiles != ownFilesSaved
 
 	/** A tab: a server category (saved on leaving, the server restarting with it) or, without [settings], one of the app's. */
 	private class Tab( val title: String, val about: String, val settings: List<Setting<*>>?, val rows: () -> List<Row> ) {
@@ -73,6 +77,7 @@ class SettingsScreen(
 		Tab( "Account", "What you can do with commands typed in chat. Saved now; from your next game.", null ) { groupRows() + continueRow() },
 		Tab( "Game text", "The language of the game's own text.", null ) { englishRows() },
 		Tab( "Save", "Your characters: copies of them, and going back to one.", null ) { saveRows() },
+		Tab( "Server files", "Your own scripts, items and settings for the servers, for those who know rAthena.", null ) { serverFileRows() },
 		Tab( "Storage", "The room the game takes on this device.", null ) { storageRows() },
 	)
 	private var current = 0
@@ -154,8 +159,10 @@ class SettingsScreen(
 	}
 
 	private fun save() {
-		if( changed )
+		if( changed ) {
 			ServerSettings.save( context, draft )
+			ServerOverrides.setEnabled( context, ownFiles )
+		}
 	}
 
 	/** X: back without the server settings changed here (the account is in already). */
@@ -430,6 +437,22 @@ class SettingsScreen(
 		}
 	}
 
+	/** Whether the player's own files are used, which ones, and what is wrong with them. */
+	private fun serverFileRows(): List<Row> {
+		val applied = ServerOverrides.of( context ).applied()
+		fun list( lines: List<String>, color: Int = Ui.DIM ) = Ui.text( context, 12f, color ).apply {
+			text = ( lines.take( LISTED ) + if( lines.size > LISTED ) listOf( "and ${lines.size - LISTED} more" ) else emptyList() ).joinToString( "\n" )
+		}
+		val folder = "${GameDir.picked( context )?.path.orEmpty()}/${ServerOverrides.FOLDER}"
+		return listOfNotNull(
+			toggleRow( "Use my server files", "Files in npc, db/import and conf/import of that folder go over the app's own at every start of the server, " +
+				"except where a setting here says otherwise. A new script in npc is loaded by itself.", { ownFiles } ) { ownFiles = it },
+			Row( "The folder", "In your game folder. It is only read; make it yourself to use it.", list( listOf( folder ) ) ),
+			if( fileProblems.isNotEmpty() ) Row( "Problems: ${fileProblems.size}", "What the server said about them at its last start. The rest of your files is in use.", list( fileProblems, Ui.ERROR ) ) else null,
+			Row( "In use: ${applied.files.size}", "Your files as of the last start of the server. Restart it to have changes read.", if( applied.files.isEmpty() ) null else list( applied.files ) ),
+		)
+	}
+
 	/** The room each part takes, counted in the background, and the way to another game folder. */
 	private fun storageRows(): List<Row> {
 		fun size() = Ui.text( context, 15f, typeface = Ui.bold( context ) ).apply { text = "…" }
@@ -528,6 +551,8 @@ class SettingsScreen(
 	private fun square() = LinearLayout.LayoutParams( Ui.dp( context, 34f ), Ui.dp( context, 34f ) )
 
 	companion object {
+		/** Of the player's server files, before "and more" */
+		private const val LISTED = 8
 		private const val CONFIRM_REMOVE = "Press again to remove"
 		private const val RESTART_NOTE = "Takes effect when you leave this screen: the server restarts with it. Your characters keep everything."
 		/** More rows than this go in two columns */

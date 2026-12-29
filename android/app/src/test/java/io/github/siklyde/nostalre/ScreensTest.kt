@@ -151,6 +151,47 @@ class ScreensTest {
 		fits( "classic extras" )
 	}
 
+	/** The files in use and what the server said about them; turning them off restarts the servers without them. */
+	@Test fun theServerFilesTabSaysWhatIsWrong() {
+		val own = File( activity.cacheDir, "server_override/npc/mine" ).apply { mkdirs() }
+		repeat( 12 ) { File( own, "a_script_with_quite_a_long_name_to_read_$it.txt" ).writeText( "" ) }
+		Paths( activity ).server.mkdirs()
+		ServerOverrides.of( activity ).apply( File( activity.cacheDir, "server_override" ) )
+		val problems = listOf( "npc/mine/a_script_with_quite_a_long_name_to_read_1.txt, line 3: parse_line: expect command, missing function name or calling undeclared function" )
+		val screen = SettingsScreen( activity, Account.Group.ADVENTURER, { }, { }, { }, problems ) { closed = it }
+		show( screen.view() )
+		open( screen, "Server files" )
+		draw( "settings-server-files" )
+		assertTrue( texts().any { it.text.toString() == "In use: 12" } )
+		assertTrue( texts().any { "and 4 more" in it.text } )
+		assertTrue( texts().any { "line 3" in it.text } )
+		press( screen, KeyEvent.KEYCODE_BUTTON_A )
+		press( screen, KeyEvent.KEYCODE_BUTTON_B )
+		assertEquals( true, closed )
+		assertFalse( ServerOverrides.enabled( activity ) )
+	}
+
+	/** The way out of a script that keeps the servers from starting. */
+	@Test fun aFailureOffersToStartWithoutTheServerFiles() {
+		val main = Robolectric.buildActivity( MainActivity::class.java ).create().get()
+		main.applicationInfo.nativeLibraryDir = "/none"
+		GameDir.set( main, java.nio.file.Files.createTempDirectory( "game" ).toFile().also { File( it, "data.grf" ).writeBytes( "Event Horizon".toByteArray().copyOf( 46 ).also { header -> header[43] = 3 } ) } )
+		val own = File( main.cacheDir, "server_override" )
+		File( own, "npc" ).mkdirs()
+		File( own, "npc/bad.txt" ).writeText( "" )
+		Paths( main ).server.mkdirs()
+		ServerOverrides.of( main ).apply( own )
+		MainActivity::class.java.getDeclaredMethod( "showFailure", ServerStatus.Failed::class.java ).apply { isAccessible = true }
+			.invoke( main, ServerStatus.Failed( "map-server", ServerStatus.Reason.KEEPS_STOPPING, 5121 ) )
+		root = main.findViewById<ViewGroup>( android.R.id.content ).getChildAt( 0 )
+		draw( "failure-server-files" )
+		fits( "failure" )
+		val first = texts().first { it.isClickable }
+		assertEquals( "Start without your server files", first.text.toString() )
+		first.performClick()
+		assertFalse( ServerOverrides.enabled( main ) )
+	}
+
 	@Test fun theRoomEachPartTakesIsCounted() {
 		val screen = settings()
 		open( screen, "Storage" )
@@ -233,6 +274,21 @@ class ScreensTest {
 	@Test fun theHubOfTwoWorldsFits() {
 		bothWorlds()
 		hubFits( "hub-worlds", "Renewal", "Install English", "Help", "Settings", "Play", "New", "Delete" )
+	}
+
+	@Test fun theHubSaysThatAServerFileIsNotUsed() {
+		val own = File( activity.cacheDir, "server_override/conf" ).apply { mkdirs() }
+		File( own, "map_athena.conf" ).writeText( "" )
+		Paths( activity ).server.mkdirs()
+		ServerOverrides.of( activity ).apply( own.parentFile!! )
+		hubFits( "hub-server-files", "Play" )
+		val deadline = System.nanoTime() + 10_000_000_000
+		while( texts().none { it.text.startsWith( "Your server files have a problem" ) } ) {
+			assertTrue( "${texts().map { it.text }}", System.nanoTime() < deadline )
+			Thread.sleep( 20 )
+			layOut()
+		}
+		draw( "hub-server-files" )
 	}
 
 	private fun hubFits( picture: String, vararg labels: String ) {
