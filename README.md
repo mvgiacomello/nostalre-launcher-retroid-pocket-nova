@@ -155,6 +155,7 @@ Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says where a chang
   it, [support its author](https://ko-fi.com/siklyde); its community is on [Discord](https://discord.gg/GarBcyCgD)
 - [alvarodms](https://github.com/alvarodms/nostalre): most of the controller work, and the AI players' parties, shops and
   personalities
+- [Eppy-xDYS](https://github.com/Eppy-xDYS): auto-fight, and AI players whose level suits their map
 - [nostalro-client](https://github.com/nmeylan/nostalro-client) and [rust-ro](https://github.com/nmeylan/rust-ro) by Nicolas
   Meylan, which the client grew from
 - [rAthena](https://github.com/rathena/rathena), the servers, and Louis T Steinhil's

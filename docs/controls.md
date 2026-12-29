@@ -34,6 +34,13 @@ locked one. *Controller* can also make X lock first and attack second, and a qui
 The *Commands* page does with one press what else had to be typed: recruit or dismiss a companion, emotes, your own chat lines,
 and `@go` and a few more where the account may use them.
 
+## Auto-fight
+
+Off until you allow it in *Settings*, *Controller*. Then Select + X, or a tap on its sign, turns it on and off: it hunts the
+nearest monsters, picks up what falls and drinks healing potions. Select + Y limits it to the targeted monster's kind. Walking
+stops it. It also stops by itself, and says why, under 20% HP, when your bag is nearly full, when you die or change map, and when
+the game leaves the screen.
+
 ## In menus, dialogs and shops
 
 | Button | Does |

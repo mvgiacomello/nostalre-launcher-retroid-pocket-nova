@@ -17,6 +17,7 @@ What this fork changes for players and builders, newest first. The original proj
 - **The controller,** mostly by alvarodms: a skill bar that shows its buttons, remapping, a quick wheel, and quests, party,
   selection boxes, upgrades, death and teleport menus without touch.
 - **Target lock:** the D-pad chooses whom to fight without attacking, and the back buttons and D-pad take a job of your choice.
+- **Auto-fight,** after Eppy-xDYS: off until you allow it, and it stops before harm.
 - **A Commands page** in the menu: recruit a companion, emotes, chat lines and `@go` without a keyboard.
 - **AI players,** mostly by alvarodms: they join your party, camp in parties you can join, keep shops in towns, and take
   their level from the map. Also the Booster Event, a pickup area, and a pillar of light over rare drops.
@@ -60,4 +61,5 @@ What this fork changes for players and builders, newest first. The original proj
 ### Not finished
 
 - Companions leave at logout and do not come back, stay out of instances and mostly avoid bosses.
+- Standing safely while the game is off the screen: the servers have `@away`, the game does not send it yet.
 - Classic has not been played through, and loads with errors about Renewal items of the Booster Event.
