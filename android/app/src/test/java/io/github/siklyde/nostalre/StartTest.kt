@@ -36,6 +36,7 @@ import org.robolectric.shadows.ShadowLooper
 import java.io.File
 import java.util.Date
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Access to all files, which Robolectric has no switch for. */
 @Implements( Environment::class )
@@ -370,6 +371,29 @@ class StartTest {
 		start()
 		until( "servers started" ) { startedServers() }
 		assertNotNull( "an account for ${Account.name( app )}", Account.id( app ) )
+	}
+
+	@Test fun playWhileTheServersStopStartsThemAgain() {
+		save( "Leaf" )
+		installed()
+		start()
+		waitFor( "CHARACTERS" )
+		while( shadowOf( app ).nextStartedService != null ) continue
+		val setter = ServerService.Companion::class.java.getDeclaredMethod( "setStatus", ServerStatus::class.java ).apply { isAccessible = true }
+		fun set( status: ServerStatus ) = setter.invoke( ServerService.Companion, status )
+		try {
+			set( ServerStatus.Stopping ) // from the notification
+			MainActivity::class.java.getDeclaredMethod( "play", Int::class.java, AtomicBoolean::class.java ).apply { isAccessible = true }.invoke( activity!!.get(), 1, null )
+			assertTrue( "asked for the servers", startedServers() )
+			set( ServerStatus.Stopped ) // the end of the last run, a moment before the next
+			Thread.sleep( 300 )
+			set( ServerStatus.Starting( "login-server", 1, 4 ) )
+			waitFor( "Starting servers (1/4)" )
+		} finally {
+			set( ServerStatus.Failed( "char-server", ServerStatus.Reason.KEEPS_STOPPING, 6121 ) ) // ends its thread
+			waitFor( "keeps stopping" )
+			set( ServerStatus.Stopped )
+		}
 	}
 
 	/** Android refuses a service to an app that went to the background: while the servers were stopping, say. */

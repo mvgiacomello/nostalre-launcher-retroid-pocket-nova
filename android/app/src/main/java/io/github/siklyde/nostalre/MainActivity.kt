@@ -44,6 +44,8 @@ class MainActivity : Activity() {
 		private const val REQUEST_EXPORT = 2
 		private const val REQUEST_IMPORT = 3
 		private const val START_TIMEOUT_MS = 180_000L
+		/** Servers that are stopped for longer are not about to start */
+		private const val STOPPED_MS = 3_000L
 		private const val MB = 1024L * 1024
 	}
 
@@ -552,7 +554,7 @@ class MainActivity : Activity() {
 				// stopped for a moment: between the end of the last run and the start that waited for it
 				if( status.alive ) stopped = 0
 				else if( stopped == 0L ) stopped = SystemClock.elapsedRealtime()
-				if( failed != null || ( stopped > 0 && SystemClock.elapsedRealtime() - stopped > 1000 ) || SystemClock.elapsedRealtime() > deadline ) {
+				if( failed != null || ( stopped > 0 && SystemClock.elapsedRealtime() - stopped > STOPPED_MS ) || SystemClock.elapsedRealtime() > deadline ) {
 					runOnUiThread {
 						if( stay?.get() == true )
 							return@runOnUiThread
