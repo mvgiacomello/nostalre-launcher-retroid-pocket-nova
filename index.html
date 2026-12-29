@@ -11,7 +11,7 @@
 <meta property="og:description" content="Ragnarok Online, alone and offline, on the Retroid Pocket Nova. An unofficial, open-source fan project in development.">
 <meta property="og:url" content="https://giacomello.me/nostalre-launcher-retroid-pocket-nova/">
 <meta property="og:image" content="https://giacomello.me/nostalre-launcher-retroid-pocket-nova/card.png">
-<meta property="og:image:alt" content="A handheld showing a drawn party of adventurers, in front of hills at sunset">
+<meta property="og:image:alt" content="A drawing of a Retroid Pocket Nova showing a party of adventurers, in front of hills at sunset">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://giacomello.me/nostalre-launcher-retroid-pocket-nova/">
 <link rel="icon" href="logo.png">
@@ -48,10 +48,10 @@ nav .me{font:700 24px Grenze,Palatino,serif;margin-right:auto}
 .intro p+p{margin-top:14px}
 .go{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--plum);color:var(--cream);text-decoration:none;font-weight:700}
 .go:hover{background:var(--plum2)}
-.device{display:block;width:min(100%,900px);height:auto;margin:auto}
+.device{display:block;width:min(100%,840px);height:auto;margin:auto}
 .device .k{cursor:pointer}
 .device .k .f{transition:fill .15s}
-.device .k.on .f{fill:#ffb469}.device .k.on text,.device .k.on .m{fill:#2a1245}
+.device .k.on .f{fill:#ffb469;stroke:#fff1d9;stroke-width:4}.device .k.on text{fill:#2a1245}.device .k.on .m{fill:#2a1245;stroke:#2a1245}
 .fx{opacity:0;transition:opacity .15s}.fx.on{opacity:1}
 #ringL{transition:transform .2s}
 .say{max-width:900px;margin:14px auto 0;background:var(--cream);border:2px solid var(--plum);border-radius:14px;padding:14px 18px}
@@ -157,19 +157,18 @@ footer p{max-width:90ch}footer p+p{margin-top:12px}
       </div>
     </div>
 
-    <svg class="device" id="device" viewBox="0 0 1040 470" role="img" aria-label="Drawing of a handheld. Its screen shows a party of four adventurers facing two horned beetles in a meadow.">
+    <svg class="device" id="device" viewBox="196 232 1122 578" role="img" aria-label="Drawing of an indigo Retroid Pocket Nova. Its screen shows a party of four adventurers facing two horned beetles in a meadow.">
       <defs>
-        <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a80"/><stop offset="1" stop-color="#3a1d5c"/></linearGradient>
-        <clipPath id="scr"><rect x="280" y="52" width="480" height="360" rx="8"/></clipPath>
+        <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#474ba3"/><stop offset="1" stop-color="#34377f"/></linearGradient>
+        <clipPath id="scr"><rect width="480" height="360" rx="3"/></clipPath>
       </defs>
-      <ellipse cx="520" cy="456" rx="470" ry="13" fill="#12061f" opacity=".5"/>
-      <g class="k" data-k="skills"><path class="f" d="M70 34q6-26 40-28h110q16 0 18 28z" fill="#6f4d96"/><path class="f" d="M970 34q-6-26-40-28H820q-16 0-18 28z" fill="#6f4d96"/>
-        <g fill="#fff1d9" font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="17" text-anchor="middle"><text x="155" y="26">L1</text><text x="885" y="26">R1</text></g></g>
-      <path d="M90 28h860q80 0 80 90v210q0 122-104 122-50 0-76-26H190q-26 26-76 26Q10 450 10 328V118q0-90 80-90z" fill="url(#shell)"/>
-      <path d="M90 28h860q80 0 80 90v8q0-90-80-90H90q-80 0-80 90v-8q0-90 80-90z" fill="#9a78c4"/>
-      <rect x="262" y="38" width="516" height="388" rx="20" fill="#150824"/>
-
-      <g clip-path="url(#scr)"><g transform="translate(280 52)">
+      <ellipse cx="757" cy="792" rx="500" ry="13" fill="#12061f" opacity=".5"/>
+      <path d="M466 256v-4q0-5 5-5h32q5 0 5 5v4zM778 256v-3q0-5 5-5h122q5 0 5 5v3zM930 256v-3q0-5 5-5h50q5 0 5 5v3zM1008 256v-4q0-5 5-5h32q5 0 5 5v4z" fill="#2b2e70"/>
+      <g class="k" data-k="skills"><path class="f" d="M207 336q8-93 123-93h104q6 0 6 6v18H330q-86 0-106 69z" fill="#c9ccd6"/><path class="f" d="M1307 336q-8-93-123-93h-104q-6 0-6 6v18h110q86 0 106 69z" fill="#c9ccd6"/></g>
+      <path d="M328 254h858q120 0 120 122v288q0 122-120 122H328q-120 0-120-122V376q0-122 120-122z" fill="url(#shell)"/>
+      <path d="M328 254h858q120 0 120 122v7q0-122-120-122H328q-120 0-120 122v-7q0-122 120-122z" fill="#7075c9"/>
+      <rect x="437" y="270" width="638" height="498" rx="8" fill="#0b0a14"/>
+      <g transform="translate(446.4 286) scale(1.29)"><g clip-path="url(#scr)">
         <rect width="480" height="360" fill="#a9c96a"/>
         <path d="M0 0h480v74q-90 26-190 6T0 92z" fill="#7fae58"/>
         <path d="M0 262q120-60 214-50t112-70 154-54v66q-86 6-122 62t-146 66T60 360H0z" fill="#ecc98c"/>
@@ -195,18 +194,20 @@ footer p{max-width:90ch}footer p+p{margin-top:12px}
         <g class="fx" data-fx="menu"><rect x="316" y="24" width="146" height="246" rx="10" fill="#2a1245" opacity=".92"/><rect x="326" y="36" width="126" height="32" rx="6" fill="#ffb469"/><g fill="#fff1d9"><rect x="338" y="86" width="84" height="8" rx="4"/><rect x="338" y="122" width="98" height="8" rx="4"/><rect x="338" y="158" width="70" height="8" rx="4"/><rect x="338" y="194" width="92" height="8" rx="4"/><rect x="338" y="230" width="60" height="8" rx="4"/></g><rect x="338" y="48" width="76" height="8" rx="4" fill="#2a1245"/></g>
         <g transform="translate(64 312)" id="bar"></g>
       </g></g>
-
-      <g class="k" data-k="walk"><circle cx="150" cy="140" r="56" fill="#27103f"/><circle class="f" cx="150" cy="136" r="42" fill="#6f4d96"/><circle cx="150" cy="134" r="28" fill="none" stroke="#27103f" stroke-width="3" opacity=".5"/></g>
-      <g class="k" data-k="lock"><circle cx="150" cy="300" r="62" fill="#27103f"/><path class="f" d="M133 246h34v37h37v34h-37v37h-34v-37H96v-34h37z" fill="#6f4d96"/><path class="m" d="M106 300l12-8v16zM194 300l-12-8v16z" fill="#fff1d9"/></g>
-      <g font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="28" text-anchor="middle" fill="#fff1d9">
-        <g class="k" data-k="y"><circle class="f" cx="890" cy="86" r="28" fill="#6f4d96"/><text x="890" y="95">Y</text></g>
-        <g class="k" data-k="x"><circle class="f" cx="836" cy="140" r="28" fill="#6f4d96"/><text x="836" y="149">X</text></g>
-        <g class="k" data-k="b"><circle class="f" cx="944" cy="140" r="28" fill="#6f4d96"/><text x="944" y="149">B</text></g>
-        <g class="k" data-k="a"><circle class="f" cx="890" cy="194" r="28" fill="#6f4d96"/><text x="890" y="203">A</text></g>
+      <path d="M287 708l11 15M308 708l11 15M329 708l11 15M350 708l11 15M1227 708l-11 15M1206 708l-11 15M1185 708l-11 15M1164 708l-11 15" stroke="#1d1f4d" stroke-width="8" stroke-linecap="round"/><circle cx="420" cy="380" r="3.5" fill="#1d1f4d"/>
+      <g class="k" data-k="lock"><path d="M308 330h36q10 0 10 10v31h34q10 0 10 10v42q0 10-10 10h-34v32q0 10-10 10h-36q-10 0-10-10v-32h-34q-10 0-10-10v-42q0-10 10-10h34v-31q0-10 10-10z" fill="#1d1f4d"/><path class="f" d="M308 334h32q9 0 9 9v36h36q9 0 9 9v28q0 9-9 9h-36v34q0 9-9 9h-32q-9 0-9-9v-34h-34q-9 0-9-9v-28q0-9 9-9h34v-36q0-9 9-9z" fill="#c9ccd6"/><path class="m" d="M273 402l12-7v14zM375 402l-12-7v14zM324 350l7 12h-14zM324 453l7-12h-14z" fill="#6a6e8c"/></g>
+      <g font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="30" text-anchor="middle">
+        <g class="k" data-k="x"><circle cx="1189" cy="352" r="29" fill="#1d1f4d"/><circle class="f" cx="1189" cy="348" r="27" fill="#c9ccd6"/><text x="1189" y="358" fill="#2a1245">X</text></g>
+        <g class="k" data-k="y"><circle cx="1135" cy="408" r="29" fill="#1d1f4d"/><circle class="f" cx="1135" cy="404" r="27" fill="#c9ccd6"/><text x="1135" y="414" fill="#2a1245">Y</text></g>
+        <g class="k" data-k="a"><circle cx="1244" cy="408" r="29" fill="#1d1f4d"/><circle class="f" cx="1244" cy="404" r="27" fill="#0b7d6b"/><text x="1244" y="414" fill="#fff">A</text></g>
+        <g class="k" data-k="b"><circle cx="1190" cy="464" r="29" fill="#1d1f4d"/><circle class="f" cx="1190" cy="460" r="27" fill="#c21a2f"/><text x="1190" y="470" fill="#fff">B</text></g>
       </g>
-      <g class="k" data-k="cursor"><circle cx="890" cy="308" r="56" fill="#27103f"/><circle class="f" cx="890" cy="304" r="42" fill="#6f4d96"/><circle cx="890" cy="302" r="28" fill="none" stroke="#27103f" stroke-width="3" opacity=".5"/></g>
-      <g class="k" data-k="wheel"><rect class="f" x="206" y="388" width="40" height="16" rx="8" fill="#6f4d96"/></g>
-      <g class="k" data-k="menu"><rect class="f" x="794" y="388" width="40" height="16" rx="8" fill="#6f4d96"/></g>
+      <g class="k" data-k="walk"><circle cx="341" cy="587" r="69" fill="#2b2e70"/><circle cx="341" cy="592" r="54" fill="#1d1f4d"/><circle cx="341" cy="587" r="52" fill="#a4a8b8"/><circle class="f" cx="341" cy="585" r="42" fill="#c9ccd6"/></g>
+      <g class="k" data-k="cursor"><circle cx="1170" cy="587" r="69" fill="#2b2e70"/><circle cx="1170" cy="592" r="54" fill="#1d1f4d"/><circle cx="1170" cy="587" r="52" fill="#cf9508"/><circle class="f" cx="1170" cy="585" r="42" fill="#f7bd1c"/></g>
+      <g class="k" data-k="wheel"><circle cx="402" cy="312" r="19" fill="#2b2e70"/><circle class="f" cx="402" cy="312" r="16" fill="#474ba3"/><path class="m" d="M-6-6h12v12h-12z" transform="translate(402 312)" fill="none" stroke="#c9ccec" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></g>
+      <g class="k" data-k="menu"><circle cx="1110" cy="312" r="19" fill="#2b2e70"/><circle class="f" cx="1110" cy="312" r="16" fill="#474ba3"/><path class="m" d="M-5-7l12 7-12 7z" transform="translate(1110 312)" fill="none" stroke="#c9ccec" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></g>
+      <g><circle cx="398" cy="716" r="19" fill="#2b2e70"/><circle class="f" cx="398" cy="716" r="16" fill="#474ba3"/><path class="m" d="M-7 0l7-7 7 7M-5-1v7h10v-7" transform="translate(398 716)" fill="none" stroke="#c9ccec" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></g>
+      <g><circle cx="1113" cy="716" r="19" fill="#2b2e70"/><circle class="f" cx="1113" cy="716" r="16" fill="#474ba3"/><path class="m" d="M-3-7l-4 4 4 4M-7-3h9q5 0 5 4t-5 4h-5" transform="translate(1113 716)" fill="none" stroke="#c9ccec" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></g>
     </svg>
 
     <div class="say">
@@ -214,7 +215,7 @@ footer p{max-width:90ch}footer p+p{margin-top:12px}
       <div class="keys" id="keys" hidden role="group" aria-label="Choose a button to see what it does">
         <button data-k="lock">D-pad</button><button data-k="x">X</button><button data-k="y">Y</button><button data-k="a">A</button><button data-k="b">B</button><button data-k="skills">L1 / R1</button><button data-k="wheel">Select</button><button data-k="menu">Start</button><button data-k="walk">Left stick</button><button data-k="cursor">Right stick</button>
       </div>
-      <p class="note" style="margin-top:10px"><span id="hint" hidden>Press a button to see its default. </span>The scene is drawn for this page: it is not a screenshot.</p>
+      <p class="note" style="margin-top:10px"><span id="hint" hidden>Press a button to see its default. </span>The handheld and its scene are drawn for this page: this is not a screenshot.</p>
     </div>
   </div>
 </div>
