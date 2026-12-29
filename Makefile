@@ -117,7 +117,7 @@ test-unit-kotlin: ## The app's JVM tests
 test-component: build-host ## Each program by itself: servers of both eras, database, bridge, importer
 	$(UNITTEST) $(or $(TESTS),discover -s tests/component -t .)
 
-test-integration: build-host ## The client's network code logs into real servers and plays, both eras
+test-integration: build-host ## Real servers of both eras: the client's network code plays, the app's supervisor runs them
 	$(UNITTEST) $(or $(TESTS),discover -s tests/integration -t .)
 
 test-device: ## End to end on the Nova, in a separate test app (APK=file to test one already built)

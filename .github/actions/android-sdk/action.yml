@@ -1,6 +1,12 @@
-# What the Android app's build needs besides the native tools: a JDK, the SDK, the NDK and Rust for the device.
+# What the Android app's build needs besides the native tools: a JDK, the SDK, the NDK and Rust for the device. For its
+# JVM tests alone, native: false leaves out the last two.
 name: Android build tools
 description: JDK, Android SDK and NDK, Rust's Android target and cargo-ndk
+
+inputs:
+  native:
+    description: Also what compiles for the device (NDK, Rust target, cargo-ndk)
+    default: 'true'
 
 runs:
   using: composite
@@ -15,9 +21,13 @@ runs:
       run: |
         sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
         (yes || true) | "$sdkmanager" --licenses > /dev/null
-        "$sdkmanager" "ndk;30.0.16248370" "platforms;android-34" "build-tools;36.0.0"
-        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
-    - shell: bash
+        "$sdkmanager" "platforms;android-34" "build-tools;36.0.0"
+        if [ "${{ inputs.native }}" = true ]; then
+          "$sdkmanager" "ndk;30.0.16248370"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+        fi
+    - if: inputs.native == 'true'
+      shell: bash
       # in both folders: the client pins its own toolchain
       run: |
         (cd client && rustup target add aarch64-linux-android)

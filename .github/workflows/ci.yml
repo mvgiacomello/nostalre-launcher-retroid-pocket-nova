@@ -58,6 +58,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { submodules: recursive, persist-credentials: false }
       - uses: ./.github/actions/native
+      # the integration tests run the app's own supervisor over these servers
+      - uses: ./.github/actions/android-sdk
+        with: { native: 'false' }
       - run: make build-host
       - run: make test-unit-python test-unit-cpp
       - run: make check-data

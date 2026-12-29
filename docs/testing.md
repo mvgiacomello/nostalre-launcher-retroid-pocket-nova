@@ -8,7 +8,7 @@ Each level catches what the one below cannot. Put a test at the lowest level tha
 | Generated | `make check-data` | The client's tables match the server's data and packets | `make setup` |
 | Unit | `make test-unit` | Client, importer, app, bridge, shared server rules, scripts, the device test's logic | |
 | Component | `make test-component` | One real program at a time: each server of both eras loads everything, the database, the bridge over HTTP, the importer | host builds, made as needed |
-| Integration | `make test-integration` | The client's network code logs in to real servers, makes a character, enters the map, and finds it after a restart; both eras | host builds, made as needed |
+| Integration | `make test-integration` | Real servers of both eras: the client's network code logs in, makes a character, enters the map, and finds it after a restart; the app's supervisor starts, restarts and stops them without losing a step | host builds, made as needed; the Android SDK for the supervisor |
 | Device | `make test-device` | The app on the Nova: hub, new character, windows, five maps, clean exit | a Nova on USB, unlocked, with game files |
 
 The servers have tests of their own too, which log in and play: `tools/ci/nostalre.sh renewal`, then `tools/ci/live.sh renewal`
@@ -41,7 +41,7 @@ Run one test: `make test-unit-python TESTS=tests.unit.test_shell.Common.test_por
 writes to nostalRE Nova or its characters. It does not start while a game runs, because both use the same ports. Results
 are in `out/nova-test/<time>/`: screenshots, logs and `summary.txt`.
 
-It fails on a crash, a panic, a map that never loads, a character that is not saved, or a missing file that
+It fails on a crash of the game or a server, a panic, a map that never loads, a character that is not saved, or a missing file that
 `known-missing.txt` does not list. Look at the screenshots too: a test cannot tell whether a screen looks right.
 
 With the real app open in the field, `scripts/test-map-tour-native.sh` and `scripts/test-skill-spam-native.sh` drive the
