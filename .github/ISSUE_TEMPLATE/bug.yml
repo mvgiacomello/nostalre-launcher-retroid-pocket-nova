@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in the game, its servers or the app does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please attach no game files (GRF archives, or anything out of them).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what should
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      placeholder: |
+        1. Enter Prontera with ...
+        2. Open ...
+    validations: { required: true }
+  - type: dropdown
+    id: world
+    attributes:
+      label: World
+      options: [Renewal, Classic, Both, Does not matter]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: In the app's settings
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: Retroid Pocket Nova, Android 13
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The app's settings can export the logs. For something drawn wrong, a screenshot helps most.
+      render: text

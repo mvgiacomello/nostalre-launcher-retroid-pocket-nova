@@ -63,6 +63,11 @@
   </ol>
 </details>
 
+> [!NOTE]
+> **This is nostalRE Nova**, a fork tuned for the Retroid Pocket Nova. It installs beside the original app, with an app ID
+> (`com.nostalre.nova`) and characters of its own. There is no download: [build it from source](#build-from-source). The
+> links above and the badges lead to the original, whose APK is the one to get for any other device.
+
 ## About The Project
 
 [![nostalRE on an Android handheld][product-screenshot]][release-url]
@@ -78,11 +83,13 @@ and its servers on a PC.
 
 | Path | What it is |
 | --- | --- |
-| `client/` | nostalRE, the client (submodule, [si-klyde/nostalre](https://github.com/si-klyde/nostalre)) |
-| `server/` | rAthena with an embedded SQLite backend and Android support (submodule, [si-klyde/rathena-nostalre](https://github.com/si-klyde/rathena-nostalre)) |
+| `client/` | nostalRE, the client (submodule: [our fork](https://github.com/mvgiacomello/nostalre-retroid-pocket-nova) of [si-klyde/nostalre](https://github.com/si-klyde/nostalre)) |
+| `server/` | rAthena with an embedded SQLite backend and Android support (submodule: [our fork](https://github.com/mvgiacomello/rathena-nostalre-retroid-pocket-nova) of [si-klyde/rathena-nostalre](https://github.com/si-klyde/rathena-nostalre)) |
 | `android/` | The Android app: setup, the character hub and creator, the servers as background processes |
 | `bridge/` | `grf-server`: the game files over local HTTP, for the hub's character pictures and map names |
 | `scripts/` | Build and run scripts, and the generators of the client's rAthena-derived tables |
+| `english/` | The importer of the English translation |
+| `tests/`, `docs/` | Tests above single units, and documentation ([testing](docs/testing.md), [architecture](docs/architecture.md)) |
 | `game-data/` | Your own game files for PC play (never committed) |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -219,8 +226,8 @@ nostalRE's own packages (see [client/README.md](https://github.com/si-klyde/nost
 
 1. Clone with the submodules:
    ```sh
-   git clone --recurse-submodules https://github.com/si-klyde/nostalre-launcher.git
-   cd nostalre-launcher
+   git clone --recurse-submodules https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova.git
+   cd nostalre-launcher-retroid-pocket-nova
    ```
 2. Put your game files in `game-data/`, laid out like the device's game folder
    ([game-data/README.md](game-data/README.md)).
@@ -236,16 +243,19 @@ nostalRE's own packages (see [client/README.md](https://github.com/si-klyde/nost
 
 ## Build from source
 
-Needs the Android SDK and NDK (`ANDROID_NDK_HOME`, r30), `cargo-ndk` and the `aarch64-linux-android` Rust target.
+On macOS or Linux, with the Android SDK and NDK r30, rustup, CMake, Ninja, SQLite 3, Python 3 and a JDK:
 
 ```sh
-scripts/build-apk.sh          # out/nostalre.apk
-adb install -r out/nostalre.apk
+make setup      # prepares the checkout, says what this machine lacks
+make build      # out/nostalre.apk
+make install    # on the connected Nova: backs the save up, then updates the app in place
+make test       # needs no game files and no device
+make help       # everything else
 ```
 
-`--skip-native` reuses the last Android builds of the servers, the bridge and the client. `--release` builds the
-public, non-debuggable APK signed with the release key, which the builder keeps in `~/.gradle/gradle.properties`
-(see the script); without the key, debug builds use the Android debug key.
+`make install` never uninstalls: that would delete your characters ([docs/saves.md](docs/saves.md)). An update must be
+signed with the same key as the installed app: [docs/development.md](docs/development.md) covers signing, partial builds
+and the scripts' settings. The pre-renewal world is in [docs/classic.md](docs/classic.md).
 
 ### Tables from rAthena
 
@@ -271,7 +281,7 @@ job names. After changing `server/`, rerun the generator and commit its output w
 - [x] Only kRO's 2025 data needed (no older archives)
 - [x] Controller in NPC dialogs, deal popups and shops; talk to the nearest NPC
 - [x] Release-signed APKs
-- [ ] Continuous integration for this repository
+- [x] Continuous integration for this repository
 - [x] English text set up inside the app, without a PC
 - [x] The app finds the archives itself and says what the folder lacks
 - [ ] Larger dialogs and shop windows on handhelds
@@ -284,15 +294,7 @@ See the [open issues](https://github.com/si-klyde/nostalre-launcher/issues) for 
 
 ## Contributing
 
-Contributions are welcome. Changes to the game itself belong in
-[nostalRE](https://github.com/si-klyde/nostalre), server changes in
-[rathena-nostalre](https://github.com/si-klyde/rathena-nostalre); this repository takes them as submodules.
-
-1. Fork the project
-2. Create a branch (`git checkout -b feat/your-change`)
-3. Commit your changes, saying what changed and how you tested it
-4. Push the branch (`git push origin feat/your-change`)
-5. Open a pull request
+Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says where a change belongs and how to test it.
 
 Never commit game files, extracted game assets, keys or personal configuration.
 
