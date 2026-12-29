@@ -102,7 +102,7 @@ std::string entry( const std::string& path ){
 void decryption(){
 	// the vector nostalRE's own test has (client/lib/formats/src/mixcrypt.rs)
 	CHECK( mixcrypt::decrypt_block( UINT64_MAX - 123456789 ) == 12316197016309868543ULL );
-	for( uint64_t v : { 0ULL, 1ULL, 0x0123456789ABCDEFULL, UINT64_MAX } )
+	for( uint64_t v : std::initializer_list<uint64_t>{ 0, 1, 0x0123456789ABCDEF, UINT64_MAX } )
 		CHECK( mixcrypt::decrypt_block( mixcrypt::decrypt_block( v ) ) == v );
 
 	std::string untouched( 400, 'x' ), data = untouched;

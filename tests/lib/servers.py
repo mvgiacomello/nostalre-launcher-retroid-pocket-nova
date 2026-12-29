@@ -150,7 +150,8 @@ class Servers:
 
 def problems(log):
     """rAthena's own errors and warnings in a log, without the ones every private server prints"""
-    known = ("Using the default user/password",)
+    # about how it was started, not what it loaded: the default password, and root in a container
+    known = ("Using the default user/password", "running rAthena with root privileges")
     found, lines = [], log.splitlines()
     for line, following in zip(lines, lines[1:] + [""]):
         kind = next((k for k in ("[Error]:", "[Warning]:", "[Fatal Error]:", "[SQL]: DB error", "[SQL]: Failed") if k in line), None)
