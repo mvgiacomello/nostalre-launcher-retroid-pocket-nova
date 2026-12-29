@@ -2,11 +2,12 @@
 above all that it never touches the real app. That the real hub and game answer as this one does only a run on the
 device can say."""
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
 
-from tests.lib.env import RATHENA, ROOT, SCRIPTS, need, run
+from tests.lib.env import CLIENT, RATHENA, ROOT, SCRIPTS, need, run
 from tests.lib.fake_device import FakeDevice
 
 sys.path.insert(0, str(ROOT / "tests" / "device"))
@@ -70,6 +71,9 @@ elif command.startswith("screencap"):
 elif command.startswith("am start"):
     (app / "files/logs").mkdir(parents=True)
     (app / "files/logs/map-server.log").write_text("[Status]: Map-server connected to char-server\n")
+    if (root / "server-died").exists():
+        record = app / "files/logs/exits/20260101-120000-123-map-server"
+        record.mkdir(parents=True); (record / "record.txt").write_text("Ended with: signal 11 (SIGSEGV)")
     if (root / "touches-backups").exists(): (shared / "new.zip").write_text("rotated")
 elif command == "input keyevent KEYCODE_BUTTON_START":
     db("INSERT INTO `char` (account_id, name, last_map, online) VALUES (2000000, 'NovaTest', 'prontera', 0)")
@@ -81,7 +85,9 @@ elif command.startswith("run-as com.nostalre.nova.test "):
     sys.exit(subprocess.run(inner, shell=True, cwd=app).returncode)
 elif command.startswith("run-as com.nostalre.nova cat shared_prefs/game.xml"):
     print('<string name="game_dir">/storage/emulated/0/My RO</string>')
-elif command.split()[0] in ("am", "input", "appops", "pm"):
+elif command == "settings get global stay_on_while_plugged_in":
+    print("2\r")
+elif command.split()[0] in ("am", "input", "appops", "pm", "settings", "svc"):
     pass
 else:
     sys.exit("fake adb: unexpected " + " ".join(args))
@@ -107,6 +113,42 @@ class CheckLog(unittest.TestCase):
             "panic: ERROR nostalre_client: panicked at src/x.rs:1",
             "the script did not finish; its last step: Wait(5s)",
             "map never loaded: payon"])
+
+    def test_a_step_that_could_not_do_its_part(self):
+        log = "\n".join([CLEAN, WARN + "nostalre_client::script: script: not on payon after 30s",
+                         WARN + "nostalre_client::script: script: no NPC to talk to"])
+        self.assertEqual(check_log.findings(log), ["script: not on payon after 30s", "script: no NPC to talk to"])
+
+    def test_it_knows_the_clients_words(self):
+        """Every warning of the client about a file it lacks or cannot read, as written in its source today"""
+        need(CLIENT / "client/src/main.rs", "git submodule update --init client")
+        # another reason to be here than a file the game misses
+        fine = ("Failed to read config", "Failed to parse config",  # the client's own settings
+                "bgm not found",  # BGM/ is optional
+                "Caster entity", "companion AI config",
+                # no file named: the map is then never loaded, and that is reported
+                "Failed to parse RSW:", "Failed to parse GND:",
+                # a whole table: the game shows it everywhere, and the text names no path
+                "Failed to parse fog table", "Card illustration table")
+        about = re.compile(r"missing|not found|no player sprite|No sprite path|failed to (?:load|decode|read|parse)|parse failed", re.I)
+        messages = []
+        for folder in ("client/src", "lib"):
+            for path in sorted((CLIENT / folder).rglob("*.rs")):
+                if {"tests", "examples", "network"} & set(path.relative_to(CLIENT).parts):
+                    continue
+                text = path.read_text(encoding="utf-8")
+                messages += re.findall(r'\b(?:warn|error)!\(\s*"((?:[^"\\]|\\.)*)"', text)
+                messages += re.findall(r'format!\(\s*"(STR file (?:[^"\\]|\\.)*)"', text)  # put together before it is logged
+        messages = [m for m in messages if about.search(m) and not m.startswith(fine) and "_PATH}" not in m]
+        self.assertGreater(len(messages), 20)
+        unknown = []
+        for message in messages:
+            line = re.sub(r"\{(?:e|err)\}", "io error: broken", message)
+            line = re.sub(r"\{(?:gid|job)\}|(?<=tried )\{\}", "7", line)
+            line = re.sub(r"\{[^}]*\}", "data/a.spr", line)
+            if not check_log.missing_files(WARN + "a::b: " + line):
+                unknown.append(message)
+        self.assertEqual(unknown, [])
 
     def test_the_known_list_reads(self):
         self.assertIn("ring4", check_log.read_known(ROOT / "tests/device/known-missing.txt"))
@@ -151,6 +193,22 @@ class TestNova(unittest.TestCase):
         self.assertTrue((folder / "10-arrived.png").exists())
         self.assertEqual((folder / "shared-backups" / "save.zip").read_text(), "mine")
         self.assertFalse((self.root / "app").exists())  # the test app is gone again
+        calls = self.device.calls
+        self.assertIn("shell svc power stayon true", calls)
+        self.assertIn("shell settings put global stay_on_while_plugged_in 2", calls)  # as it was
+
+    def test_a_server_that_died_fails(self):
+        """Although it was started again, and its new log knows nothing of it"""
+        self.set("server-died")
+        result = self.go()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("died during the test: map-server (1)", result.stdout)
+        folder, = (self.device.out / "nova-test").iterdir()
+        self.assertTrue((folder / "exits/20260101-120000-123-map-server/record.txt").exists())
+        # where the app keeps them
+        kotlin = (ROOT / "android/app/src/main/java/io/github/siklyde/nostalre/ExitRecords.kt").read_text()
+        self.assertIn('ExitRecords( File( Paths( context ).logs, "exits" ) )', kotlin)
+        self.assertIn('"yyyyMMdd-HHmmss-SSS"', kotlin)
 
     def test_a_new_missing_file_fails(self):
         self.set("client.log", CLEAN + "\n" + WARN + "a::b: sound not found: data/wav/new.wav")

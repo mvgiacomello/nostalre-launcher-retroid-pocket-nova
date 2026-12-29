@@ -71,6 +71,9 @@ shot() { adb exec-out screencap -p </dev/null > "$run/$1.png"; }
 # standard input into a file of the test app's own
 put() { adb shell -T "run-as $GAME_APP sh -c 'cat > $1'"; }
 app_file() { adb exec-out "run-as $GAME_APP cat $1" </dev/null 2>/dev/null; }
+# the app's records of what died (ExitRecords.kt), a folder each: a server that crashed is running again a moment later,
+# and its log is a new one
+exits() { adb exec-out "run-as $GAME_APP sh -c 'cd files/logs/exits 2>/dev/null && ls'" </dev/null 2>/dev/null | tr -d '\r' || true; }
 listing() { adb shell "cd '$SHARED_BACKUPS' 2>/dev/null && find . -type f -exec md5sum {} +" </dev/null | tr -d '\r' | sort -k2; }
 key() { adb shell input keyevent "$1" </dev/null; }
 # wait_until <seconds> <command...>
@@ -94,7 +97,11 @@ finish() {
 	for server in login-server char-server map-server grf-server; do
 		app_file "files/logs/$server.log" > "$run/$server.log" || true
 	done
+	if [ -n "$(exits)" ]; then
+		adb exec-out "run-as $GAME_APP tar -cf - -C files/logs exits" </dev/null 2>/dev/null | tar -xf - -C "$run" 2>/dev/null || true
+	fi
 	adb logcat -b crash -d </dev/null > "$run/crash.txt" 2>/dev/null || true
+	if [ -n "$stay_on" ]; then adb shell settings put global stay_on_while_plugged_in "$stay_on" </dev/null || true; fi
 	adb shell am force-stop "$GAME_APP" </dev/null || true
 	if ! $keep; then
 		adb uninstall "$GAME_APP" </dev/null >/dev/null 2>&1 || true
@@ -108,9 +115,13 @@ finish() {
 	exit 0
 }
 
+# nobody touches the screen for minutes, and the game's own does not keep it on. The player's setting comes back at the end
+stay_on=$(adb shell settings get global stay_on_while_plugged_in </dev/null | tr -d '\r')
+[[ $stay_on =~ ^[0-9]+$ ]] || stay_on=0
 listing > "$run/backups-before.txt"
 if [ -s "$run/backups-before.txt" ]; then adb pull "$SHARED_BACKUPS" "$run/shared-backups" </dev/null >/dev/null; fi
 trap finish EXIT
+adb shell svc power stayon true </dev/null
 
 # --- a fresh test app, set up as a player would have it -------------------------
 adb uninstall "$GAME_APP" </dev/null >/dev/null 2>&1 || true
@@ -214,8 +225,7 @@ else
 fi
 adb logcat -b crash -d </dev/null > "$run/crash.txt"
 if grep -q "$GAME_APP" "$run/crash.txt"; then bad "a crash is in $run/crash.txt"; else ok "no crash"; fi
-for server in login-server char-server map-server; do
-	if app_file "files/logs/$server.log" | grep -aq 'stopped by itself'; then bad "$server died during the test"; fi
-done
+died=$(exits | sed 's/^[0-9]*-[0-9]*-[0-9]*-//' | sort | uniq -c | awk '{ printf "%s%s (%s)", sep, $2, $1; sep = ", " }')
+if [ -n "$died" ]; then bad "died during the test: $died; see $run/exits"; else ok "every server stayed up"; fi
 saved() { [ "$(device_sql "SELECT last_map FROM char WHERE name = '$CHARACTER' AND online = 0" 2>/dev/null)" = prontera ]; }
 if wait_until 60 saved; then ok "the character is saved where it was left"; else bad "the save does not have the character in Prontera"; fi

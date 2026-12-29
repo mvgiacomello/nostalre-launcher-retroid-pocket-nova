@@ -10,14 +10,17 @@ import re
 import sys
 
 LEVEL = re.compile(r"^\S+\s+(?P<level>WARN|ERROR)\s+(?P<target>[\w:]+): (?P<message>.*)$")
-# how the client words a file it could not get or read; the group is the file
+# how the client words a file it could not get or read; the group is the file. tests/unit/test_device_e2e.py holds these
+# against the client's source
 MISSING = [re.compile(p) for p in (
     r"Failed to (?:load|decode) texture (.+?)(?:: .*)?$",
     r"Failed to (?:read|parse) (?:SPR|ACT|IMF|RSM|RSW|GND|palette) (\S.*?)(?:: .*)?$",
     r"(?:Minimap texture|sound|cart sprite|Body palette|Head palette|falcon sprite) not found: (.+)$",
+    r"failed to decode (?:sound|bgm) (.+?)(?:: .*)?$",
     r"(?:Effect SPR|Effect ACT|STR texture)(?: \w+)* (?:missing|failed): (.+?)(?: \(.*)?$",
-    r"STR file missing \(tried \d+ name\(s\)\): (\S+)",
-    r"(no player sprite for .*?job=\d+)",
+    r"STR file missing(?: \(tried \d+ name\(s\)\))?: (\S+)",
+    r"(?:trap model|gr2 container) parse failed (?:for )?(.+?)(?:: .*)?$",
+    r"no player sprite for gid=\d+ (job=\d+)",
     r"(No sprite path for id \d+)",
     # whatever else could not be opened
     r"file not found in archive: (.+?)\)?$",
@@ -41,11 +44,12 @@ def missing_files(log):
 
 def findings(log, known=(), maps=()):
     out = [f"panic: {line}" for line in log.splitlines() if "panicked" in line]
-    # quit is the script's last step and ends the process before "script done"
+    # quit is the script's last step; the process may end before "script done" is written
     if "script done" not in log and "script: Quit" not in log:
         steps = re.findall(r"script: (.*)", log)
         out.append(f"the script did not finish; its last step: {steps[-1] if steps else 'none, it never started'}")
-    out += [f"script: {m}" for m in re.findall(r"script: (not on \S+ after \d+s)", log)]
+    # a step that could not do its part: a map not reached, nobody to talk to
+    out += [f"script: {m}" for m in re.findall(r" (?:WARN|ERROR)\s+\S+: script: (.*)", log)]
     for name in maps:
         if f"Map {name}.rsw" not in log:
             out.append(f"map never loaded: {name}")
