@@ -16,7 +16,8 @@ android {
 	compileSdk = 34
 
 	defaultConfig {
-		applicationId = "io.github.siklyde.nostalre"
+		// its own ID and key: installs beside the official app, with its own data. The Kotlin package stays upstream's
+		applicationId = "com.nostalre.nova"
 		// MANAGE_EXTERNAL_STORAGE: the game files are read in place from shared storage
 		minSdk = 30
 		targetSdk = 34

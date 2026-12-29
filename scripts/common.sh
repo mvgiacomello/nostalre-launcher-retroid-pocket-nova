@@ -65,7 +65,9 @@ game_chat() {
 	sleep 0.15
 }
 
-GAME_APP=io.github.siklyde.nostalre
+GAME_APP=${GAME_APP:-com.nostalre.nova}
+# the activities keep upstream's Kotlin package
+GAME_PACKAGE=io.github.siklyde.nostalre
 
 # A query on the device server's database (files/save/ragnarok.db with its WAL), on a copy taken in one go (tar):
 # a copy torn by a checkpoint fails the query, and is taken again. Returns 1 when three copies fail.
@@ -103,7 +105,7 @@ sql_text() { printf "'%s'" "${1//\'/\'\'}"; }
 # Whether the game screen itself is in front (not the app's hub, another app or a launcher): keys and taps go to
 # whatever is, and on a launcher Enter opens things
 game_in_front() {
-	adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -q "$GAME_APP/.GameActivity"
+	adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -q "$GAME_APP/$GAME_PACKAGE.GameActivity"
 }
 
 # Before typing into the game: the screen awake (woken if asleep; input stalls while it is off), not locked, and
