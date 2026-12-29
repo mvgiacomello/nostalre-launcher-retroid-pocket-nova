@@ -20,9 +20,7 @@ for arg in "$@"; do
 	esac
 done
 client_info="$(native_client_info "$CLIENT")"
-mapfile -t client_parts <<< "$client_info"
-client_package="${client_parts[0]}"
-client_library="${client_parts[1]}"
+{ read -r client_package; read -r client_library; } <<< "$client_info"
 
 if ! $skip_native; then
 	"$ROOT/scripts/build-server.sh" android
@@ -73,7 +71,7 @@ if $release; then
 	( cd "$ROOT/android" && ./gradlew --quiet assembleRelease )
 	apk="$ROOT/android/app/build/outputs/apk/release/app-release.apk"
 	[ -f "$apk" ] || { echo "no release key: the release build is unsigned (see --release above)" >&2; exit 1; }
-	"$(ls -d "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/* | sort -V | tail -1)/apksigner" verify "$apk"
+	"$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)/apksigner" verify "$apk"
 else
 	( cd "$ROOT/android" && ./gradlew --quiet assembleDebug )
 	apk="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"

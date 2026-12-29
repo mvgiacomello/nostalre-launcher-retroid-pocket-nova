@@ -15,8 +15,7 @@ source "$(dirname "$0")/common.sh"
 
 client="$CLIENT"
 client_info="$(native_client_info "$client")"
-mapfile -t client_parts <<< "$client_info"
-exe="${client_parts[2]}"
+exe="${client_info##*$'\n'}"
 # always build: a no-op when nothing changed, and a run never shows a client older than the code
 ( cd "$client" && cargo build -q --release --bin "${exe##*/}" )
 [ -x "$OUT/host/bin/map-server" ] || "$ROOT/scripts/build-server.sh" host

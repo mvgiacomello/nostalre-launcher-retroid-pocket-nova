@@ -13,8 +13,20 @@ GAME_DATA="$ROOT/game-data"
 PACKETVER=20250716
 ANDROID_API=26
 ANDROID_ABI=arm64-v8a
-NDK="${ANDROID_NDK_HOME:-$HOME/Android/Sdk/ndk/30.0.16248370}"
-NDK_BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+case "$(uname -s)" in
+	Darwin)
+		SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}" NDK_HOST=darwin-x86_64
+		# Homebrew's own Rust has no Android target and hides rustup's; Gradle's JDK is not on the PATH either
+		PATH="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:$PATH"
+		[ -n "${JAVA_HOME:-}" ] || ! [ -d /opt/homebrew/opt/openjdk@17 ] ||
+			export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+		;;
+	*) SDK="${ANDROID_HOME:-$HOME/Android/Sdk}" NDK_HOST=linux-x86_64 ;;
+esac
+export ANDROID_HOME="$SDK"
+NDK="${ANDROID_NDK_HOME:-$SDK/ndk/30.0.16248370}"
+NDK_PREBUILT="$NDK/toolchains/llvm/prebuilt/$NDK_HOST"
+NDK_BIN="$NDK_PREBUILT/bin"
 # skill spam test: one cast every this many ms
 SKILL_SPAM_CAST_MS=800
 
