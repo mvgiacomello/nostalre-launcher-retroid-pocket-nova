@@ -37,13 +37,24 @@ object Installer {
 			throw IOException( "couldn't create ${db.path}" )
 	}
 
-	/** Brings the save up to the servers' database of this app version; before they start, and after an import. */
+	/** Brings the save up to the servers' database of this app version, before they start. */
 	fun upgradeSave( context: Context, world: World = World.current( context ) ) {
+		withFresh( context ) { Saves.store( context, world ).upgrade( it ) }
+		upgraded( context, world )
+	}
+
+	/** The same for a save about to take its place. */
+	fun upgrade( context: Context, candidate: SaveStore.Candidate, world: World ) =
+		withFresh( context ) { Saves.store( context, world ).upgrade( candidate, it ) }
+
+	fun upgraded( context: Context, world: World ) =
+		world.prefs( context, "install" ).edit().putLong( KEY_SAVE, updateTime( context ) ).apply()
+
+	private fun withFresh( context: Context, use: ( File ) -> Unit ) {
 		val fresh = File( context.cacheDir, "fresh.db" )
 		try {
 			freshSave( context, fresh )
-			Saves.store( context, world ).upgrade( fresh )
-			world.prefs( context, "install" ).edit().putLong( KEY_SAVE, updateTime( context ) ).apply()
+			use( fresh )
 		} finally {
 			fresh.delete()
 		}

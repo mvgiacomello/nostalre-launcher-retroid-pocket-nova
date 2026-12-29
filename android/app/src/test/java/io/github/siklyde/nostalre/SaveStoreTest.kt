@@ -119,6 +119,15 @@ class SaveStoreTest {
 		assertFalse( backups.exists() )
 	}
 
+	/** A device whose battery ran empty may start in 1970: what it backs up then is not the oldest there is. */
+	@Test fun aBackupIsKeptAlsoWithTheClockSetBack() {
+		backups.mkdirs()
+		for( day in 1..20 )
+			File( backups, "nostalre-202701%02d-120000-session.zip".format( day ) ).writeText( "" )
+		clock = 0
+		assertTrue( snapshot()!!.isFile )
+	}
+
 	@Test fun aDamagedSaveIsNeverBackedUpOverTheGoodOnes() {
 		val good = snapshot()!!
 		// damage that leaves the characters readable: an index that no longer matches its table

@@ -126,6 +126,19 @@ class SaveStore(
 		SaveDb.open( fresh, wal = false ).use { from -> SaveDb.open( db ).use { SaveSchema.upgrade( it, from ) } }
 	}
 
+	/** Brings [candidate] up to the servers' schema: before it is the save, as one that can't be must not take its place. */
+	fun upgrade( candidate: Candidate, fresh: File ) = synchronized( LOCK ) {
+		try {
+			SaveDb.open( fresh, wal = false ).use { from -> SaveDb.open( candidate.database, wal = false ).use { SaveSchema.upgrade( it, from ) } }
+		} catch( e: SQLiteFullException ) {
+			throw full( e )
+		} catch( e: SQLiteDiskIOException ) {
+			throw full( e )
+		} catch( e: SQLiteException ) {
+			throw SaveException( "This save can't be brought up to date (${e.message}).", e )
+		}
+	}
+
 	/** The world's characters, the last played first. */
 	fun heroes(): List<BackupInfo.Hero> = SaveDb.open( db ).use { heroes( it ) }
 
@@ -164,7 +177,8 @@ class SaveStore(
 			room( dir, copy.length() )
 			BackupFile.write( dest, copy, about )
 		}
-		Backups.expired( Backups.list( dir ).map { it.name } ).forEach { File( dir, it ).delete() }
+		// the clock may have been set back since the others: then this one looks like the oldest
+		( Backups.expired( Backups.list( dir ).map { it.name } ) - dest.name ).forEach { File( dir, it ).delete() }
 		dest
 	}
 

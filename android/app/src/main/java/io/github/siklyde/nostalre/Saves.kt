@@ -129,24 +129,33 @@ object Saves {
 		return here.mapValues { ( world, folder ) -> store( context, world ).inspect( file, folder ) }
 	}
 
+	fun replace( context: Context, candidate: SaveStore.Candidate, world: World = World.current( context ) ) = replace( context, mapOf( world to candidate ) )
+
 	/**
-	 * [candidate] in place of the [world]'s save, with the picks and the account name that came with it. The servers must
-	 * be stopped. The save it replaces is backed up first, or kept as it is when it can't be opened ([keep]).
+	 * Each of [candidates] in place of its world's save, with the picks and the account name that came with it. The
+	 * servers must be stopped. The saves they replace are backed up first, or kept as they are when they can't be opened
+	 * ([keep]). What can go wrong goes wrong before the first one is touched.
 	 */
-	fun replace( context: Context, candidate: SaveStore.Candidate, world: World = World.current( context ) ) {
-		val store = store( context, world )
-		when( store.check() ) {
-			SaveStore.Health.Ok -> snapshot( context, Backups.Reason.IMPORT, world )
-			SaveStore.Health.Missing -> Unit
-			else -> keep( context, world )
+	fun replace( context: Context, candidates: Map<World, SaveStore.Candidate> ) {
+		for( ( world, candidate ) in candidates ) {
+			Installer.upgrade( context, candidate, world )
+			when( store( context, world ).check() ) {
+				SaveStore.Health.Ok -> snapshot( context, Backups.Reason.IMPORT, world )
+				SaveStore.Health.Missing -> Unit
+				else -> keep( context, world )
+			}
 		}
-		store.replace( candidate )
+		candidates.forEach { ( world, candidate ) -> swap( context, candidate, world ) }
+	}
+
+	private fun swap( context: Context, candidate: SaveStore.Candidate, world: World ) {
+		store( context, world ).replace( candidate )
 		candidate.info?.let { ServerConf.restore( context, it.picks, world ) }
 		Account.adopt( context, ( candidate.info?.picks?.get( "account" )?.get( "group" ) as? Int )?.let { Account.Group.picked( it ) }, world )
 		// the pictures are by character number, which someone else has in this save
 		world.snapshots( context ).deleteRecursively()
 		GameSession.forget( context, world )
-		Installer.upgradeSave( context, world )
+		Installer.upgraded( context, world )
 	}
 
 	/** A save this app can't open, damaged or newer, into the backup folder: a tool or a newer app may still read it. */

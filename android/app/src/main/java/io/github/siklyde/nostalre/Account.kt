@@ -59,9 +59,7 @@ object Account {
 	 * in the [group] its backup says (null: what its database has).
 	 */
 	fun adopt( context: Context, group: Group? = null, world: World = World.current( context ) ) {
-		val name = SaveDb.open( context, world ).use { db ->
-			playerId( db )?.let { id -> db.rawQuery( "SELECT userid FROM login WHERE account_id = ?", arrayOf( id.toString() ) ).use { if( it.moveToFirst() ) it.getString( 0 ) else null } }
-		}
+		val name = userid( context, world )
 		prefs( context, world ).edit().remove( KEY_GROUP ).commit()
 		if( name == null )
 			return forget( context, world )
@@ -75,8 +73,26 @@ object Account {
 			World.entries.firstNotNullOfOrNull { name( context, it ) }?.let { setName( context, it, world ) }
 	}
 
+	/**
+	 * The save's account and the name the app logs in with are the same again, when the app was killed between the two:
+	 * the save's wins, and gets one when it has none.
+	 */
+	fun settle( context: Context ) {
+		val world = World.current( context )
+		val name = name( context, world )
+		val inSave = userid( context, world )
+		if( inSave != null && inSave != name )
+			adopt( context, world = world )
+		else if( inSave == null && name != null )
+			setName( context, name, world )
+	}
+
 	/** For a new save: the username is asked for again, which makes its account. */
 	fun forget( context: Context, world: World = World.current( context ) ) = prefs( context, world ).edit().remove( KEY_NAME ).apply()
+
+	private fun userid( context: Context, world: World ): String? = SaveDb.open( context, world ).use { db ->
+		playerId( db )?.let { id -> db.rawQuery( "SELECT userid FROM login WHERE account_id = ?", arrayOf( id.toString() ) ).use { if( it.moveToFirst() ) it.getString( 0 ) else null } }
+	}
 
 	fun id( context: Context ): Int? = SaveDb.open( context ).use { playerId( it ) }
 
