@@ -733,7 +733,7 @@ if [ "$what" = shops ] || [ "$what" = all ]; then
 	k=$(keys "$tmp/shops-c.txt")
 	check "SH5 all towns: amatsu $(nth "$tmp/shops-c.txt" 1)" "$(yes_no 'full "$tmp/shops-c.txt" 1')"
 	check "SH6 supplies only: keys $k" \
-		"$(yes_no '[ -n "$k" ] && [ "$(other_keys "$k" "potions|buff_shop|ammo_shop")" = 0 ]')"
+		"$(yes_no '[ -n "$k" ] && [ "$(other_keys "$k" "potions|buff_shop|ammo_shop|materials|catalysts")" = 0 ]')"
 
 	# loot only, with cards: loot shops alone, and the dungeon ones carry a card or two, the field ones none
 	start_servers 1 "population_engine_vendor_supplies: 0" "population_engine_vendor_gear: 0" "population_engine_vendor_cards: 1"
