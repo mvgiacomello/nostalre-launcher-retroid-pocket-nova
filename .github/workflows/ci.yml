@@ -1,0 +1,119 @@
+# The same targets as on a developer's machine: `make ci` runs all of this but the Android package.
+# Needs no game files and no secrets: the package is signed with a key made on the runner, for trying a change only.
+name: CI
+
+on:
+  push:
+    branches: [main, nova]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # full debug info fills the runner's disk
+  CARGO_PROFILE_DEV_DEBUG: 0
+  # a missing tool or build fails instead of skipping
+  TEST_STRICT: 1
+  CLIENT_PACKAGES: pkg-config libasound2-dev libx11-dev libxkbcommon-dev libwayland-dev
+
+jobs:
+  static:
+    name: Static checks and Rust tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ${{ env.CLIENT_PACKAGES }}
+      - run: rustup component add rustfmt clippy
+        working-directory: client
+      - run: rustup component add rustfmt clippy
+        working-directory: english
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            client
+            english
+      - run: scripts/lint.sh shell shellcheck actionlint python json rustfmt clippy
+      - run: make test-unit-rust
+
+  macos:
+    name: Scripts on macOS (bash 3.2)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - run: python3 -m venv out/venv && out/venv/bin/pip install -r scripts/requirements.txt
+      - run: scripts/lint.sh shell
+      - run: make test-unit-python
+
+  servers:
+    name: Units, components and login, both eras
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build sqlite3 libsqlite3-dev zlib1g-dev ${{ env.CLIENT_PACKAGES }}
+      - run: python3 -m venv out/venv && out/venv/bin/pip install -r scripts/requirements.txt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            client
+            english
+      - run: make build-host
+      - run: make test-unit-python test-unit-cpp
+      - run: make check-data
+      - run: make test-component test-integration
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: server-logs
+          path: out/test-artifacts
+          if-no-files-found: ignore
+
+  android:
+    name: Android app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build sqlite3
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Android SDK packages
+        # the NDK's version is scripts/common.sh's, the platform android/app/build.gradle.kts's
+        run: |
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370" "platforms;android-34" "build-tools;36.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+      - run: rustup target add aarch64-linux-android
+        working-directory: client
+      - run: rustup target add aarch64-linux-android
+        working-directory: english
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            client
+            english
+      - run: command -v cargo-ndk || cargo install --locked cargo-ndk
+      - run: make test-unit-kotlin
+      - run: scripts/lint.sh android
+      - run: make build-classic
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nostalre-nova-debug
+          path: out/nostalre.apk
+          retention-days: 14
+          if-no-files-found: error

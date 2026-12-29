@@ -1,0 +1,331 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "🎮  PLAY (this machine)",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "echo 'PLAY (this machine)'",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "1_play", "order": 0 }
+		},
+		{
+			"name": "▶️  Run Game + Servers…",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make run ERA=${input:era}",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "1_play", "order": 1 }
+		},
+		{
+			"name": "🖥️  Run Servers Only…",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make run-servers ERA=${input:era}",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "1_play", "order": 2 }
+		},
+		{
+			"name": "🎬  Play a Script…",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make run-script SCRIPT=${input:script}",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "1_play", "order": 3 }
+		},
+		{
+			"name": "📱  NOVA (USB)",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "echo 'NOVA (USB)'",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "2_nova", "order": 0 }
+		},
+		{
+			"name": "🚀  Build + Install (backs the save up)",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make install",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "2_nova", "order": 1 }
+		},
+		{
+			"name": "📲  Install Last Build",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make install-only",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "2_nova", "order": 2 }
+		},
+		{
+			"name": "💾  Back Up Save",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make backup-save",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "2_nova", "order": 3 }
+		},
+		{
+			"name": "🧪  End-to-End Test",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make test-device",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "2_nova", "order": 4 }
+		},
+		{
+			"name": "🗺️  Map Tour in the Running Game",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "scripts/test-map-tour-native.sh",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "2_nova", "order": 5 }
+		},
+		{
+			"name": "🔥  Skill Spam in the Running Game (frame rate)",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "scripts/test-skill-spam-native.sh",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "2_nova", "order": 6 }
+		},
+		{
+			"name": "🔨  BUILD",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "echo 'BUILD'",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "3_build", "order": 0 }
+		},
+		{
+			"name": "📦  Build App",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make build",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "3_build", "order": 1 }
+		},
+		{
+			"name": "🏰  Build App with Classic Servers",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make build-classic",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "3_build", "order": 2 }
+		},
+		{
+			"name": "⚡  Repack App (Kotlin or data only)",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make build-fast",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "3_build", "order": 3 }
+		},
+		{
+			"name": "🦀  Rebuild Client + Repack",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make build-client",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "3_build", "order": 4 }
+		},
+		{
+			"name": "🗄️  Rebuild Servers + Repack",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make build-server",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "3_build", "order": 5 }
+		},
+		{
+			"name": "🌉  Rebuild Bridge + Repack",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make build-bridge",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "3_build", "order": 6 }
+		},
+		{
+			"name": "🔤  Rebuild English Importer + Repack",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make build-english",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "3_build", "order": 7 }
+		},
+		{
+			"name": "🧪  Build Test App",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make build-test-app",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "3_build", "order": 8 }
+		},
+		{
+			"name": "🖥️  Build Host Servers and Tools",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make build-host",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "3_build", "order": 9 }
+		},
+		{
+			"name": "✅  TEST",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "echo 'TEST'",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "4_test", "order": 0 }
+		},
+		{
+			"name": "✅  All Tests (no device, no game files)",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make test",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "4_test", "order": 1 }
+		},
+		{
+			"name": "🔬  Unit Tests",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make test-unit",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "4_test", "order": 2 }
+		},
+		{
+			"name": "🔬  Unit Tests: One Kind…",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make test-unit-${input:unit}",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "4_test", "order": 3 }
+		},
+		{
+			"name": "🧩  Component Tests",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make test-component",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "4_test", "order": 4 }
+		},
+		{
+			"name": "🔗  Integration Tests (login to map)",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make test-integration",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "4_test", "order": 5 }
+		},
+		{
+			"name": "🐍  One Python Test…",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make test-unit-python TESTS=${input:tests}",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "4_test", "order": 6 }
+		},
+		{
+			"name": "🧙  Custom NPCs",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make test-custom-npcs",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "4_test", "order": 7 }
+		},
+		{
+			"name": "👥  Population Engine",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make test-population",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "4_test", "order": 8 }
+		},
+		{
+			"name": "🗃️  SQLite vs MariaDB (Docker)",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "scripts/test-sql-compat.sh",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "4_test", "order": 9 }
+		},
+		{
+			"name": "🔍  CHECK",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "echo 'CHECK'",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "5_check", "order": 0 }
+		},
+		{
+			"name": "🤖  Everything CI Runs",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make ci",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "5_check", "order": 1 }
+		},
+		{
+			"name": "🔍  Lint",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make lint",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "5_check", "order": 2 }
+		},
+		{
+			"name": "⚡  Lint (fast)",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make lint-fast",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "5_check", "order": 3 }
+		},
+		{
+			"name": "📋  Generated Tables Up to Date",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make check-data",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "5_check", "order": 4 }
+		},
+		{
+			"name": "🧰  SETUP",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "echo 'SETUP'",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "6_setup", "order": 0 }
+		},
+		{
+			"name": "🧰  Set Up This Checkout",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make setup",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "6_setup", "order": 1 }
+		},
+		{
+			"name": "🩺  What Is Missing?",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make doctor",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "6_setup", "order": 2 }
+		},
+		{
+			"name": "❓  Make Targets",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "make help",
+			"cwd": "${workspaceFolder}",
+			"presentation": { "group": "6_setup", "order": 3 }
+		}
+	],
+	"inputs": [
+		{"id": "era", "type": "pickString", "description": "Which world?", "options": ["renewal", "classic"], "default": "renewal"},
+		{"id": "unit", "type": "pickString", "description": "Which unit tests?", "options": ["python", "cpp", "rust", "kotlin"], "default": "python"},
+		{"id": "script", "type": "promptString", "description": "Script file (steps: client/client/src/script.rs)"},
+		{"id": "tests", "type": "promptString", "description": "Test module, class or method", "default": "tests.unit.test_shell"}
+	]
+}

@@ -1,0 +1,21 @@
+# The submodules are not here: they are moved by hand, with the device test (docs/upstream-sync.md)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: cargo
+    directory: /english
+    schedule: { interval: monthly }
+    groups:
+      english: { patterns: ["*"] }
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: monthly }
+    groups:
+      android: { patterns: ["*"] }
+  - package-ecosystem: pip
+    directory: /scripts
+    schedule: { interval: monthly }

@@ -12,6 +12,9 @@ SHELLCHECK_IMAGE=koalaman/shellcheck:v0.10.0
 ACTIONLINT_IMAGE=rhysd/actionlint:1.7.7
 strict=false
 if [ "${CI:-}" = true ] || [ "${LINT_STRICT:-0}" = 1 ]; then strict=true; fi
+# a CI machine's own version is whatever its image has this month: the pinned images only
+own_tools=true
+[ "${CI:-}" != true ] || own_tools=false
 failed=() skipped=()
 
 pass() { echo "ok    $1"; }
@@ -45,7 +48,7 @@ check_shell() {
 check_shellcheck() {
 	local files=() f
 	while IFS= read -r f; do files+=("$f"); done < <(own_files '*.sh')
-	if command -v shellcheck >/dev/null; then
+	if $own_tools && command -v shellcheck >/dev/null; then
 		shellcheck -S warning "${files[@]}"
 	elif has_docker; then
 		in_docker "$SHELLCHECK_IMAGE" -S warning "${files[@]}"
@@ -57,7 +60,7 @@ check_shellcheck() {
 }
 
 check_actionlint() {
-	if command -v actionlint >/dev/null; then
+	if $own_tools && command -v actionlint >/dev/null; then
 		actionlint
 	elif has_docker; then
 		in_docker "$ACTIONLINT_IMAGE" -color

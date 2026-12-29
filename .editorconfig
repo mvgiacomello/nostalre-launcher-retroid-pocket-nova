@@ -1,0 +1,24 @@
+# What the files already use. Rust follows rustfmt; the submodules have their own rules
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[{*.sh,*.kt,*.kts,*.cpp,*.json,Makefile}]
+indent_style = tab
+
+[{*.py,*.rs}]
+indent_style = space
+indent_size = 4
+
+[{*.yml,*.yaml}]
+indent_style = space
+indent_size = 2
+
+[{client,server}/**]
+indent_style = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
