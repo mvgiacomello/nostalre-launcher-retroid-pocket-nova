@@ -52,21 +52,26 @@ object GameDir {
 		archives.firstOrNull { !it.isFile }?.let {
 			return "${it.name} is not in ${dir.path}. Choose the kRO client folder itself, the one holding data.grf."
 		}
-		if( archives.none { grfVersion( it ) == 0x300 } )
-			return "This folder's data.grf is from an older client. nostalRE needs kRO's 2025-07-16 client " +
+		archives.firstOrNull { grfVersion( it ) !in listOf( 0x200, 0x300 ) }?.let {
+			return "${it.name} is not an archive nostalRE can read. It needs kRO's 2025-07-16 client " +
 				"(WARP0716's WARPGATE downloads it: see the setup guide)."
+		}
 		return null
 	}
 
 	fun valid( dir: File ): Boolean = problem( dir ) == null
 
 	/** What the folder lacks but can be played without, or null. */
-	fun warning( dir: File ): String? =
-		if( archives( dir ).none { it.name.equals( OFFICIAL, ignoreCase = true ) } )
-			"No official_data.grf in this folder: monsters, NPCs and items from other servers will be invisible. " +
-				"Download it from $OFFICIAL_URL and put it next to data.grf."
-		else
-			null
+	fun warning( dir: File ): String? {
+		val archives = archives( dir )
+		return listOfNotNull(
+			"This data.grf is in the older GRF format. Repacks of kRO's 2025-07-16 client work; a data.grf from an older client does not."
+				.takeIf { archives.none { grfVersion( it ) == 0x300 } },
+			( "No official_data.grf in this folder: monsters, NPCs and items from other servers will be invisible. " +
+				"Download it from $OFFICIAL_URL and put it next to data.grf." )
+				.takeIf { archives.none { it.name.equals( OFFICIAL, ignoreCase = true ) } },
+		).joinToString( "\n" ).ifEmpty { null }
+	}
 
 	/** A GRF's format version from its header (0x300: GRF Editor's "Event Horizon", kRO's 2025 client), or null. */
 	private fun grfVersion( file: File ): Int? = runCatching {

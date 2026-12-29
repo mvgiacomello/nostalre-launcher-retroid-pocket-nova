@@ -79,10 +79,18 @@ class GameDirTest {
 		assertTrue( GameDir.problem( dir )!!.startsWith( "rdata.grf is not in" ) )
 	}
 
-	@Test fun anOlderClientsArchiveIsRefused() {
+	@Test fun aRepackInTheOlderFormatIsAcceptedWithAWarning() {
 		val dir = tmp.newFolder()
 		grf( dir, "data.grf", 0x200 )
-		assertTrue( GameDir.problem( dir )!!.contains( "older client" ) )
+		grf( dir, "official_data.grf", 0x200 )
+		assertNull( GameDir.problem( dir ) )
+		assertTrue( GameDir.warning( dir )!!.contains( "older GRF format" ) )
+	}
+
+	@Test fun anUnreadableFormatIsRefused() {
+		val dir = tmp.newFolder()
+		grf( dir, "data.grf", 0x103 )
+		assertTrue( GameDir.problem( dir )!!.startsWith( "data.grf is not an archive" ) )
 	}
 
 	@Test fun aFileThatIsNoGrfIsRefused() {
