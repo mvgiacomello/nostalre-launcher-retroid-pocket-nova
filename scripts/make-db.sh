@@ -33,4 +33,7 @@ if $test_account; then
 	sqlite3 "$db" "INSERT INTO login (userid, user_pass, sex, email, group_id) VALUES ('tester', 'tester', 'M', 'a@a.com', 99);"
 	sqlite3 "$db" "INSERT INTO login (userid, user_pass, sex, email, group_id) VALUES ('prober', 'prober', 'M', 'a@a.com', 99);"
 fi
+# macOS's sqlite3 leaves its (emptied) log files beside the database, and build-apk.sh would pack them
+sqlite3 "$db" 'PRAGMA wal_checkpoint(TRUNCATE)' >/dev/null
+rm -f "$db-wal" "$db-shm"
 echo "Created: $db"
