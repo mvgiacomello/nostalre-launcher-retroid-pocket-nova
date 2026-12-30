@@ -37,7 +37,8 @@ inventory, equipment, skills, status, quests, party, commands and the world map.
 locked one. *Controller* can also make X lock first and attack second, and a quick press cast at the lock at once.
 
 The *Commands* page does with one press what else had to be typed: recruit or dismiss a companion, emotes, your own chat lines,
-and `@go` and a few more where the account may use them.
+and `@go` and a few more where the account may use them. Recruited companions are members of your party, so they are listed
+under *Party*. *Pet & Helpers* is your pet, homunculus and mercenary.
 
 ## Auto-fight
 
@@ -57,7 +58,14 @@ the game leaves the screen.
 | Right stick | Scroll |
 | Start | Confirm: buy or sell what is in the basket |
 
-When you die, the D-pad and A work the menu that offers to return to your save point.
+When you die, the D-pad and A work the menu that offers to return to your save point, and Start opens the chat line. Someone's
+offer to resurrect you comes over it: A accepts, B refuses. Every other question works the same way, with the D-pad between
+its buttons.
+
+On the world map the D-pad goes from map to map and names each one, A shows its minimap, and B closes the map. Your own map is
+framed; in a dungeon or a house, the map you came in from is.
+
+After a level, a button over the skill bar opens your status or skill points while you have some to spend.
 
 ## In the hub
 

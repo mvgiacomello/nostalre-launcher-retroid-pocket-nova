@@ -32,13 +32,18 @@ What this fork changes for players and builders, newest first. The original proj
 - **Your own server files:** scripts, items and settings in `server_override/` of the game folder.
 - A help page, and logs you can export from the app.
 - The English text covers the whole quest log, map banners, special pop-ups, achievements and titles.
-- Maps without a picture in the archives get a minimap drawn from the map itself.
+- Maps without a picture in the archives get a minimap drawn from the map itself, also when you walk into them.
+- A Friends page in the menu: whisper, add and remove without the old window.
 
 #### Changed
 
 - The app has its own ID, `com.nostalre.nova`, and installs beside the original.
 - Sleep no longer ends the session, and tapping the icon returns to a running game.
 - The cart is a panel like the storage, and a finger drags lists.
+- The death menu, questions and messages are dark panels with a marked choice and the buttons that press it.
+- The world map fills the screen, frames the map you are on (in a dungeon, the one you came in from) and names the one you
+  point at.
+- *Companions* in the menu is now *Pet & Helpers*. The companions you recruit are under *Party*.
 - Dialogs, menus and touch controls are laid out for a narrow 4:3 screen.
 - Frames come at an even pace, and music is decoded beside the game rather than in it.
 
@@ -53,6 +58,9 @@ What this fork changes for players and builders, newest first. The original proj
 - The sticks and triggers bring the controller's hints back after a touch, as the buttons do.
 - The D-pad alone locks only enemies, players only with Select, and a locked player's name shows.
 - The chat line and other text fields are no longer hidden by the on-screen keyboard.
+- The buttons for new status and skill points no longer cover the menu, the chat or *Start Menu*, and go away with the last point.
+- The list of what attacks you, the party and the chat each have their own place.
+- Closing the storage also closes the inventory window that opened with it.
 - A never answers a party invitation and the dialog under it at once.
 - A session that ended with the app swiped away is backed up at the next start: launchers that kill the app left it without one.
 - The hub shows map names in English as soon as the English text is installed.

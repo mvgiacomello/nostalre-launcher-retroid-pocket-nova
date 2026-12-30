@@ -12,6 +12,7 @@ The other adventurers you meet are run by the server. Some will come with you.
 - **They are back when you log in,** after a restart too, until you send them off or leave the party. One you have outgrown by
   5 levels catches up.
 - **MVPs:** they fight one that is on your party or that you attack, but start on none by themselves.
+- **In the menu** they are under *Party*. *Pet & Helpers* is for your pet, homunculus and mercenary.
 - **EXP:** on *Even Share* their kills count for you, like any party member's. The official level gap for sharing holds.
 - **They can die.** Resurrect them, or they get up beside you after a minute, or when you change map.
 - **Send one off:** with *Commands* again, or whisper `bye` or `leave`, or expel them from the party.
