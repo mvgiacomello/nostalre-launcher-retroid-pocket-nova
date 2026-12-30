@@ -23,9 +23,12 @@ class AndroidCalls(unittest.TestCase):
 
     def test_the_activity_has_what_the_client_calls(self):
         """Found by name when it is called: a renamed method builds, and then does nothing."""
-        calls = re.findall(r'call_method\(\s*&activity,\s*"(\w+)",\s*"\(Z\)V"', code(CLIENT / "client/src/away.rs"))
-        self.assertEqual(["keepScreenOn"], calls)
-        self.assertRegex(ACTIVITY.read_text(encoding="utf-8"), r"\n\tfun keepScreenOn\( on: Boolean \) = runOnUiThread")
+        call = re.compile(r'call_method\(\s*&?activity,\s*"(\w+)",\s*"(\S+)"')
+        calls = {c for p in (CLIENT / "client/src").rglob("*.rs") for c in call.findall(code(p))}
+        self.assertEqual({("keepScreenOn", "(Z)V"), ("keyboardHeight", "()I")}, calls)
+        activity = ACTIVITY.read_text(encoding="utf-8")
+        self.assertRegex(activity, r"\n\tfun keepScreenOn\( on: Boolean \) = runOnUiThread")
+        self.assertRegex(activity, r"\n\tfun keyboardHeight\(\): Int = ")
 
 
 if __name__ == "__main__":

@@ -17,6 +17,7 @@ What this fork changes for players and builders, newest first. The original proj
 - **The controller,** mostly by alvarodms: a skill bar that shows its buttons, remapping, a quick wheel, and quests, party,
   selection boxes, upgrades, death and teleport menus without touch.
 - **Target lock:** the D-pad chooses whom to fight without attacking, and the back buttons and D-pad take a job of your choice.
+- **Buttons drawn where they are:** X on top and A right as on the Nova, or the Xbox way, in *Settings*, *Controller*.
 - **Put it down:** when the game leaves the screen your character is saved and monsters leave it alone until you are back.
   When the connection is lost, the game goes back in by itself.
 - **Instances for one:** every instance lets a player in alone.
@@ -48,6 +49,10 @@ What this fork changes for players and builders, newest first. The original proj
 - Buttons that stayed pressed after a loading screen, and a wheel left open by a warp.
 - Announcements, chat and names no longer show over or through the full-screen menu; announcements wait until it closes.
 - The game starts with the controller's hints when Play was pressed with one, and shows no mouse cursor until it is moved.
+- Putting a skill or an item on the skill bar with a controller shows its three sets and their buttons, not a keyboard's keys.
+- The sticks and triggers bring the controller's hints back after a touch, as the buttons do.
+- The D-pad alone locks only enemies, players only with Select, and a locked player's name shows.
+- The chat line and other text fields are no longer hidden by the on-screen keyboard.
 - A never answers a party invitation and the dialog under it at once.
 
 ### For builders
