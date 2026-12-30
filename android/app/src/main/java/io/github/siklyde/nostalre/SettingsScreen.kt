@@ -425,7 +425,7 @@ class SettingsScreen(
 			GameConfig.pickLook( context, look )
 			refresh()
 		}
-	} + stepRow( "Frame rate", "Frames a second, with the screen's refresh rate to match. 120 is the smoothest, and drains the battery fastest.",
+	} + stepRow( "Frame rate", "Frames a second, with the screen's refresh rate to match. 120 is the smoothest and drains the battery fastest; Enhanced gets to about 85.",
 		GameConfig.FRAME_RATES, 60, { "$it" }, { GameConfig.frameRate( context ) } ) { GameConfig.setFrameRate( context, it ) }
 
 	private fun worldRows() = World.choices( context ).map { world ->
