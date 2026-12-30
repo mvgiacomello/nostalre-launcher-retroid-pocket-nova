@@ -96,12 +96,15 @@ class Hub(
 		addView( traits )
 		addView( traitsNote )
 	}
-	private val place = Ui.text( context, 14f ).fit( 10, 14 )
+	private val place = Ui.text( context, 14f ).fit( 10, 14 ).apply {
+		maxLines = 2
+		ellipsize = TextUtils.TruncateAt.END
+	}
 	private val zeny = Ui.text( context, 14f, Ui.GOLD, Ui.bold( context ) )
 	private val played = Ui.text( context, 12f, Ui.DIM )
 	private val statsColumn = LinearLayout( context ).apply { orientation = LinearLayout.VERTICAL }
 	private val placeColumn = LinearLayout( context ).apply { orientation = LinearLayout.VERTICAL }
-	private val help = Ui.text( context, 13f ).fit( 10, 13 )
+	private val help = Ui.text( context, 13f ).fit( 10, 13 ).apply { ellipsize = TextUtils.TruncateAt.END }
 	private val playHint = Ui.hint( context, listOf( "A" ), "Play", primary = true ) { primary() }
 	private val deleteHint = Ui.hint( context, listOf( "Y" ), "Delete" ) { characters.getOrNull( selected )?.let { confirmDelete( it ) } }
 	private val message = Ui.text( context, 18f, Ui.MUTED ).apply { gravity = Gravity.CENTER }
@@ -314,10 +317,12 @@ class Hub(
 		place.text = map
 		zeny.text = "${"%,d".format( character.zeny )} z"
 		played.text = playedAgo( character.lastLogin )
+		// a map's long name goes on in a second line; the rest is a line, smaller if it must
+		help.maxLines = if( gameOpen || fileProblems.isNotEmpty() ) 1 else 2
 		help.text = when {
 			gameOpen -> "Your game is still open: go back to it."
 			fileProblems.isNotEmpty() -> "${fileProblems.size} server file problem${if( fileProblems.size == 1 ) "" else "s"}: see Settings"
-			else -> "Enter $map as ${character.name}."
+			else -> "Enter $map"
 		}
 	}
 
@@ -326,6 +331,7 @@ class Hub(
 		job.text = "${SLOTS - characters.size} of $SLOTS slots free"
 		levels.text = ""
 		listOf( hp, sp, ap ).forEach { it.visibility = View.GONE }
+		help.maxLines = 1
 		statsColumn.visibility = View.INVISIBLE
 		placeColumn.visibility = View.INVISIBLE
 		help.text = if( gameOpen ) "Your game is still open: go back to it." else if( world == World.RENEWAL ) "Make a Human or a Doram in a free slot." else "Make a character in a free slot."

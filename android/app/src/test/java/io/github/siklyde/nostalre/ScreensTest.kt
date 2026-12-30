@@ -308,6 +308,20 @@ class ScreensTest {
 		assertEquals( "the end is not cut off", 1, text( "1 server file problem: see Settings" ).lineCount )
 	}
 
+	/** What Continue does, and where the character was, are said to their end: a long map name was cut off. */
+	@Test fun theHubNamesTheMapItEntersWhole() {
+		File( activity.filesDir, "mapnametable.txt" ).writeText( "prontera.rsw#Prontera, Capital of Rune Midgard#\n" )
+		hubFits( "hub-long-map", "Play" )
+		val named = texts().filter { "Prontera, Capital" in it.text }
+		assertEquals( 2, named.size )
+		for( said in named ) {
+			val shown = minOf( said.layout.lineCount, said.maxLines )
+			assertEquals( "\"${said.text}\" is cut off", said.text.length, said.layout.getLineEnd( shown - 1 ) )
+			assertEquals( 0, said.layout.getEllipsisCount( shown - 1 ) )
+			assertTrue( "no room for $shown lines", said.height >= said.layout.getLineBottom( shown - 1 ) )
+		}
+	}
+
 	private fun hubFits( picture: String, vararg labels: String ) {
 		assumeTrue( "the APK's assets are not staged", runCatching { activity.assets.open( "ragnarok.db" ).close() }.isSuccess )
 		Installer.createSave( activity )
