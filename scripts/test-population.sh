@@ -1044,8 +1044,12 @@ if [ "$what" = parties ] || [ "$what" = all ]; then
 	# logging out ends the join
 	room_stay=""
 	if grep -q 'chatroom-join:OWNER_AID\[,SECONDS\]' "$CLIENT/lib/network/examples/session_probe.rs"; then room_stay=,20; fi
-	probe "$tmp/pt-h.txt" --social "say:@warp ve_fild03 ${camp/,/ }" --social wait:12 \
-		--social "chatroom-join:$leader$room_stay" --social wait:4 --seconds 1
+	# the leader closes the room for a moment to fight: knock again, as a player would
+	for try in 1 2 3 4; do
+		probe "$tmp/pt-h.txt" --social "say:@warp ve_fild03 ${camp/,/ }" --social wait:12 \
+			--social "chatroom-join:$leader$room_stay" --social wait:4 --seconds 1
+		grep -aq "no entering the room" "$tmp/pt-h.txt" || break
+	done
 	[ -z "${POP_KEEP:-}" ] || { rm -rf "$work/parties-last"; cp -r "$tmp" "$work/parties-last"; }
 	if [ -n "$room_stay" ]; then
 		check "PT2b in the leader's room ('${leader_name:-?}') the player is taken in: welcomed, the party list holds the camp" \
