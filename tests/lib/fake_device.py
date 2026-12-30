@@ -122,7 +122,7 @@ class FakeDevice:
         """deaf: adb is there and the device answers nothing useful; checkpoint: the save changes as it is copied"""
         (self.root / name).write_text("")
 
-    def save(self, world="", characters=("Toti",)):
+    def save(self, world="", characters=("Alma",)):
         folder = self.root / "data" / "files" / "save" / world
         folder.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(folder / "ragnarok.db") as db:

@@ -45,9 +45,9 @@ class MakeDb(unittest.TestCase):
 
     def test_never_replaces_characters_unasked(self):
         self.make()
-        self.sql("INSERT INTO `char` (account_id, name) VALUES (2000000, 'Toti')")
+        self.sql("INSERT INTO `char` (account_id, name) VALUES (2000000, 'Alma')")
         self.assertNotEqual(self.make().returncode, 0)
-        self.assertEqual(self.sql("SELECT name FROM `char`"), [("Toti",)])
+        self.assertEqual(self.sql("SELECT name FROM `char`"), [("Alma",)])
         self.assertEqual(self.make("--force").returncode, 0)
         self.assertEqual(self.sql("SELECT name FROM `char`"), [])
 

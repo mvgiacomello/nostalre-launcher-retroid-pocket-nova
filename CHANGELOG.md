@@ -71,6 +71,10 @@ What this fork changes for players and builders, newest first. The original proj
 - A never answers a party invitation and the dialog under it at once.
 - A session that ended with the app swiped away is backed up at the next start: launchers that kill the app left it without one.
 - The hub shows map names in English as soon as the English text is installed.
+- When the device is full and a save fails, quest steps and other script variables are saved again later, in their order.
+- Companions come back with the name they had, AI players wear only clothes colours that exist, and one carried off by a
+  Snatch is no longer replaced by somebody else.
+- Logging in shows no version or welcome lines of the server software, and the Academy's tips name the sticks and triggers.
 
 ### For builders
 

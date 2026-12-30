@@ -140,7 +140,7 @@ class Backup(DeviceCase):
         folder = pathlib.Path(result.stdout.splitlines()[-1])
         self.assertIn("2 characters: Old, Older", (folder / "characters.txt").read_text())
         with sqlite3.connect(folder / "save" / "ragnarok.db") as db:
-            self.assertEqual(db.execute("SELECT name FROM char").fetchall(), [("Toti",)])
+            self.assertEqual(db.execute("SELECT name FROM char").fetchall(), [("Alma",)])
         db.close()
 
     def test_a_broken_copy_is_no_backup(self):
@@ -156,7 +156,7 @@ class Backup(DeviceCase):
         self.device.flag("checkpoint")
         result = self.script("backup-save.sh")
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("2 characters: Toti, JustMade", result.stdout)
+        self.assertIn("2 characters: Alma, JustMade", result.stdout)
 
     def test_no_answer_is_not_no_save(self):
         self.device.save()
