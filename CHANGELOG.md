@@ -3,7 +3,7 @@
 What this fork changes for players and builders, newest first. The original project's changes are in
 [its releases](https://github.com/si-klyde/nostalre-launcher/releases).
 
-## Unreleased
+## 1.0.0 (2026-12-30)
 
 ### For players
 
@@ -98,6 +98,7 @@ What this fork changes for players and builders, newest first. The original proj
 - `make install` backs the save up before it updates the app; `make backup-save` does only that.
 - `make release` and a workflow that drafts releases from tags; `make upstream` and a weekly report of what is new there.
 - Guides for people and for Claude, with agents and skills for the common jobs.
+- An interactive overview of the three repositories in one offline file, `docs/nostalre-nova-v1.0.0.html`.
 
 #### Changed
 
