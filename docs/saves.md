@@ -17,8 +17,8 @@ Characters cannot move between the two worlds.
   (`saves-classic` for Classic), which stays if the app is uninstalled. It keeps the newest six, the last one of each of the
   last seven days you played, and the last four from before an update or import.
 - **By you:** *Settings*, *Save*, *Export* writes the characters and server settings of every world into one file, to keep or to
-  take to another device. The controller layout, the look and `server_override/` stay on this one.
-  *Import* reads it back, and *Backups* goes back to an automatic one.
+  take to another device. The controller layout, the camera, the touch controls, the look and `server_override/`
+  stay on this one. *Import* reads it back, and *Backups* goes back to an automatic one.
 - **By this repository:** `make backup-save` copies the save of both worlds and the client's settings to `backups/` on your
   computer, and checks every database. `make install` does this before each update and stops if it fails.
 

@@ -2,9 +2,9 @@
 
 The other adventurers you meet are run by the server. Some will come with you.
 
-- **Invite one:** *Commands* in the menu recruits the player you locked, or one nearby. Or right-click them and invite them, or
-  whisper `party` to them; without a party of your own, the whisper makes one. Up to three come along: *Settings*, *AI Players*,
-  *Companions* sets 0 to 5.
+- **Invite one:** *Commands* in the menu recruits the player you locked, or one nearby. Or lock them with Select and
+  D-pad left or right, press A and invite them, or whisper `party` to them; without a party of your own, the whisper makes
+  one. Up to three come along: *Settings*, *AI Players*, *Companions* sets 0 to 5.
 - **Or hire one:** the Recruiter in Prontera (147, 190) sends a tank, a healer or a damage dealer of your level, and makes the
   party when you have none.
 - **They follow you,** across maps and into instances, and fight, heal and buff as their class does. They

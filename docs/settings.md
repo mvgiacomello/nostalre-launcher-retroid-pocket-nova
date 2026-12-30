@@ -30,7 +30,7 @@ Asked at the first start, changed at any time. A style only sets these values; c
 | NPCs | On at first: Job Master, Warper, Healer, Stylist, Reset Girl, Arena Manager. Off at first: Platinum Skills, Mount Rental, Shop Street, Card Remover, Item Signer, Booster Event |
 | Extras | Seasonal event, Explorer Warper, MVP Room, MVP Arena, MVP Ladder, Bank |
 | World | Renewal or Classic, when the app has both: [worlds](worlds.md) |
-| Look | Original, Enhanced (lighting, bloom, grass, shadows) or Battery (30 frames a second), and the frame rate: 30, 60 or 120 ([measured](#look-and-frame-rate)) |
+| Look | Original, Enhanced (lighting, bloom, grass, shadows) or Battery (30 frames a second), the frame rate: 30, 60 or 120 ([measured](#look-and-frame-rate)), and whether the game has [touch controls](controls.md#touch) |
 | Account | Which `@commands` you may type: Player, Adventurer (the ones that suit playing alone: `@go`, `@autoloot`, `@whodrops`, `@mobinfo`) or GM (all). And *Continue at once*, which skips the hub |
 | Game text | The English text: install, update, remove |
 | Server files | Scripts, items and settings of your own for the servers: [your own NPCs](custom-npcs.md) |
@@ -42,8 +42,10 @@ The selected row explains itself at the bottom of the screen.
 ## Where they go
 
 The app writes them as rAthena settings into the servers' `conf/import/` at every start, never into the shipped files. What
-the game itself offers (sound, graphics, windows, controller) is in the client's `config.json`; every key is described in
-`client/docs/configuration.md`. To add a setting, see the `add-server-setting` skill in `.claude/skills/`.
+the game itself offers (sound, graphics, windows, controller, [camera](controls.md#camera)) is in the client's `config.json`;
+every key is described in `client/docs/configuration.md`. Look and *Touch controls* are in both: a choice in the hub goes to
+the next game once, and what you then change in the game stays. To add a setting, see the `add-server-setting` skill in
+`.claude/skills/`.
 
 ## Look and frame rate
 

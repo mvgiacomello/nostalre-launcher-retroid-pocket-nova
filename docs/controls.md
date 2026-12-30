@@ -12,23 +12,57 @@ buttons and the D-pad do in the field, and has two settings that are easy to mix
 | Button | Does |
 | --- | --- |
 | Left stick | Walk |
-| Right stick | Move the cursor. It goes away when you walk on, or play on with the controller after a mouse or a finger |
-| A / B | Left click / right click, at the cursor |
+| Right stick | Turn and tilt the camera; with the [mouse cursor](#the-mouse-cursor) on, move that |
+| A | Act on the locked target, else on [what is nearest](#a-without-a-cursor) |
+| B | Close what is open, else let the locked target go |
+| Select + B | The menu of the locked player |
 | X | Attack the locked target, else the nearest monster |
 | D-pad left / right | Lock the enemy to that side, without attacking it; with Select, a player instead |
-| B | also lets a locked target go |
 | D-pad up / down | The world map / the skill bar's slot 2 |
-| M1, M2 (on the back) | The skill bar's slot 1 / sit down, stand up |
+| M1 (on the back) | The mouse cursor on or off. Select + R3 does the same, whatever M1 is set to |
+| M2 (on the back) | The [camera](#camera): from above, or behind your character |
 | Y | Pick up the nearest item, or talk to the nearest NPC |
 | L1, R1 or both, held, with A, B, X or Y | Use a slot of the skill bar |
 | Select + L1 / R1 | The skill bar's previous or next set |
 | L2 / R2 | Turn the camera; with Select held, tilt it |
 | Select + D-pad up / down | Zoom |
-| R3 | Camera back to normal |
+| R3 | Camera back to normal; in third person, behind your character |
 | L3 | Sit down, stand up |
 | Start | The menu |
 | Select + Start | The chat line |
 | Select, held alone | The wheel: point with the right stick, let go to open |
+
+### A without a cursor
+
+- **With a target locked:** it attacks an enemy, opens a player's shop, and shows any other player's menu (invite, trade...).
+- **With none:** it takes the nearest of an item on the floor, an NPC to talk to, an NPC's waiting room, and a monster to
+  attack.
+
+For a moment after a dialog or a shop closes A does nothing, so that the press that ends a talk does not start it again.
+
+### The mouse cursor
+
+Some windows are still the old ones, made for a mouse. The D-pad goes through most of them, with A to click and B to close.
+For the rest press M1: the right stick then moves the cursor, A is its left click and B its right click. M1 again puts it
+away, and the right stick is the camera's again.
+
+It comes by itself where nothing else would do: trading, stocking a shop, a player's shop, the mailbox, placing a trap, a
+companion's skill, catching a pet. It goes when that is over. The login and character screens always have it.
+
+### Camera
+
+*Menu*, *Settings*, *Gameplay*, *Camera*:
+
+| Setting | Does |
+| --- | --- |
+| View | *Classic*: from above. *Third person*: low behind your character. M2 switches between the two |
+| Right stick speed | How fast the right stick turns the camera, 50% to 200% |
+| Right stick up | *Look up* or *Look down* |
+| Follow | Third person turns with you as you walk. The right stick, L2 and R2 pause it |
+
+Each view keeps its own tilt and zoom while you play. The left stick walks where you push it as seen on the screen, in both.
+
+## The skill bar
 
 The skill bar has 36 slots, in three sets of twelve: four with L1, four with L1 and R1, four with R1. The row at the bottom
 shows which button fires what. To fill it, press X on a skill or an item in the menu: the three sets are shown with the buttons
@@ -73,6 +107,10 @@ The hub is the app outside the game. Each screen names its buttons at the bottom
 new one, Start opens the settings and Select a help page.
 
 ## Touch
+
+*Touch controls* turns the stick and the buttons on the screen off, for a device with a controller of its own: in the hub under
+*Settings*, *Look*, or in the game under *Settings*, *Display*. Taps on windows, dialogs, the chat line and the ground still
+work, but without a controller there is then no skill bar, camera or sitting down.
 
 Everything can also be tapped. The stick at the bottom left walks, *Attack* attacks the nearest monster with the skill bar
 around it, and *Talk* appears near an NPC. Tapping the chat line opens the keyboard,
