@@ -93,6 +93,23 @@ class GameDirTest {
 		assertTrue( GameDir.problem( dir )!!.startsWith( "data.grf is not an archive" ) )
 	}
 
+	@Test fun anExtraArchiveInAnOldFormatDoesNotRefuseTheFolder() {
+		val dir = tmp.newFolder()
+		File( dir, "DATA.INI" ).writeText( "[Data]\n1=data.grf\n2=old.grf\n3=notes.grf\n" )
+		grf( dir, "data.grf" )
+		grf( dir, "old.grf", 0x103 )
+		File( dir, "notes.grf" ).writeText( "not an archive" )
+		assertNull( GameDir.problem( dir ) )
+	}
+
+	@Test fun aFirstArchiveThatIsNoGrfIsRefusedWhateverFollows() {
+		val dir = tmp.newFolder()
+		File( dir, "DATA.INI" ).writeText( "[Data]\n1=notes.grf\n2=data.grf\n" )
+		File( dir, "notes.grf" ).writeText( "not an archive" )
+		grf( dir, "data.grf" )
+		assertTrue( GameDir.problem( dir )!!.startsWith( "notes.grf is not an archive" ) )
+	}
+
 	@Test fun aFileThatIsNoGrfIsRefused() {
 		val dir = tmp.newFolder()
 		File( dir, "data.grf" ).writeText( "not an archive" )

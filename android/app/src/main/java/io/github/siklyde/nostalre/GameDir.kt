@@ -66,7 +66,9 @@ object GameDir {
 		archives.firstOrNull { !it.isFile }?.let {
 			return "${it.name} is not in ${dir.path}. Choose the kRO client folder itself, the one holding data.grf."
 		}
-		archives.firstOrNull { grfVersion( it ) !in listOf( 0x200, 0x300 ) }?.let {
+		// The client cannot start without the first archive, but skips a later one it cannot open.
+		val first = archives.first()
+		first.takeIf { grfVersion( it ) == null || archives.none { grf -> grfVersion( grf ) in listOf( 0x200, 0x300 ) } }?.let {
 			return "${it.name} is not an archive nostalRE can read. It needs kRO's 2025-07-16 client " +
 				"(WARP0716's WARPGATE downloads it: see the setup guide)."
 		}
