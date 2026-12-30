@@ -15,7 +15,7 @@ buttons and the D-pad do in the field, and has two settings that are easy to mix
 | Right stick | Turn and tilt the camera; with the [mouse cursor](#the-mouse-cursor) on, move that |
 | A | Act on the locked target, else on [what is nearest](#a-without-a-cursor) |
 | B | Close what is open, else let the locked target go |
-| Select + B | The menu of the locked player |
+| Select + B | The menu of the locked player; in a shop or the storage, what the picked item is |
 | X | Attack the locked target, else the nearest monster |
 | D-pad left / right | Lock the enemy to that side, without attacking it; with Select, a player instead |
 | D-pad up / down | The world map / the skill bar's slot 2 |
