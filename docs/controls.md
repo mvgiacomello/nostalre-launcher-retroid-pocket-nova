@@ -62,8 +62,8 @@ When you die, the D-pad and A work the menu that offers to return to your save p
 offer to resurrect you comes over it: A accepts, B refuses. Every other question works the same way, with the D-pad between
 its buttons.
 
-On the world map the D-pad goes from map to map and names each one, A shows its minimap, and B closes the map. Your own map is
-framed; in a dungeon or a house, the map you came in from is.
+On the world map the D-pad goes from map to map and names each one, A shows its minimap, and B closes the map. Nothing
+attacks or casts until then. Your own map is framed; in a dungeon or a house, the map you came in from is.
 
 After a level, a button over the skill bar opens your status or skill points while you have some to spend.
 
