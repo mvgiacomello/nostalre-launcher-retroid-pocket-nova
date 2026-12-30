@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>nostalRE Nova</title>
-<meta name="description" content="Ragnarok Online, alone and offline, on the Retroid Pocket Nova. An unofficial, open-source fan project in development.">
+<meta name="description" content="Ragnarok Online, alone and offline, on the Retroid Pocket Nova. An unofficial, open-source fan project.">
 <meta name="theme-color" content="#ffb469">
 <meta property="og:type" content="website">
 <meta property="og:title" content="nostalRE Nova">
-<meta property="og:description" content="Ragnarok Online, alone and offline, on the Retroid Pocket Nova. An unofficial, open-source fan project in development.">
+<meta property="og:description" content="Ragnarok Online, alone and offline, on the Retroid Pocket Nova. An unofficial, open-source fan project.">
 <meta property="og:url" content="https://giacomello.me/nostalre-launcher-retroid-pocket-nova/">
 <meta property="og:image" content="https://giacomello.me/nostalre-launcher-retroid-pocket-nova/card.png">
 <meta property="og:image:alt" content="A drawing of a Retroid Pocket Nova showing a party of adventurers, in front of hills at sunset">
@@ -146,14 +146,14 @@ footer p{max-width:90ch}footer p+p{margin-top:12px}
   <div class="wrap">
     <header><nav aria-label="Page">
       <a class="me" href="#main"><img src="logo.png" alt="" width="38" height="38">nostalRE Nova</a>
-      <a href="#party">Companions</a><a href="#styles">Play styles</a><a href="#state">Status</a>
+      <a href="#party">Companions</a><a href="#controls">Controls</a><a href="#styles">Play styles</a><a href="#state">Status</a>
       <a href="https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/tree/nova">GitHub</a>
     </nav></header>
     <div id="top" class="intro">
       <h1>Ragnarok Online, alone and offline, on the Retroid Pocket Nova</h1>
       <div>
         <p>One Android app holds the game, its servers and a world of AI players. Once it is set up, you need no computer, no network and no account.</p>
-        <p>An unofficial, open-source fan project. <b>In development: there is no download yet.</b> <a href="#state">See where it stands</a></p>
+        <p>An unofficial, open-source fan project. <b>The first version is finished, as source code to build yourself.</b> <a href="#state">See where it stands</a></p>
       </div>
     </div>
 
@@ -234,6 +234,16 @@ footer p{max-width:90ch}footer p+p{margin-top:12px}
   <figure><img src="settings.png" width="1280" height="960" alt="The AI Players tab of the settings: switches for AI players, parties, chat and replies, with 200 players at most and 3 companions." loading="lazy"><figcaption>The app's own settings screen, at the Nova's 4:3 size.</figcaption></figure>
 </div></section>
 
+<section class="band down" id="controls"><div class="wrap">
+  <h2>Two cameras, made for the controller</h2>
+  <ul class="steps">
+    <li><h3>From behind</h3><p>The third-person camera sits low behind your character and turns as you walk. What stands in the way opens up around you.</p></li>
+    <li><h3>From above</h3><p>The classic view is one press of M2 away. In both, the left stick walks and the right stick turns the camera.</p></li>
+    <li><h3>A cursor when you need one</h3><p>M1 shows or hides a mouse cursor for the older windows. It comes by itself for trading and the mailbox.</p></li>
+    <li><h3>A clear screen</h3><p>Turn the on-screen stick and buttons off. Tapping windows and the ground still works.</p></li>
+  </ul>
+</div></section>
+
 <section class="band" id="styles"><div class="wrap">
   <h2>Choose how fast you want to go</h2>
   <p class="lead">You pick a play style at the first start. Every number in it can be changed later.</p>
@@ -270,12 +280,13 @@ footer p{max-width:90ch}footer p+p{margin-top:12px}
 
 <section class="band" id="state"><div class="wrap">
   <h2>Where it stands</h2>
-  <p class="lead">This page describes the first version, which is close to finished.</p>
+  <p class="lead">The first version is finished, and runs on a Retroid Pocket Nova. It is public as source code.</p>
   <div class="state">
     <div><h3>Today</h3><ul>
       <li>The features on this page are in the public code, on the <code>nova</code> branch.</li>
-      <li>Test versions have run on a Nova: playing with the buttons, menus, the world map, AI players and backups. Long play and the Classic world still need more of it.</li>
-      <li>Walking through a town full of AI players, the <i>Original</i> look and the <i>Enhanced</i> look both hold 60 frames a second. <a href="https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/blob/nova/docs/settings.md#look-and-frame-rate">See the measurements</a>.</li>
+      <li>Tried on a Nova: both cameras and worlds, the buttons, menus, the world map, AI players and backups. It still needs long play, and nobody has played Classic through.</li>
+      <li>Trading, catching pets, companion skills and refining have not been tried there with the buttons alone.</li>
+      <li>Walking through a town full of AI players, the <i>Original</i> look and the <i>Enhanced</i> look both hold 60 frames a second, with either camera. The first seconds on a new map can dip. <a href="https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/blob/nova/docs/settings.md#look-and-frame-rate">See the measurements</a>.</li>
       <li>There is no APK to download. You can <a href="https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/blob/nova/docs/development.md">build it yourself</a>.</li></ul></div>
     <div><h3>What you will need</h3><ul>
       <li>A Retroid Pocket Nova. Other 64-bit ARM devices with Android 11 or later may work, but they are not the target.</li>
