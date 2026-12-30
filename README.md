@@ -13,8 +13,8 @@ characters live on the device. This is a fork of [nostalRE](https://github.com/s
 [si-klyde](https://github.com/si-klyde), who built the client, the app and the offline servers. It adds what a 4:3 handheld
 with a controller and a single player ask for, and carries work by [alvarodms](https://github.com/alvarodms/nostalre).
 
-It is a personal project. The first version runs on a Retroid Pocket Nova and is public as source code; there is no APK to
-download yet. It is not affiliated with Gravity or Retroid, and **no game files are included**: you bring your own.
+It is a personal project, made for and tried on a Retroid Pocket Nova. [Download the app](https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/releases/latest).
+It is not affiliated with Gravity or Retroid, and **no game files are included**: you bring your own.
 
 | | |
 | --- | --- |
@@ -39,8 +39,6 @@ download yet. It is not affiliated with Gravity or Retroid, and **no game files 
 
 ## Install
 
-There is no published build yet: [build it](#build) first, on macOS or Linux.
-
 You need an Android 11 or later device with a 64-bit ARM processor and about 5 GB free. Only the Retroid Pocket Nova is
 targeted; other handhelds may work.
 
@@ -49,8 +47,10 @@ targeted; other handhelds may work.
 2. **Add `official_data.grf`** from ROenglishRE's
    [custom officials](https://llchrisll.github.io/ROTPDocs/misc/custom_officials/) page, next to `data.grf`.
 3. **Copy that folder to the device,** or to its microSD card. The `.exe` and `.dll` files are not needed.
-4. **Install the app** (`make install`) and open it: allow access to files, choose the folder, pick a username and a play
-   style, install the English text when it offers to, and make a character.
+4. **Install the app:** open the `.apk` of the [latest release](https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/releases/latest)
+   on the device, or [build it yourself](#build).
+5. **Open it:** allow access to files, choose the folder, pick a username and a play style, install the English text when it
+   offers to, and make a character.
 
 The app only reads the game folder. Updates install over the old version. **Never uninstall to update:** that deletes your
 characters.
