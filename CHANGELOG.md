@@ -64,7 +64,8 @@ What this fork changes for players and builders, newest first. The original proj
 - The mouse cursor, the green cell under it and what it lights up go away while you play with the controller, after typing or
   a touch too. A second slot no longer lights up when you put a skill on the skill bar.
 - On the world map the D-pad starts from the map you are on.
-- Announcements have a place of their own on a dark plate, between the party and the minimap, and long ones are wrapped.
+- Announcements have a place of their own on a dark plate, between the party and the minimap, and long ones are wrapped. At
+  the 200% interface scale there is no room between the two: they go over the minimap.
 - The chat over the on-screen keyboard no longer covers the party, nor a long map name the buttons beside the minimap.
 - The hub shows the whole name of the map a character is on.
 - A never answers a party invitation and the dialog under it at once.
