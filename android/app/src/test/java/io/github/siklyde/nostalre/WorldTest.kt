@@ -280,7 +280,7 @@ class WorldTest {
 		waitFor( "Go to the Classic world?" )
 		assertEquals( "asked first", World.RENEWAL, World.current( app ) )
 		waitFor( "Go to Classic" ).performClick()
-		waitFor( "Saving" )
+		waitFor( "SAVING" )
 		Thread.sleep( 300 )
 		assertEquals( "not while the servers run", World.RENEWAL, World.current( app ) )
 		serversStop()
@@ -309,7 +309,7 @@ class WorldTest {
 		waitFor( "Leaf" )
 		MainActivity::class.java.getDeclaredMethod( "offerWorld", World::class.java, Boolean::class.java ).apply { isAccessible = true }.invoke( activity!!.get(), World.CLASSIC, true )
 		waitFor( "Stay in Renewal" ).performClick()
-		waitFor( "Restarting server" )
+		waitFor( "LOADING" )
 		serversStop()
 		waitFor( "Leaf" )
 	}

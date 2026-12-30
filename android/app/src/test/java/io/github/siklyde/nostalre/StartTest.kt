@@ -404,7 +404,8 @@ class StartTest {
 			set( ServerStatus.Stopped ) // the end of the last run, a moment before the next
 			Thread.sleep( 300 )
 			set( ServerStatus.Starting( "login-server", 1, 4 ) )
-			waitFor( "Starting servers (1/4)" )
+			Thread.sleep( 300 )
+			waitFor( "LOADING" ) // still waiting: not "did not start"
 		} finally {
 			set( ServerStatus.Failed( "char-server", ServerStatus.Reason.KEEPS_STOPPING, 6121 ) ) // ends its thread
 			waitFor( "keeps stopping" )
