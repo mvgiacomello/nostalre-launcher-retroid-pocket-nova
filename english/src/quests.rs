@@ -111,11 +111,14 @@ fn read_table(data: &[u8]) -> BTreeMap<i64, Quest> {
         .chunks_exact(6)
         .filter_map(|record| {
             let id = std::str::from_utf8(record[0]).ok()?.parse().ok()?;
-            Some((id, Quest {
-                icon: record[2].to_vec(),
-                image: record[3].to_vec(),
-                texts: [record[1], record[4], record[5]].map(<[u8]>::to_vec),
-            }))
+            Some((
+                id,
+                Quest {
+                    icon: record[2].to_vec(),
+                    image: record[3].to_vec(),
+                    texts: [record[1], record[4], record[5]].map(<[u8]>::to_vec),
+                },
+            ))
         })
         .collect()
 }
