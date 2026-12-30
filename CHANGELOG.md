@@ -60,7 +60,12 @@ What this fork changes for players and builders, newest first. The original proj
 - The chat line and other text fields are no longer hidden by the on-screen keyboard.
 - The buttons for new status and skill points no longer cover the menu, the chat or *Start Menu*, and go away with the last point.
 - The list of what attacks you, the party and the chat each have their own place.
-- Closing the storage also closes the inventory window that opened with it.
+- Closing the storage also closes the inventory window that opened with it, and it no longer shows behind the storage's page.
+- The mouse cursor, the green cell under it and what it lights up go away while you play with the controller, after typing or
+  a touch too. A second slot no longer lights up when you put a skill on the skill bar.
+- On the world map the D-pad starts from the map you are on.
+- Announcements have a place of their own on a dark plate, between the party and the minimap, and long ones are wrapped.
+- The chat over the on-screen keyboard no longer covers the party, nor a long map name the buttons beside the minimap.
 - A never answers a party invitation and the dialog under it at once.
 - A session that ended with the app swiped away is backed up at the next start: launchers that kill the app left it without one.
 - The hub shows map names in English as soon as the English text is installed.

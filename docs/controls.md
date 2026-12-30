@@ -12,7 +12,7 @@ buttons and the D-pad do in the field, and has two settings that are easy to mix
 | Button | Does |
 | --- | --- |
 | Left stick | Walk |
-| Right stick | Move the cursor |
+| Right stick | Move the cursor. It goes away when you walk on, or play on with the controller after a mouse or a finger |
 | A / B | Left click / right click, at the cursor |
 | X | Attack the locked target, else the nearest monster |
 | D-pad left / right | Lock the enemy to that side, without attacking it; with Select, a player instead |
@@ -62,7 +62,7 @@ When you die, the D-pad and A work the menu that offers to return to your save p
 offer to resurrect you comes over it: A accepts, B refuses. Every other question works the same way, with the D-pad between
 its buttons.
 
-On the world map the D-pad goes from map to map and names each one, A shows its minimap, and B closes the map. Nothing
+On the world map the D-pad goes from map to map, starting at yours, and names each one, A shows its minimap, and B closes the map. Nothing
 attacks or casts until then. Your own map is framed; in a dungeon or a house, the map you came in from is.
 
 After a level, a button over the skill bar opens your status or skill points while you have some to spend.
