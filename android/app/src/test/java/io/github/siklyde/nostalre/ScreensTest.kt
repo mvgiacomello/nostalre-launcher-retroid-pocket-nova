@@ -157,6 +157,19 @@ class ScreensTest {
 		fits( "classic extras" )
 	}
 
+	/** One screen for every wait. */
+	@Test fun theLoadingScreenIsCentred() {
+		for( title in listOf( "Loading", "Installing English text" ) ) {
+			show( Ui.loading( activity, title ) )
+			draw( "loading-${title.length}" )
+			fits( title )
+			val heading = text( title.uppercase() )
+			assertEquals( 640f, heading.x + heading.width / 2f, 2f )
+			val bar = ( root as ViewGroup ).getChildAt( 1 )
+			assertEquals( 640f, bar.x + bar.width / 2f, 2f )
+		}
+	}
+
 	/** The files in use and what the server said about them; turning them off restarts the servers without them. */
 	@Test fun theServerFilesTabSaysWhatIsWrong() {
 		val own = File( activity.cacheDir, "server_override/npc/mine" ).apply { mkdirs() }

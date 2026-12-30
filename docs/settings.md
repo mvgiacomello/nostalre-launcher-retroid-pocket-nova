@@ -62,3 +62,6 @@ was connected, so this says nothing about how long the battery lasts.
 
 The third-person camera holds the same 60 frames a second at the 60 setting, in Original and Enhanced: measured in Prontera and in
 the tall grass of a field. The first seconds after a map change can dip, into the fifties in Enhanced.
+
+The HD-2D look, in the game's *Settings*, *Graphics*, holds 60 at the 60 setting too, for 19 to 27 % more work for the graphics
+chip in Enhanced. Its battery use and heat were not measured, nor the 120 setting.

@@ -3,11 +3,14 @@ package io.github.siklyde.nostalre
 import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
 import android.view.Window
@@ -179,13 +182,45 @@ object Ui {
 	/** The label of a [hint], to change what it says. */
 	fun hintLabel( hint: LinearLayout ) = hint.getChildAt( hint.childCount - 1 ) as TextView
 
+	/** The hub's background; the client's loading screen has the same (client/lib/ui-component/src/loading). */
+	fun backdrop() = GradientDrawable( GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf( 0xFF222B42.toInt(), NIGHT, 0xFF121726.toInt() ) )
+
+	/**
+	 * The one screen for every wait: [title] as the menus write a heading, over a thin bar with a light running along
+	 * it. The client draws the same between Play and the map, so the way into the game is one screen.
+	 */
+	fun loading( context: Context, title: String = "Loading" ) = LinearLayout( context ).apply {
+		orientation = LinearLayout.VERTICAL
+		gravity = android.view.Gravity.CENTER
+		background = backdrop()
+		addView( text( context, 14f, ACCENT ).apply {
+			text = title.uppercase()
+			letterSpacing = 0.15f
+			gravity = android.view.Gravity.CENTER
+		}, LinearLayout.LayoutParams( -2, -2 ) )
+		addView( Sweep( context ), LinearLayout.LayoutParams( dp( context, 150f ), dp( context, 1.5f ) ).apply { topMargin = dp( context, 9f ) } )
+	}
+
+	/** The bar of a wait whose length nobody knows, as the client's `sweep` draws it. */
+	private class Sweep( context: Context ) : View( context ) {
+		private val light = Paint().apply { color = ACCENT }
+
+		init { setBackgroundColor( 0x33D2EAFC ) }
+
+		override fun onDraw( canvas: Canvas ) {
+			val head = SystemClock.uptimeMillis() % 1400 / 1400f * 1.3f
+			canvas.drawRect( width * ( head - 0.3f ).coerceAtLeast( 0f ), 0f, width * head.coerceAtMost( 1f ), height.toFloat(), light )
+			postInvalidateOnAnimation()
+		}
+	}
+
 	/**
 	 * A full screen of the hub, frameless like the game's menu: [title] and [corner] on the top line over a rule,
 	 * [body], then a rule over [help] and the [hints] of what the buttons do.
 	 */
 	fun screen( context: Context, title: View, corner: View?, body: View, help: View, hints: List<View> ) = LinearLayout( context ).apply {
 		orientation = LinearLayout.VERTICAL
-		background = GradientDrawable( GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf( 0xFF222B42.toInt(), NIGHT, 0xFF121726.toInt() ) )
+		background = backdrop()
 		setPadding( dp( context, 28f ), dp( context, 12f ), dp( context, 28f ), dp( context, 8f ) )
 		addView( LinearLayout( context ).apply {
 			gravity = android.view.Gravity.CENTER_VERTICAL
