@@ -46,6 +46,9 @@ What this fork changes for players and builders, newest first. The original proj
 - Game folders whose archives are all in the older 0x200 format are accepted, and encrypted entries are read.
 - NPC portraits and login pictures that were there but not found.
 - Buttons that stayed pressed after a loading screen, and a wheel left open by a warp.
+- Announcements, chat and names no longer show over or through the full-screen menu; announcements wait until it closes.
+- The game starts with the controller's hints when Play was pressed with one, and shows no mouse cursor until it is moved.
+- A never answers a party invitation and the dialog under it at once.
 
 ### For builders
 

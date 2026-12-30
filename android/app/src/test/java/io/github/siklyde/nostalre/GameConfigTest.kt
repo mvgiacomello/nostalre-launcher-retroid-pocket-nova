@@ -44,6 +44,13 @@ class GameConfigTest {
 		assertEquals( "classic", written( """{ "era": "renewal" }""", launch )["era"] )
 	}
 
+	/** Whatever the game saved the last time. */
+	@Test fun theGameIsToldWhatPlayWasPressedWith() {
+		fun launch( pad: Boolean ) = GameConfig.Launch( folder.root, null, emptyList(), "player", 150000, 60, null, pad = pad )
+		assertEquals( false, written( """{ "start_with_pad": true }""", launch( false ) )["start_with_pad"] )
+		assertEquals( true, written( """{ "start_with_pad": false }""", launch( true ) )["start_with_pad"] )
+	}
+
 	@Test fun withoutLooseFilesThereAreNone() {
 		val config = written()
 		assertEquals( JSONObject.NULL, config["data_dir"] )
@@ -86,7 +93,7 @@ class GameConfigTest {
 	/** Every key written is one the client documents (it drops the others, silently). */
 	@Test fun theClientKnowsTheKeys() {
 		val known = File( "../../client/docs/configuration.md" ).readText()
-		for( key in listOf( "custom.hd.enabled", "custom.hd.preset", "custom.hd.grass", "custom.hd.night_darkness", "custom.filtering.sprite_upscale", "frame_rate", "table_dirs" ) )
+		for( key in listOf( "custom.hd.enabled", "custom.hd.preset", "custom.hd.grass", "custom.hd.night_darkness", "custom.filtering.sprite_upscale", "frame_rate", "table_dirs", "start_with_pad" ) )
 			assertTrue( key, "`$key`" in known )
 	}
 

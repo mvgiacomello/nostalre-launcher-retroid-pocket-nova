@@ -18,13 +18,13 @@ object NativeGame {
 
 	/**
 	 * What [start] needs: the game's config ([GameConfig]) and loose files, and the last run's traces put aside.
-	 * Off the main thread: it walks the game folder's loose files.
+	 * Off the main thread: it walks the game folder's loose files. [pad]: [GameConfig.Launch.pad].
 	 */
-	fun prepare( activity: Activity, gameDir: File, charId: Int ) {
+	fun prepare( activity: Activity, gameDir: File, charId: Int, pad: Boolean ) {
 		val world = World.current( activity )
 		val data = looseFiles( activity, gameDir, world )
 		GameConfig.save( activity ) { look ->
-			GameConfig.Launch( gameDir, data, EnglishText.tableDirs( EnglishText.Dirs( activity ) ), Account.name( activity ), charId, GameConfig.frameRate( activity ), look, world )
+			GameConfig.Launch( gameDir, data, EnglishText.tableDirs( EnglishText.Dirs( activity ) ), Account.name( activity ), charId, GameConfig.frameRate( activity ), look, world, pad )
 		}
 		GameSession.played( activity, charId )
 		// a crash of the last run goes on record with its log

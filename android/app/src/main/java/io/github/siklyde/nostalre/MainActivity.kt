@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.text.InputType
@@ -65,6 +66,9 @@ class MainActivity : Activity() {
 	private var continues = false
 	/** Set while that is under way: true once the player asked for the hub instead */
 	private var stayed: AtomicBoolean? = null
+	/** The last press was a button, not a finger on the screen; so is none at all, on a handheld */
+	internal var withPad = true
+		private set
 
 	override fun onCreate( savedInstanceState: Bundle? ) {
 		super.onCreate( savedInstanceState )
@@ -527,6 +531,8 @@ class MainActivity : Activity() {
 	 * is open. [stay] turning true meanwhile leaves it at the hub.
 	 */
 	private fun play( charId: Int, stay: AtomicBoolean? = null ) {
+		// now: the screen may be touched while the servers start
+		val pad = withPad
 		if( GameSession.open( this ) )
 			return NativeGame.start( this )
 		fun waiting( message: String ) {
@@ -580,7 +586,7 @@ class MainActivity : Activity() {
 			// the game's config written here, off the main thread
 			val prepared = when {
 				!NativeGame.available( this ) -> Result.failure( IllegalStateException( "this APK has no game client" ) )
-				else -> runCatching { NativeGame.prepare( this, gameDir, charId ) }
+				else -> runCatching { NativeGame.prepare( this, gameDir, charId, pad ) }
 			}
 			runOnUiThread {
 				if( stay?.get() == true )
@@ -719,8 +725,14 @@ class MainActivity : Activity() {
 		}
 	}
 
+	override fun dispatchTouchEvent( event: MotionEvent ): Boolean {
+		withPad = false
+		return super.dispatchTouchEvent( event )
+	}
+
 	// the hub's keys: a controller, Back
 	override fun dispatchKeyEvent( event: KeyEvent ): Boolean {
+		withPad = true
 		if( hub?.onKey( event ) == true )
 			return true
 		if( stayed != null && event.keyCode in listOf( KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_START ) ) {

@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Environment
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -279,6 +280,21 @@ class StartTest {
 		Thread.sleep( 300 )
 		ShadowLooper.idleMainLooper()
 		waitFor( "CHARACTERS" )
+	}
+
+	@Test fun theHubKnowsAFingerFromAButton() {
+		save( "Leaf" )
+		installed()
+		start()
+		waitFor( "CHARACTERS" )
+		val hub = activity!!.get()
+		assertTrue( "nothing pressed yet: a handheld has its pad", hub.withPad )
+		val finger = MotionEvent.obtain( 0, 0, MotionEvent.ACTION_DOWN, 1f, 1f, 0 )
+		hub.dispatchTouchEvent( finger )
+		finger.recycle()
+		assertFalse( hub.withPad )
+		hub.dispatchKeyEvent( KeyEvent( KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT ) )
+		assertTrue( hub.withPad )
 	}
 
 	/** Coming back from the game (or anywhere) is not starting the app: it ends at the hub. */
