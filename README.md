@@ -25,6 +25,8 @@ you bring your own.
   stop in order; a save every minute. [Saves and backups](docs/saves.md)
 - **It is played with the pad.** A skill bar that shows its buttons, remapping, a quick wheel, dialogs, shops and storage
   without touch, and menus laid out for the 4:3 screen. [Controls](docs/controls.md)
+- **It has two cameras.** The classic view from above, and a third-person one behind your character; one button switches, the
+  right stick turns either. [Camera](docs/controls.md#camera)
 - **It is made for one.** Three play styles, more than fifty settings, AI players who join your party, optional NPCs and seasonal
   events. [Settings](docs/settings.md), [companions](docs/companions.md)
 - **It holds two games.** Classic (pre-renewal) beside Renewal, each with its own characters. [Worlds](docs/worlds.md)

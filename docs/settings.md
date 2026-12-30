@@ -59,3 +59,6 @@ was connected, so this says nothing about how long the battery lasts.
 | Enhanced | 60 | 60 | not measured | 39 °C |
 | Enhanced | 120 | 81 to 95 | not measured | 42 °C |
 | Battery | 30 | 30 | 15% | 37 °C |
+
+The third-person camera holds the same 60 frames a second at the 60 setting, in Original and Enhanced: measured in Prontera and in
+the tall grass of a field. The first seconds after a map change can dip, into the fifties in Enhanced.
