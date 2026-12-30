@@ -1101,6 +1101,8 @@ if [ "$what" = parties ] || [ "$what" = all ]; then
 	# a roamer killed out of the healer's sight lies there for the party's Respawn, then is up at the camp
 	# the pick comes from the last report: a roamer may walk back into the healer's sight before the kill. Then it
 	# is raised there, rightly, so pick again from a fresher report (up to 3 tries)
+	# dead when the watch ended, the player logs in at their save point, with no party to report: back to the camp
+	up+=(--social "say:@warp ve_fild03 ${camp/,/ }")
 	pick_from="$tmp/pt-b.txt"
 	for try in 1 2 3; do
 		far=$(python3 -c "$parties_py" pick "$pick_from" far)
