@@ -208,9 +208,7 @@ class RealServersTest( private val world: World ) {
 		supervisor = Supervisor( specs, ServerService.STOP_ORDER, Host(), RestartPolicy( listOf( 500 ) ) ).also { it.start() }
 		running()
 		val log = mapLoaded()
-		// the Booster's shops are read whether or not its NPC is loaded, and Classic has none of their items: no setting's doing
-		val bundled = if( world == World.CLASSIC ) listOf( "barter_parseBodyNode: Unknown item", "npc/custom/booster_barters.yml" ) else emptyList()
-		val wrong = log.lines().filter { line -> bundled.none { it in line } }.filter { line -> listOf( "[Error]", "Unknown setting", "is invalid", "script error", "not found", "duplicate" ).any { it.lowercase() in line.lowercase() } }
+		val wrong = log.lines().filter { line -> listOf( "[Error]", "Unknown setting", "is invalid", "script error", "not found", "duplicate" ).any { it.lowercase() in line.lowercase() } }
 		assertEquals( "what the map server says about them", emptyList<String>(), wrong )
 	}
 }
