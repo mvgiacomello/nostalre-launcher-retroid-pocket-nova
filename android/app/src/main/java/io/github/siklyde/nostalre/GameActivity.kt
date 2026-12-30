@@ -3,6 +3,7 @@ package io.github.siklyde.nostalre
 import android.app.NativeActivity
 import android.os.Bundle
 import android.view.ViewGroup
+import android.view.WindowManager
 
 /** NativeActivity (libnostalre_client.so, see NativeGame) full screen like the rest of the app. */
 class GameActivity : NativeActivity() {
@@ -27,5 +28,12 @@ class GameActivity : NativeActivity() {
 		super.onWindowFocusChanged( hasFocus )
 		if( hasFocus )
 			Ui.hideSystemBars( window )
+	}
+
+	/** Called by the client, from its own thread (client/src/away.rs), while somebody plays. */
+	@Suppress( "unused" )
+	fun keepScreenOn( on: Boolean ) = runOnUiThread {
+		if( on ) window.addFlags( WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON )
+		else window.clearFlags( WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON )
 	}
 }

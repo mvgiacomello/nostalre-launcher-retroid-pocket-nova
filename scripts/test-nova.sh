@@ -74,7 +74,8 @@ app_file() { adb exec-out "run-as $GAME_APP cat $1" </dev/null 2>/dev/null; }
 # the app's records of what died (ExitRecords.kt), a folder each: a server that crashed is running again a moment later,
 # and its log is a new one
 exits() { adb exec-out "run-as $GAME_APP sh -c 'cd files/logs/exits 2>/dev/null && ls'" </dev/null 2>/dev/null | tr -d '\r' || true; }
-listing() { adb shell "cd '$SHARED_BACKUPS' 2>/dev/null && find . -type f -exec md5sum {} +" </dev/null | tr -d '\r' | sort -k2; }
+# without the folder (the real app was never on this device) an empty list, not an error
+listing() { adb shell "[ -d '$SHARED_BACKUPS' ] || exit 0; cd '$SHARED_BACKUPS' && find . -type f -exec md5sum {} +" </dev/null | tr -d '\r' | sort -k2; }
 key() { adb shell input keyevent "$1" </dev/null; }
 # wait_until <seconds> <command...>
 wait_until() {
@@ -169,14 +170,17 @@ sleep 3
 shot 00-hub
 key KEYCODE_BUTTON_X
 sleep 2
-# the name's field, wherever the layout has it; without an answer, the field that has the focus
+# the name's field, wherever the layout has it. uiautomator gives up when the screen does not come to rest, and the
+# character on it moves: then where the Nova's 1280x960 has it
 field=$(adb exec-out uiautomator dump /dev/tty </dev/null 2>/dev/null | tr '>' '\n' | grep 'class="android.widget.EditText"' |
 	sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1 || true)
 if [ -n "$field" ]; then
 	read -r left top right bottom <<< "$field"
 	adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2)) </dev/null
-	sleep 1
+else
+	adb shell input tap 260 748 </dev/null
 fi
+sleep 1
 adb shell input text "$CHARACTER" </dev/null
 sleep 1
 shot 01-new-character
@@ -192,7 +196,7 @@ key KEYCODE_BUTTON_A
 game_runs() { [ -n "$(adb shell pidof "$GAME_APP:game" </dev/null | tr -d '\r')" ]; }
 wait_until 60 game_runs || stop "the game did not start"
 played() { grep -aqE 'script done|script: Quit' "$run/client.log"; }
-taken=0 end=$((SECONDS + 420))
+taken=0 end=$((SECONDS + 420)) arrive=$((SECONDS + 60))
 while :; do
 	app_file files/client.log > "$run/client.log" || true
 	# one screenshot per "script shot" line, as it comes
@@ -209,6 +213,7 @@ while :; do
 		played || stop "the game ended before its script did"
 		break
 	fi
+	[ "$taken" -gt 0 ] || [ $SECONDS -lt $arrive ] || stop "the game did not get past its loading screen in a minute"
 	[ $SECONDS -lt $end ] || stop "the script did not finish in 7 minutes"
 	sleep 0.3
 done
