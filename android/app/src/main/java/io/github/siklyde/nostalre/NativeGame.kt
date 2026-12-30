@@ -23,8 +23,8 @@ object NativeGame {
 	fun prepare( activity: Activity, gameDir: File, charId: Int, pad: Boolean ) {
 		val world = World.current( activity )
 		val data = looseFiles( activity, gameDir, world )
-		GameConfig.save( activity ) { look ->
-			GameConfig.Launch( gameDir, data, EnglishText.tableDirs( EnglishText.Dirs( activity ) ), Account.name( activity ), charId, GameConfig.frameRate( activity ), look, world, pad )
+		GameConfig.save( activity ) { look, touchControls ->
+			GameConfig.Launch( gameDir, data, EnglishText.tableDirs( EnglishText.Dirs( activity ) ), Account.name( activity ), charId, GameConfig.frameRate( activity ), look, world, pad, touchControls )
 		}
 		GameSession.played( activity, charId )
 		// a crash of the last run goes on record with its log

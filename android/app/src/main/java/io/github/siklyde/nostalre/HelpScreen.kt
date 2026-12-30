@@ -16,9 +16,9 @@ class HelpScreen( private val context: Context, private val onClose: () -> Unit 
 		// the client's defaults (its gamepad.rs); the game's Controller page changes them
 		val CONTROLS = listOf(
 			listOf( "L stick" ) to "Walk",
-			listOf( "R stick" ) to "Move the cursor, scroll lists",
-			listOf( "A" ) to "Click, OK",
-			listOf( "B" ) to "Right-click, back",
+			listOf( "R stick" ) to "Turn the camera, scroll lists",
+			listOf( "A" ) to "Use the target or the nearest, OK",
+			listOf( "B" ) to "Back, let the target go",
 			listOf( "X" ) to "Attack the nearest monster",
 			listOf( "Y" ) to "Pick up, or talk to the nearest NPC",
 			listOf( "L1", "R1" ) to "Hold + A, B, X or Y: a skill",
@@ -27,6 +27,8 @@ class HelpScreen( private val context: Context, private val onClose: () -> Unit 
 			listOf( "SEL", "✥" ) to "up or down: zoom",
 			listOf( "R3" ) to "Camera back to normal",
 			listOf( "L3" ) to "Sit, stand up",
+			listOf( "M1" ) to "Mouse cursor on or off",
+			listOf( "M2" ) to "Camera above or behind you",
 			listOf( "≡" ) to "The menu",
 			listOf( "SEL" ) to "Hold: the wheel, R stick picks",
 		)
@@ -53,9 +55,9 @@ class HelpScreen( private val context: Context, private val onClose: () -> Unit 
 				"changes your job at the right level, the Stylist your looks, and the Reset Girl gives stat and skill points back. In Morroc " +
 				"the Arena Manager runs fights against AI players. Each can be turned off, and more turned on, in Settings: NPCs and Extras." )
 			section( "COMPANIONS" )
-			text( "The other adventurers are run by the server, and will join you: whisper \"party\" to one, or right-click them and invite " +
-				"them. They follow you across maps, fight and heal as their job does, and get up by themselves after dying. Whisper \"bye\" " +
-				"to send one off. How many can come is in Settings, AI Players." )
+			text( "The other adventurers are run by the server, and will join you: whisper \"party\" to one, or lock them with Select + D-pad, " +
+				"then press A and invite them. They follow you across maps, fight and heal as their job does, and get up by themselves after " +
+				"dying. Whisper \"bye\" to send one off. How many can come is in Settings, AI Players." )
 			section( "BEING AWAY" )
 			text( "Put the device to sleep or go to another app at any time: the game stays open and your character is saved every minute. " +
 				"Sit down in a town first if monsters are about. Your characters are also backed up after each session (Settings, Save)." )

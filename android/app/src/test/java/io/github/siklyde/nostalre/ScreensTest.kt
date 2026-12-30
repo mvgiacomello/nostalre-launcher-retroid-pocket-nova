@@ -275,13 +275,37 @@ class ScreensTest {
 		GameConfig.pickLook( activity, Look.ENHANCED )
 		val looks = mutableListOf<Look?>()
 		repeat( 2 ) {
-			GameConfig.save( activity ) { look ->
+			GameConfig.save( activity ) { look, _ ->
 				looks += look
 				GameConfig.Launch( File( "/game" ), null, emptyList(), "player", 1, GameConfig.frameRate( activity ), look )
 			}
 		}
 		assertEquals( listOf( Look.ENHANCED, null ), looks )
 		assertEquals( Look.ENHANCED, GameConfig.look( activity ) )
+	}
+
+	/** Off in the hub goes to the next game, once: turned on again in the game, it stays on, and the hub shows it. */
+	@Test fun thePickedTouchControlsAreWrittenOnce() {
+		val config = GameConfig.file( activity ).apply { parentFile!!.mkdirs() }
+		val screen = settings()
+		open( screen, "Look" )
+		repeat( 4 ) { press( screen, KeyEvent.KEYCODE_DPAD_DOWN ) }
+		assertTrue( "on at first", GameConfig.touchControls( activity ) )
+		press( screen, KeyEvent.KEYCODE_BUTTON_A )
+		assertFalse( GameConfig.touchControls( activity ) )
+		draw( "settings-touch-controls" )
+		fits( "touch controls" )
+		press( screen, KeyEvent.KEYCODE_BUTTON_B )
+		assertEquals( "no server restart for it", false, closed )
+		fun play() = GameConfig.save( activity ) { look, touch ->
+			GameConfig.Launch( File( "/game" ), null, emptyList(), "player", 1, 60, look, touchControls = touch )
+		}
+		play()
+		assertEquals( false, GameConfig.read( activity )["touch_controls"] )
+		config.writeText( GameConfig.read( activity ).put( "touch_controls", true ).toString() )
+		play()
+		assertEquals( true, GameConfig.read( activity )["touch_controls"] )
+		assertTrue( GameConfig.touchControls( activity ) )
 	}
 
 	/** With the longest username, and English still to install: all that the top line can hold. */

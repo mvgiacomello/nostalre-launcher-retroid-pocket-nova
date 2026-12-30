@@ -51,6 +51,15 @@ class GameConfigTest {
 		assertEquals( true, written( """{ "start_with_pad": false }""", launch( true ) )["start_with_pad"] )
 	}
 
+	/** Only a choice made in the hub is written: the game has the same setting. */
+	@Test fun theTouchControlsAreLeftToTheGameUnlessPicked() {
+		fun launch( picked: Boolean? ) = GameConfig.Launch( folder.root, null, emptyList(), "player", 150000, 60, null, touchControls = picked )
+		assertNull( "the client's own default", written( launch = launch( null ) ).opt( "touch_controls" ) )
+		assertEquals( false, written( """{ "touch_controls": false }""", launch( null ) )["touch_controls"] )
+		assertEquals( true, written( """{ "touch_controls": false }""", launch( true ) )["touch_controls"] )
+		assertEquals( false, written( """{ "touch_controls": true }""", launch( false ) )["touch_controls"] )
+	}
+
 	@Test fun withoutLooseFilesThereAreNone() {
 		val config = written()
 		assertEquals( JSONObject.NULL, config["data_dir"] )
@@ -93,7 +102,7 @@ class GameConfigTest {
 	/** Every key written is one the client documents (it drops the others, silently). */
 	@Test fun theClientKnowsTheKeys() {
 		val known = File( "../../client/docs/configuration.md" ).readText()
-		for( key in listOf( "custom.hd.enabled", "custom.hd.preset", "custom.hd.grass", "custom.hd.night_darkness", "custom.filtering.sprite_upscale", "frame_rate", "table_dirs", "start_with_pad" ) )
+		for( key in listOf( "custom.hd.enabled", "custom.hd.preset", "custom.hd.grass", "custom.hd.night_darkness", "custom.filtering.sprite_upscale", "frame_rate", "table_dirs", "start_with_pad", "touch_controls" ) )
 			assertTrue( key, "`$key`" in known )
 	}
 

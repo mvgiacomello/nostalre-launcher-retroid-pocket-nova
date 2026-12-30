@@ -48,6 +48,7 @@ object GameConfig {
 	private const val DEFAULT_FRAME_RATE = 60
 	private const val KEY_FRAME_RATE = "frame_rate"
 	private const val KEY_LOOK = "look"
+	private const val KEY_TOUCH_CONTROLS = "touch_controls"
 
 	/** What the app decides for one run of the game. */
 	class Launch(
@@ -64,6 +65,8 @@ object GameConfig {
 		val world: World = World.RENEWAL,
 		/** Play was not pressed with a finger: the game starts with the controller's hints and no on-screen controls */
 		val pad: Boolean = true,
+		/** The on-screen stick and buttons: picked since the last run, else null, as with [look] */
+		val touchControls: Boolean? = null,
 	)
 
 	fun file( context: Context ) = File( context.filesDir, "config.json" )
@@ -95,6 +98,7 @@ object GameConfig {
 			config.put( "auto_reconnect", true )
 		config.put( "frame_rate", launch.frameRate )
 		launch.look?.apply( config )
+		launch.touchControls?.let { config.put( KEY_TOUCH_CONTROLS, it ) }
 		teleportPicksLevel( config )
 	}
 
@@ -120,15 +124,25 @@ object GameConfig {
 	fun pickLook( context: Context, look: Look ) =
 		prefs( context ).edit().putString( KEY_LOOK, look.name ).putInt( KEY_FRAME_RATE, look.frameRate ).apply()
 
-	/** Off the main thread: it writes the file. [launch] gets the look to apply, if one was picked. */
-	fun save( context: Context, launch: ( look: Look? ) -> Launch ) {
+	/** Whether the next game has its on-screen controls: picked in the hub, or as the last one left its [config]. */
+	fun touchControls( context: Context, config: JSONObject = read( context ) ): Boolean =
+		pickedTouchControls( context ) ?: config.optBoolean( KEY_TOUCH_CONTROLS, true )
+
+	/** For the next game, as [pickLook]. */
+	fun pickTouchControls( context: Context, on: Boolean ) = prefs( context ).edit().putBoolean( KEY_TOUCH_CONTROLS, on ).apply()
+
+	/** Off the main thread: it writes the file. [launch] gets the look and the touch controls to apply, where picked. */
+	fun save( context: Context, launch: ( look: Look?, touchControls: Boolean? ) -> Launch ) {
 		val config = read( context )
-		write( config, launch( pickedLook( context ) ) )
+		write( config, launch( pickedLook( context ), pickedTouchControls( context ) ) )
 		file( context ).writeText( config.toString( 2 ) )
-		prefs( context ).edit().remove( KEY_LOOK ).apply()
+		prefs( context ).edit().remove( KEY_LOOK ).remove( KEY_TOUCH_CONTROLS ).apply()
 	}
 
 	private fun pickedLook( context: Context ): Look? = prefs( context ).getString( KEY_LOOK, null )?.let { name -> Look.entries.firstOrNull { it.name == name } }
+
+	private fun pickedTouchControls( context: Context ): Boolean? =
+		prefs( context ).run { if( contains( KEY_TOUCH_CONTROLS ) ) getBoolean( KEY_TOUCH_CONTROLS, true ) else null }
 
 	private fun prefs( context: Context ) = context.getSharedPreferences( "look", Context.MODE_PRIVATE )
 }

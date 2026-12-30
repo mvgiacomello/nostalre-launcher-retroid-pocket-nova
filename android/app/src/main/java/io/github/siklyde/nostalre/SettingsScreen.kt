@@ -426,7 +426,10 @@ class SettingsScreen(
 			refresh()
 		}
 	} + stepRow( "Frame rate", "Frames a second, with the screen's refresh rate to match. 120 is the smoothest and drains the battery fastest; Enhanced gets to about 85.",
-		GameConfig.FRAME_RATES, 60, { "$it" }, { GameConfig.frameRate( context ) } ) { GameConfig.setFrameRate( context, it ) }
+		GameConfig.FRAME_RATES, 60, { "$it" }, { GameConfig.frameRate( context ) } ) { GameConfig.setFrameRate( context, it ) } +
+		toggleRow( "Touch controls", "The stick and buttons on the screen when you play by finger. Off: only taps on windows and the ground. " +
+			"Without a controller there is then no skill bar, camera or sitting down.",
+			{ GameConfig.touchControls( context, gameConfig ) } ) { GameConfig.pickTouchControls( context, it ) }
 
 	private fun worldRows() = World.choices( context ).map { world ->
 		pickRow( world.label, world.about, { this.world == world } ) {
