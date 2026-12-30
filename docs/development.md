@@ -3,7 +3,12 @@
 ## Set up
 
 macOS or Linux, 64-bit. You need rustup, CMake, Ninja, SQLite 3, Python 3, a JDK (17 or later) and, for the app, the
-Android SDK with NDK 30.0.16248370.
+Android SDK with NDK 30.0.16248370. On Debian or Ubuntu, what comes from packages is:
+
+```sh
+sudo apt-get install build-essential cmake ninja-build sqlite3 libsqlite3-dev zlib1g-dev pkg-config \
+  libasound2-dev libx11-dev libxkbcommon-dev libwayland-dev openjdk-17-jdk
+```
 
 ```sh
 git clone --recurse-submodules --branch nova https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova.git
@@ -67,6 +72,19 @@ data, run `make generate`, and commit each table where it lands.
 | `scripts/skill-tree.py` | `client/lib/game/src/skill_tree_tables.rs` |
 | `scripts/job-names.py` | `android/app/src/main/java/io/github/siklyde/nostalre/JobNames.kt` |
 | `scripts/packetdb-dump.sh` | `client/lib/network/data/rathena-20250716.tsv`, with its layout file |
+
+## Changing the game or the servers
+
+`client/` and `server/` are repositories of their own, and a clone leaves them on no branch. For the client:
+
+1. Fork [the client](https://github.com/mvgiacomello/nostalre-retroid-pocket-nova) on GitHub.
+2. In `client/`: `git remote add mine <your fork>`, then `git switch -c my-change`.
+3. Back in the launcher: `make build-client`, then `make test-unit-rust test-integration`.
+4. In `client/`: `git push mine my-change`, and open a pull request against `nova` of the client fork.
+5. Leave the moved submodule out of your launcher commits: the maintainer moves it after the merge.
+
+The [servers](https://github.com/mvgiacomello/rathena-nostalre-retroid-pocket-nova) go the same way, with `make build-server` and
+`make test-component test-integration`. A change that needs both repositories is two pull requests that link to each other.
 
 ## Editors
 

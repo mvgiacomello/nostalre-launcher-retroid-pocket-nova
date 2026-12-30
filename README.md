@@ -2,6 +2,7 @@
   <img src="docs/images/logo.png" alt="nostalRE" width="96" height="96">
   <h1>nostalRE Nova</h1>
   <p>Ragnarok Online, alone and offline, on the Retroid Pocket Nova.</p>
+  <p><a href="https://giacomello.me/nostalre-launcher-retroid-pocket-nova/">Website</a></p>
 
 [![CI](https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/actions/workflows/ci.yml/badge.svg?branch=nova)](https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -12,8 +13,8 @@ characters live on the device. This is a fork of [nostalRE](https://github.com/s
 [si-klyde](https://github.com/si-klyde), who built the client, the app and the offline servers. It adds what a 4:3 handheld
 with a controller and a single player ask for, and carries work by [alvarodms](https://github.com/alvarodms/nostalre).
 
-It is a personal project in development. It is not affiliated with Gravity or Retroid, and **no game files are included**:
-you bring your own.
+It is a personal project. The first version runs on a Retroid Pocket Nova and is public as source code; there is no APK to
+download yet. It is not affiliated with Gravity or Retroid, and **no game files are included**: you bring your own.
 
 | | |
 | --- | --- |
@@ -83,7 +84,7 @@ make build      # out/nostalre.apk
 make install    # on the Nova over USB: backs the save up, then updates the app in place
 ```
 
-`make help` lists everything else, and VS Code's *Run and Debug* menu has the same commands.
+The clone downloads about 400 MB, nearly all of it rAthena's history. `make help` lists everything else, and VS Code's *Run and Debug* menu has the same commands.
 [Development](docs/development.md) covers signing, partial builds and settings.
 
 To play on the computer instead, put your game files in `game-data/` ([its layout](game-data/README.md)) and run `make run`.
@@ -154,7 +155,7 @@ Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says where a chang
 ## Credits
 
 - [nostalRE](https://github.com/si-klyde/nostalre-launcher) by si-klyde: this project, before it was a fork. If you enjoy
-  it, [support its author](https://ko-fi.com/siklyde); its community is on [Discord](https://discord.gg/GarBcyCgD)
+  it, [support its author](https://ko-fi.com/siklyde)
 - [alvarodms](https://github.com/alvarodms/nostalre): most of the controller work, and the AI players' parties, shops and
   personalities
 - [Eppy-xDYS](https://github.com/Eppy-xDYS): auto-fight, and AI players whose level suits their map

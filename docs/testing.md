@@ -48,6 +48,10 @@ It fails on a crash of the game or a server, a panic, a map that never loads, a 
 With the real app open in the field, `scripts/test-map-tour-native.sh` and `scripts/test-skill-spam-native.sh` drive the
 running game and need a character with GM commands.
 
+`./gradlew connectedDebugAndroidTest` in `android/` checks saves and the server service on an **emulator**. Never run it with
+your Nova connected: it installs over nostalRE Nova itself and may uninstall it afterwards, characters included. CI does not
+run it.
+
 ## Older, larger checks
 
 `make test-custom-npcs` and `make test-population` play this fork's NPC services and the AI players on local servers.

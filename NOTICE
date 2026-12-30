@@ -10,11 +10,16 @@ offline play. Licensed under the GNU General Public License version 3 (LICENSE).
 Moved from the private Ragnarok Solo integration repository with fresh history; the roBrowser web client and
 its WebSocket proxy were left there.
 
-client/ is nostalRE, https://github.com/si-klyde/nostalre, under its own licenses (its LICENSE.md and NOTICE).
+client/ is https://github.com/mvgiacomello/nostalre-retroid-pocket-nova (branch nova), a fork of
+nostalRE, https://github.com/si-klyde/nostalre, under its own licenses (its LICENSE.md and NOTICE).
 
-server/ is rAthena with local changes, https://github.com/si-klyde/rathena-nostalre (branch nostalre),
+server/ is https://github.com/mvgiacomello/rathena-nostalre-retroid-pocket-nova (branch nova), based on
+https://github.com/si-klyde/rathena-nostalre (branch nostalre): rAthena with local changes,
 GNU GPL version 3 or later, by the rAthena Development Team, https://github.com/rathena/rathena. Its
 NOSTALRE.md lists the changes and how the Android servers are built.
+
+Auto-fight and the AI players' map levels are by Eppy-xDYS, https://github.com/Eppy-xDYS. The AI players come from the
+Population Engine, https://github.com/YlenXWalker/Population-Engine, GNU GPL version 3.
 
 The hub's sprite and action reading (android/.../SpriteFiles.kt, CharacterSprite.kt) and grf-server's file
 protocol and name encoding (bridge/grf_server.cpp) follow roBrowser (roBrowserLegacy) by Vincent Thibault and

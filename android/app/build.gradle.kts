@@ -71,7 +71,7 @@ dependencies {
 	// Android has org.json built in; JVM unit tests need the real one (EnglishDownload reads GitHub's file list)
 	testImplementation( "org.json:json:20250517" )
 	testImplementation( "org.robolectric:robolectric:4.16.1" )
-	// on an emulator (src/androidTest): ./gradlew connectedDebugAndroidTest
+	// on an emulator only (src/androidTest): ./gradlew connectedDebugAndroidTest installs over the real app on a device
 	androidTestImplementation( "androidx.test:runner:1.5.0" )
 	androidTestImplementation( "androidx.test.ext:junit:1.1.5" )
 }

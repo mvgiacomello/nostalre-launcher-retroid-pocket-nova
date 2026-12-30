@@ -6,8 +6,8 @@
 | `client/` | `si-klyde/nostalre` |
 | `server/` | `si-klyde/rathena-nostalre`, itself on `rathena/rathena` |
 
-In each, `origin` is this project's fork and `upstream` is fetch only. `nova` is the branch we build; `main` follows
-upstream unchanged.
+In each, `origin` is this project's fork and `upstream` is fetch only. `nova` is the branch we build; `main` (`nostalre` in
+`server/`) follows upstream unchanged.
 
 `make upstream` lists what they, and the forks we ported from (alvarodms's and Eppy-xDYS's), have that `nova` has not, what
 would conflict, and which files need a close look. GitHub runs it every Monday (`.github/workflows/upstream.yml`) and
@@ -26,4 +26,5 @@ About once a month:
    try a copy, not the real one.
 6. **Push** the submodules, then the launcher, or CI cannot find their commits.
 
-A fix that is not about this device goes upstream too: cut a branch from `upstream/main`, with only that fix and its test.
+A fix that is not about this device goes upstream too: cut a branch from `upstream/main` (`upstream/nostalre` in
+`server/`), with only that fix and its test.

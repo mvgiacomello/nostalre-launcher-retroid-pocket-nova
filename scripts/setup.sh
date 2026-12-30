@@ -39,7 +39,7 @@ for tool in cmake ninja sqlite3 perl git; do has "$tool" || lacks "$tool" "$inst
 [ -d "$SDK/platforms" ] || lacks "the Android SDK (in $SDK)" "Android Studio, or set ANDROID_HOME"
 [ -d "$NDK" ] || lacks "the Android NDK (in $NDK)" "sdkmanager 'ndk;30.0.16248370', or set ANDROID_NDK_HOME"
 java=${JAVA_HOME:+$JAVA_HOME/bin/java}
-"${java:-java}" -version >/dev/null 2>&1 || lacks "a JDK 17 or later (Gradle)" "$install openjdk@17"
+"${java:-java}" -version >/dev/null 2>&1 || lacks "a JDK 17 or later (Gradle)" "$install $([ "$install" = "brew install" ] && echo openjdk@17 || echo openjdk-17-jdk)"
 has shellcheck || { has docker && docker info >/dev/null 2>&1; } || lacks "shellcheck and actionlint, or docker to run them (make lint)" "$install shellcheck actionlint"
 has adb || lacks "adb (only for the device)" "comes with the Android SDK's platform-tools"
 

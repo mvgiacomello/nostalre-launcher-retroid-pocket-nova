@@ -106,4 +106,5 @@ What this fork changes for players and builders, newest first. The original proj
 
 ### Not finished
 
-- Classic has not been played through.
+- Classic has not been played through, and Renewal still needs long play.
+- Trading, catching pets, companion skills and refining have not been tried on the device with the buttons alone.
