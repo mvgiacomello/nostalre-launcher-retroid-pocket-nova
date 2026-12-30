@@ -213,7 +213,7 @@ footer p{max-width:90ch}footer p+p{margin-top:12px}
     <div class="say">
       <output id="does" for="keys">D-pad left or right locks an enemy without attacking it: the nearest first, then the next on that side.</output>
       <div class="keys" id="keys" hidden role="group" aria-label="Choose a button to see what it does">
-        <button data-k="lock">D-pad</button><button data-k="x">X</button><button data-k="y">Y</button><button data-k="a">A</button><button data-k="b">B</button><button data-k="skills">L1 / R1</button><button data-k="wheel">Select</button><button data-k="menu">Start</button><button data-k="walk">Left stick</button><button data-k="cursor">Right stick</button>
+        <button data-k="lock">D-pad</button><button data-k="x">X</button><button data-k="y">Y</button><button data-k="a">A</button><button data-k="b">B</button><button data-k="skills">L1 / R1</button><button data-k="wheel">Select</button><button data-k="menu">Start</button><button data-k="walk">Left stick</button><button data-k="cursor">Right stick</button><button data-k="m1">M1</button><button data-k="m2">M2</button>
       </div>
       <p class="note" style="margin-top:10px"><span id="hint" hidden>Press a button to see its default. </span>The handheld and its scene are drawn for this page: this is not a screenshot.</p>
     </div>
@@ -300,13 +300,15 @@ footer p{max-width:90ch}footer p+p{margin-top:12px}
     lock: 'D-pad left or right locks an enemy without attacking it: the nearest first, then the next on that side.',
     x: 'X attacks the enemy you locked, or else the nearest monster.',
     y: 'Y picks up the nearest item, or talks to the nearest NPC.',
-    a: 'A clicks at the cursor. In menus it chooses.',
-    b: 'B lets a locked enemy go, or else right-clicks at the cursor. In menus it goes back.',
+    a: 'A acts on the target you locked, or else on the nearest item, NPC or monster. In menus it chooses.',
+    b: 'B lets a locked enemy go. In menus it goes back.',
     skills: 'Hold L1, R1 or both, then press A, B, X or Y to use a skill. Three sets of twelve make 36 slots.',
     wheel: 'Hold Select to open the wheel, point with the right stick, and let go to open a window.',
     menu: 'Start opens the menu.',
     walk: 'The left stick walks.',
-    cursor: 'The right stick moves the cursor.'
+    cursor: 'The right stick turns and tilts the camera. With the mouse cursor on, it moves that instead.',
+    m1: 'M1, on the back, shows or hides a mouse cursor for the older windows.',
+    m2: 'M2, on the back, switches between the classic view from above and a third-person view from behind your character.'
   };
   const ring = document.getElementById('ringL'), out = document.getElementById('does');
   let far = false;
