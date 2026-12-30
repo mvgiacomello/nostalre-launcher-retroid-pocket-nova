@@ -94,6 +94,13 @@ stop_servers() {
 }
 trap 'stop_servers; cp "$saved" "$conf"; rm -f "$saved"' EXIT
 
+# An earlier stage's companions come along to every map: levels of their own, and @jumpto finds them first.
+no_companions() {
+	local id
+	id=$(sql "SELECT char_id FROM \`char\` WHERE name = '$char'")
+	sql "DELETE FROM party WHERE leader_char = $id; UPDATE \`char\` SET party_id = 0 WHERE char_id = $id;
+		DELETE FROM char_reg_str WHERE char_id = $id AND key LIKE 'POP_COMPANION%'"
+}
 start_servers() { # start_servers <enable 0|1> [extra battle conf line...]
 	stop_servers
 	{ cat "$saved"; echo "population_engine_enable: $1"; shift; printf '%s\n' "$@"; } > "$conf"
@@ -505,6 +512,7 @@ if [ "$what" = levels ] || [ "$what" = all ]; then
 	echo "== map levels"
 	[ -n "$(sql "SELECT char_id FROM \`char\` WHERE name = '$char'")" ] || {
 		start_servers 0; probe "$tmp/create.txt" --create "$char" --seconds 1; }
+	stop_servers; no_companions
 	grace="population_engine_demand_grace_ms: 20000"
 	full_density="population_engine_density_pct: 100"
 	# low (Knights only, then first classes too), mid, high, a town, and a field with no monsters at all
@@ -651,6 +659,7 @@ if [ "$what" = personality ] || [ "$what" = all ]; then
 	echo "== personalities"
 	[ -n "$(sql "SELECT char_id FROM \`char\` WHERE name = '$char'")" ] || {
 		start_servers 0; probe "$tmp/create.txt" --create "$char" --seconds 1; }
+	stop_servers; no_companions
 	# Shells only fight within sight of a player (pop_combat_tick_per_real_pc), so the player goes to them: a
 	# shell from @whomap, followed (@jumpto) for a minute, a snapshot every 15 s. A shell left behind stops, and
 	# a pause that comes due while nobody is near cannot start. The map keeps its shells between the two
