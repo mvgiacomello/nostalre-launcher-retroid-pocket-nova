@@ -225,6 +225,8 @@ class ServerService : Service() {
 		override fun prepare() {
 			paths.logs.mkdirs()
 			runCatching { endLeftovers() }
+			// a run that was killed (some launchers end the app when it is swiped away) had no last backup
+			backUp( world )
 			val overrides = ServerOverrides( paths.server )
 			val own = File( gameDir, ServerOverrides.FOLDER )
 			runCatching {

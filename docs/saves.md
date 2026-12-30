@@ -12,9 +12,10 @@ Characters cannot move between the two worlds.
 
 ## Backups
 
-- **By the app:** it backs up by itself after a session, before an update and before an import, into `nostalRE Nova/saves` in the
-  shared storage (`saves-classic` for Classic), which stays if the app is uninstalled. It keeps the newest six, the last one
-  of each of the last seven days you played, and the last four from before an update or import.
+- **By the app:** it backs up by itself after a session (at the next start, if Android ended the app before it could), every
+  half hour of play, before an update and before an import, into `nostalRE Nova/saves` in the shared storage
+  (`saves-classic` for Classic), which stays if the app is uninstalled. It keeps the newest six, the last one of each of the
+  last seven days you played, and the last four from before an update or import.
 - **By you:** *Settings*, *Save*, *Export* writes the characters and server settings of every world into one file, to keep or to
   take to another device. The controller layout, the look and `server_override/` stay on this one.
   *Import* reads it back, and *Backups* goes back to an automatic one.

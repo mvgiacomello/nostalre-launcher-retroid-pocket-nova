@@ -2,7 +2,10 @@ package io.github.siklyde.nostalre
 
 import android.app.Application
 import android.content.Intent
+import android.database.sqlite.SQLiteDatabase
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -13,11 +16,14 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowEnvironment
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
 /** The service's own part: how starts and stops that come at the same time go together. The servers are programs that wait. */
 @RunWith( RobolectricTestRunner::class )
+@Config( shadows = [AllFilesEnvironment::class] )
 class ServerServiceTest {
 	@get:Rule val folder = TemporaryFolder()
 
@@ -69,5 +75,19 @@ class ServerServiceTest {
 		start()
 		until( "it runs again" ) { started == 2 }
 		assertTrue( ServerService.status.alive )
+	}
+
+	/** The Nova's launcher ends the app when it is swiped away: that session had no backup, and the next one none of it. */
+	@Test fun whatAKilledRunLeftIsBackedUpBeforeTheServersStart() {
+		assumeTrue( "the APK's assets are not staged", runCatching { app.assets.open( "ragnarok.db" ).close() }.isSuccess )
+		ShadowEnvironment.setExternalStorageDirectory( folder.newFolder( "shared" ).toPath() )
+		val save = File( World.RENEWAL.saveDir( app ), "ragnarok.db" ).apply { parentFile!!.mkdirs() }
+		save.outputStream().use { out -> app.assets.open( "ragnarok.db" ).use { it.copyTo( out ) } }
+		SQLiteDatabase.openDatabase( save.path, null, SQLiteDatabase.OPEN_READWRITE ).use { it.execSQL( "INSERT INTO `char` (name, class) VALUES ('Leaf', 3)" ) }
+		start()
+		until( "the login server runs" ) { started == 1 }
+		assertNull( Saves.lastBackup( app ).second )
+		val backup = Backups.list( Saves.backups( app, World.RENEWAL ) ).single()
+		assertEquals( listOf( "Leaf" ), BackupFile.info( backup ).characters.map { it.name } )
 	}
 }

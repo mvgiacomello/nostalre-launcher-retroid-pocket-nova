@@ -54,6 +54,8 @@ What this fork changes for players and builders, newest first. The original proj
 - The D-pad alone locks only enemies, players only with Select, and a locked player's name shows.
 - The chat line and other text fields are no longer hidden by the on-screen keyboard.
 - A never answers a party invitation and the dialog under it at once.
+- A session that ended with the app swiped away is backed up at the next start: launchers that kill the app left it without one.
+- The hub shows map names in English as soon as the English text is installed.
 
 ### For builders
 
