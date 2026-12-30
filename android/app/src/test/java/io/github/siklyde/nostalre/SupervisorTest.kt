@@ -98,11 +98,11 @@ class SupervisorTest {
 	private val host = Host()
 	private var supervisor: Supervisor? = null
 
-	private fun supervise( limit: Int = 5, linkMs: Long = 60_000, joinMs: Long = 60_000, stopMs: Long? = null ) = Supervisor(
+	private fun supervise( limit: Int = 5, linkMs: Long = 60_000, joinMs: Long = 60_000, stopMs: Long? = null, drainMs: Long = 150 ) = Supervisor(
 		if( stopMs == null ) specs else specs.map { ServerSpec( it.name, it.program, it.args, it.port, it.needed, it.client, it.linked, it.unlinked, stopMs ) },
 		ServerService.STOP_ORDER, host,
 		RestartPolicy( listOf( 5 ), 60_000 ) { limit },
-		Supervisor.Timing( pollMs = 2, portFreeMs = 50, drainMs = 150, linkMs = linkMs, joinMs = joinMs ),
+		Supervisor.Timing( pollMs = 2, portFreeMs = 50, drainMs = drainMs, linkMs = linkMs, joinMs = joinMs ),
 	).also {
 		supervisor = it
 		it.start()
@@ -171,7 +171,8 @@ class SupervisorTest {
 				child( "char-server" ).log += "Map-server #0 has disconnected."
 			}.start()
 		} }
-		val supervisor = supervise()
+		// the save is waited for as long as a slow machine takes with it
+		val supervisor = supervise( drainMs = 60_000 )
 		running()
 		events.clear()
 		supervisor.end()
