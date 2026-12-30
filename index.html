@@ -1,251 +1,146 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-nova="gc">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>nostalRE Nova</title>
 <meta name="description" content="Ragnarok Online, alone and offline, on the Retroid Pocket Nova. An unofficial, open-source fan project.">
-<meta name="theme-color" content="#ffb469">
+<meta name="theme-color" content="#3a3f97">
 <meta property="og:type" content="website">
 <meta property="og:title" content="nostalRE Nova">
 <meta property="og:description" content="Ragnarok Online, alone and offline, on the Retroid Pocket Nova. An unofficial, open-source fan project.">
 <meta property="og:url" content="https://giacomello.me/nostalre-launcher-retroid-pocket-nova/">
 <meta property="og:image" content="https://giacomello.me/nostalre-launcher-retroid-pocket-nova/card.png">
-<meta property="og:image:alt" content="A drawing of a Retroid Pocket Nova showing a party of adventurers, in front of hills at sunset">
+<meta property="og:image:alt" content="An indigo Retroid Pocket Nova running the game, beside the words Ragnarok offline">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://giacomello.me/nostalre-launcher-retroid-pocket-nova/">
 <link rel="icon" href="logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze:wght@600;700&display=swap">
+<link rel="preload" href="media/pixelify.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{color-scheme:light;--plum:#2a1245;--plum2:#3d1f5c;--sky:#ffb469;--cream:#fff1d9;--rust:#a63a16;--sun:#ffd98a}
+@font-face{font-family:Pixelify;src:url(media/pixelify.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Figtree;src:url(media/figtree.woff2) format("woff2");font-weight:400 800;font-display:swap}
+:root{color-scheme:light;--shell:#3a3f97;--on:#fff;--deep:#1b1d5c;--paper:#eeedf7;--pop:#ffc20e;--link:#3a3f97;--b1:#d8d9dd;--b2:#0fa08c;--b3:#c8102e;--b4:#ffc20e;--clear:0}
+[data-nova="16bit"]{--shell:#cfc6bb;--on:#26242b;--deep:#35333b;--paper:#f4f0ea;--pop:#ffc531;--link:#1d3f94;--b1:#1d3f94;--b2:#1f7a4d;--b3:#c21f30;--b4:#f5b81c}
+[data-nova=black]{--shell:#1f1f22;--on:#f4f4f6;--deep:#0b0b0d;--paper:#e9e9ec;--pop:#c5d8ff;--link:#2a2a2f;--b1:#55555c;--b2:#77777f;--b3:#3a3a40;--b4:#c5d8ff}
+[data-nova=crystal]{--shell:#b4b2bd;--on:#1d1c22;--deep:#2b2a33;--paper:#f2f2f5;--pop:#ff9d42;--link:#4a4857;--b1:#fff;--b2:#8a8894;--b3:#ff9d42;--b4:#4a4857;--clear:.15}
+[data-nova=watermelon]{--shell:#b0142b;--on:#fff;--deep:#460610;--paper:#fcefef;--pop:#b7ee9c;--link:#a01026;--b1:#ff6d7d;--b2:#b7ee9c;--b3:#7c0b1c;--b4:#fff;--clear:.15}
+[data-nova=purple]{--shell:#6a3e78;--on:#fff;--deep:#2a1433;--paper:#f4edf6;--pop:#a8efcf;--link:#6a3e78;--b1:#b98ac7;--b2:#a8efcf;--b3:#41224c;--b4:#fff;--clear:.15}
+[data-nova=ice]{--shell:#0b7389;--on:#fff;--deep:#052d37;--paper:#e9f5f7;--pop:#ffe16a;--link:#0a6679;--b1:#7fd3e2;--b2:#ffe16a;--b3:#05424f;--b4:#fff;--clear:.07}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--cream);color:var(--plum);font:500 18px/1.5 "Alegreya Sans","Gill Sans",Candara,sans-serif;overflow-x:clip;font-variant-numeric:lining-nums}
-code{font:inherit;font-weight:700}
-h1,h2,h3{font-family:Grenze,Palatino,"Book Antiqua",serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
-h1{font-size:clamp(38px,5.4vw,60px)}
-h2{font-size:clamp(32px,4vw,46px)}
-h3{font-size:25px}
-p{margin:0;max-width:62ch}
-a{color:inherit;text-underline-offset:3px}
-:focus-visible{outline:3px solid var(--rust);outline-offset:3px;border-radius:4px}
-.wrap{max-width:1160px;margin:auto}
-.band{padding:clamp(48px,7vw,96px) max(5vw,18px)}
-.dark{background:var(--plum);color:var(--cream)}
-.dark :focus-visible,footer :focus-visible{outline-color:var(--sun)}
-.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;background:var(--cream);padding:10px}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--deep);font:500 17px/1.55 Figtree,"Avenir Next",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.px{font-family:Pixelify,"Courier New",monospace;font-weight:700;line-height:1.05;margin:0;text-wrap:balance;font-variant-ligatures:none}
+h1{font-size:clamp(36px,5vw,60px)}h2{font-size:clamp(31px,4vw,48px)}h3{font-size:25px}
+p{margin:0;max-width:64ch}a{color:inherit;text-underline-offset:3px}code{font:inherit;font-weight:700;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--pop);outline-offset:3px;box-shadow:0 0 0 3px var(--deep)}
+.wrap{max-width:1200px;margin:auto;position:relative}
+.band{padding:clamp(48px,7vw,92px) max(5vw,16px)}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;background:#fff;color:#000;padding:10px}
 
-.hero{position:relative;background:linear-gradient(#ffb469,#ffd9a0 62%,#ffe9c8);padding:0 max(5vw,18px) 40px;overflow:hidden}
-.hero>.land{position:absolute;inset:auto 0 0 0;width:100%;height:min(62%,560px)}
-.hero>.wrap{position:relative}
-nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;padding:14px 0}
-nav a{text-decoration:none;min-height:44px;display:flex;align-items:center;gap:10px}
-nav a:hover{text-decoration:underline}
-nav .me{font:700 24px Grenze,Palatino,serif;margin-right:auto}
-.intro{display:grid;grid-template-columns:1.15fr 1fr;gap:16px 56px;align-items:end;padding:clamp(18px,3vw,40px) 0 28px}
-.intro p+p{margin-top:14px}
-.go{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--plum);color:var(--cream);text-decoration:none;font-weight:700}
-.go:hover{background:var(--plum2)}
-.device{display:block;width:min(100%,840px);height:auto;margin:auto}
-.device .k{cursor:pointer}
-.device .k .f{transition:fill .15s}
-.device .k.on .f{fill:#ffb469;stroke:#fff1d9;stroke-width:4}.device .k.on text{fill:#2a1245}.device .k.on .m{fill:#2a1245;stroke:#2a1245}
-.fx{opacity:0;transition:opacity .15s}.fx.on{opacity:1}
-#ringL{transition:transform .2s}
-.say{max-width:900px;margin:14px auto 0;background:var(--cream);border:2px solid var(--plum);border-radius:14px;padding:14px 18px}
-.say output{display:block;font-size:20px;font-weight:700;min-height:2.6em;line-height:1.3}
-.keys:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.keys button{font:700 16px "Alegreya Sans",sans-serif;min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:2px solid var(--plum);background:none;color:var(--plum);cursor:pointer}
-.keys button:hover{background:#ffe0ae}
-.keys button[aria-pressed=true]{background:var(--plum);color:var(--cream)}
-.note{font-size:15px;max-width:none}
+.shell{position:relative;background:var(--shell);color:var(--on)}
+.shell>svg{position:absolute;inset:0;width:100%;height:100%;opacity:var(--clear)}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px}
+nav a{text-decoration:none;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:600}
+nav a:hover{text-decoration:underline}nav .me{font-size:26px;margin-right:auto}
+.hero{padding:12px max(5vw,16px) 44px;overflow:hidden}
+.intro{display:grid;grid-template-columns:1.2fr 1fr;gap:14px 56px;align-items:end;padding:clamp(16px,2.4vw,32px) 0 22px}
+.intro p+p{margin-top:10px}
 
-.two{display:grid;grid-template-columns:1fr 1.1fr;gap:40px 64px;align-items:center}
-.lead{margin-top:16px;font-size:20px}
-ul.facts{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:14px}
-ul.facts b{color:var(--sun)}
-figure{margin:0}
-figure img{display:block;width:100%;height:auto;border-radius:14px;border:8px solid #150824}
-figcaption{margin-top:10px;font-size:15px}
+.nova{position:relative;width:min(100%,980px);aspect-ratio:2;margin:auto;filter:drop-shadow(0 18px 14px #0006)}
+.nova>img{position:absolute;inset:0;width:100%;height:100%}
+.nova video{position:absolute;background:#000;object-fit:cover}
+.hot{position:absolute;width:8%;aspect-ratio:1;transform:translate(-50%,-50%);border:0;border-radius:50%;background:none;padding:0}
+.hot.big{width:13%}.hot.sh{width:19%;aspect-ratio:4;border-radius:12px}
+.hot:hover{box-shadow:0 0 0 3px #fff9}.hot.on{box-shadow:0 0 0 4px var(--pop),0 0 0 7px var(--deep)}
+.says{max-width:980px;margin:22px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+.says h2{font-size:24px;margin-bottom:10px}
+output{display:block;font-weight:600;min-height:4.7em;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{min-height:44px;min-width:44px;padding:0 13px;border:2px solid currentColor;border-radius:22px;background:none;font-weight:700;font-size:15px}
+.row button[aria-pressed=true]{background:var(--pop);color:#17151c;border-color:var(--pop)}
+.pick{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:980px;margin:4px auto 0}
+.pick button{border:3px solid transparent;border-radius:14px;background:none;padding:6px 2px;font-weight:700;font-size:15px;line-height:1.15}
+.pick img{display:block;width:100%;max-width:120px;height:auto;margin:0 auto 6px}
+.pick button:hover{border:3px dotted currentColor}.pick button[aria-pressed=true]{border:3px solid currentColor}
+.ask{text-align:center;font-size:26px;margin:24px 0 8px}
 
-.rates{width:100%;border-collapse:collapse;margin-top:32px;table-layout:fixed}
-.rates th,.rates td{padding:12px 10px;text-align:left;border-bottom:1px solid #2a124540;vertical-align:baseline}
-.rates thead td{border-bottom:3px solid var(--plum)}.rates thead th{font:700 clamp(18px,2.6vw,28px)/1.05 Grenze,Palatino,serif;border-bottom:3px solid var(--plum)}
-.rates tbody th{font-weight:500}
-.rates td{font:700 clamp(20px,3vw,32px)/1.1 Grenze,Palatino,serif}
-.rates .pick{background:var(--sky)}
+.stripe{display:grid;grid-template-columns:repeat(4,1fr);height:14px}
+.stripe i:nth-child(1){background:var(--b1)}.stripe i:nth-child(2){background:var(--b2)}.stripe i:nth-child(3){background:var(--b3)}.stripe i:nth-child(4){background:var(--b4)}
 
-.down{background:#ffb469}
-.steps{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
-.steps li{border-top:4px solid var(--plum);padding-top:14px}
-.steps p{margin-top:8px}
-.worlds{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:30px}
-.worlds p{margin-top:8px}
+.carts{display:grid;grid-template-columns:repeat(4,1fr);gap:26px 22px;margin-top:32px}
+.cart{border:0;padding:30px 16px 20px;text-align:left;color:#fff;background:repeating-linear-gradient(90deg,#0004 0 5px,#0000 5px 12px) 50% 8px/70% 14px no-repeat,var(--shell);border-radius:16px 16px 6px 6px;box-shadow:inset 0 -8px 0 #0003,inset 3px 3px 0 #fff3;transition:transform .15s}
+[data-nova="16bit"] .cart,[data-nova=crystal] .cart{color:var(--on)}
+.cart:hover{transform:translateY(-6px)}.cart[aria-pressed=true]{outline:4px solid var(--deep);outline-offset:4px}
+.cart img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:6px;border:4px solid #111}
+.cart b{display:block;font-size:22px;margin-top:12px}.cart span{font-size:15px;line-height:1.35;display:block;margin-top:4px}
 
-.state{display:grid;grid-template-columns:1fr 1fr;gap:40px 64px;margin-top:30px}
+.dark{background:var(--deep);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1.1fr;gap:36px 60px;align-items:center}
+.lead{margin-top:14px;font-size:19px}
+.facts{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:13px}.facts b{color:var(--pop)}
+figure{margin:0}figure video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border:14px solid #0d0d10;border-radius:18px;box-shadow:0 0 0 3px var(--shell)}
+figcaption{margin-top:14px;font-size:15px}
+.steps{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
+.steps p{margin-top:8px}.steps h3{padding-top:12px;border-top:5px solid currentColor}
+.rates{width:100%;border-collapse:collapse;margin-top:28px;table-layout:fixed}
+.rates th,.rates td{padding:12px 10px;text-align:left;border-bottom:2px solid #0002}
+.rates thead th,.cart b{font-variant-ligatures:none}.rates thead th{font:700 clamp(17px,2.5vw,27px)/1.05 Pixelify,monospace}.rates tbody th{font-weight:600}
+.rates td{font:800 clamp(19px,2.6vw,29px)/1.1 Figtree,sans-serif}.rates .pick{display:table-cell;background:var(--shell);color:var(--on)}
+.worlds,.state{display:grid;grid-template-columns:1fr 1fr;gap:36px 60px;margin-top:28px}.worlds p{margin-top:8px}
 .state ul{margin:12px 0 0;padding-left:20px;display:grid;gap:8px}
-.links{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin-top:36px}
-footer{background:#1c0b30;color:#f3dfc4;padding:44px max(5vw,18px);font-size:16px}
-footer p{max-width:90ch}footer p+p{margin-top:12px}
-@media(max-width:820px){.intro,.two{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.say output{min-height:3.9em}.state,.worlds,.steps{grid-template-columns:1fr}nav a:not(.me){font-size:16px}nav{gap:0 18px}nav .me{width:100%}.rates th,.rates td{padding:10px 6px}.device{width:calc(100% + 24px);margin-inline:-12px}}
+.links{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin-top:34px}
+.go{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:25px;background:var(--deep);color:#fff;text-decoration:none;font-weight:700}
+footer{background:var(--deep);color:#fff;padding:42px max(5vw,16px);font-size:15px}footer p{max-width:92ch}footer p+p{margin-top:12px}
+@media(max-width:860px){.intro,.two,.says{grid-template-columns:1fr}.steps,.carts{grid-template-columns:1fr 1fr}output{min-height:3.2em}}
+@media(max-width:560px){.nova{width:calc(100% + 20px);margin-inline:-10px}.pick{grid-template-columns:repeat(4,1fr)}.steps,.worlds,.state{grid-template-columns:1fr}.carts{gap:20px 12px}.cart{padding:28px 10px 16px}.cart b{font-size:19px}nav .me{width:100%}nav{gap:0 18px}.rates th,.rates td{padding:10px 6px}.rates tbody th{font-size:15px}.rates thead th{font:800 14px/1.15 Figtree,sans-serif}figure video{border-width:8px}.pick button{font-size:13.5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
+<script>{const w=new URLSearchParams(location.search).get('nova');let n=null;try{n=localStorage.getItem('nova')}catch{}const ok=['16bit','black','purple','crystal','gc','ice','watermelon'];const p=[w,n].find(v=>ok.includes(v));if(p)document.documentElement.dataset.nova=p}</script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to the content</a>
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="hero" viewBox="0 0 60 92" overflow="visible">
-    <ellipse cx="30" cy="87" rx="20" ry="5" fill="#2a1245" opacity=".28"/>
-    <path d="M22 66h7v19h-9zM32 66h7l2 19h-9z" fill="#4a2f2a"/>
-    <path d="M18 46q12-7 24 0l4 27q-16 6-32 0z" fill="var(--c)"/>
-    <path d="M31 43q7 0 11 3l4 27q-7 3-14 3z" fill="#2a1245" opacity=".2"/>
-    <path d="M15 63h30v5H15z" fill="#5b3420"/><path d="M27 62h7v7h-7z" fill="#ffd98a"/>
-    <path d="M18 48q-8 6-8 17l5 2q2-9 6-12zM42 48q8 6 8 17l-5 2q-2-9-6-12z" fill="var(--c)"/>
-    <circle cx="12" cy="68" r="3.6" fill="#ffd9b8"/><circle cx="48" cy="68" r="3.6" fill="#ffd9b8"/>
-    <circle cx="30" cy="27" r="19" fill="#ffd9b8"/>
-    <path d="M10 30Q6 5 30 4q24 1 20 26-3-3-5-10-9 4-17-3-5 8-13 8-3 2-5 5z" fill="var(--h)"/>
-    <path d="M40 7q12 7 10 23-3-3-5-10z" fill="#2a1245" opacity=".22"/>
-    <ellipse cx="22.5" cy="32" rx="2.4" ry="4" fill="#2a1245"/><ellipse cx="37.5" cy="32" rx="2.4" ry="4" fill="#2a1245"/>
-    <circle cx="23.3" cy="30.5" r="1" fill="#fff"/><circle cx="38.3" cy="30.5" r="1" fill="#fff"/>
-    <path d="M27 40q3 2.4 6 0" fill="none" stroke="#a63a16" stroke-width="1.6" stroke-linecap="round"/>
-  </symbol>
-  <symbol id="beetle" viewBox="0 0 70 56" overflow="visible">
-    <ellipse cx="35" cy="50" rx="27" ry="6" fill="#2a1245" opacity=".28"/>
-    <path d="M12 38l-8 9M24 45l-4 8M46 45l4 8M58 38l8 9" stroke="#2a1245" stroke-width="4" stroke-linecap="round"/>
-    <path d="M35 14Q30 0 18 3q8 3 9 13zM35 14Q40 0 52 3q-8 3-9 13z" fill="#5b3420"/>
-    <path d="M8 34q2-22 27-22t27 22q-4 15-27 15T8 34z" fill="#3f8f8a"/>
-    <path d="M37 12q23 1 25 22-4 15-25 15z" fill="#2a1245" opacity=".22"/>
-    <path d="M35 13v22" stroke="#24585c" stroke-width="2.4"/>
-    <path d="M12 36q23-9 46 0-4 13-23 13T12 36z" fill="#ffd98a"/>
-    <circle cx="26" cy="39" r="3" fill="#2a1245"/><circle cx="44" cy="39" r="3" fill="#2a1245"/>
-  </symbol>
-  <symbol id="tree" viewBox="0 0 80 110" overflow="visible">
-    <ellipse cx="42" cy="104" rx="28" ry="6" fill="#2a1245" opacity=".22"/>
-    <path d="M35 66h11l3 38H32z" fill="#6b4028"/>
-    <path d="M40 4q18 0 21 16 17 4 15 22-2 16-19 17-8 13-22 9-14 5-22-8Q2 54 5 40q2-13 15-16Q23 5 40 4z" fill="#5c9a4b"/>
-    <path d="M61 20q17 4 15 22-2 16-19 17-8 13-22 9 26-10 26-48z" fill="#2f6b46"/>
-  </symbol>
-</svg>
-
+<a class="skip" href="#start">Skip to the content</a>
 <main id="main">
-<div class="hero">
-  <svg class="land" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <circle cx="1130" cy="210" r="92" fill="#fff1d9"/>
-    <path d="M0 300q170-120 330-40 130-110 300 0 190-130 400-10 200-90 410 30v280H0z" fill="#f29a6b"/>
-    <g fill="#d9705c"><path d="M205 330V210l20-34 20 34v40h16v-16h12v16h14v-16h12v16h14v-70l24-42 24 42v150z"/><path d="M0 372q240-90 520-22t560-30 360 30v210H0z"/></g>
-    <g><path d="M1216 372l12-128h36l12 128z" fill="#8c3f5b"/><path d="M1246 244h18l12 128h-30z" fill="#6d2f58"/><path d="M1218 246l28-34 28 34z" fill="#2a1245"/>
-      <g stroke="#2a1245" stroke-width="6" stroke-linecap="round"><path d="M1246 246l-62-52M1246 246l52-62M1246 246l62 52M1246 246l-52 62"/></g>
-      <g fill="#fff1d9" opacity=".9"><path d="M1236 230l-52-43-12 15 50 42zM1262 236l43-52 15 12-42 50zM1256 262l52 43 12-15-50-42zM1230 256l-43 52-15-12 42-50z"/></g></g>
-    <path d="M0 430q300-90 680-20t760-50v200H0z" fill="#8c3f5b"/>
-    <path d="M0 492q360-70 760-14t680-26v108H0z" fill="#2a1245"/>
-  </svg>
+<div class="shell hero">
+  <svg aria-hidden="true"><defs><pattern id="pcb" width="240" height="180" patternUnits="userSpaceOnUse"><g fill="none" stroke="#fff" stroke-width="3"><path d="M0 30h70l24 24v50l30 30h116M0 134h44l20 20v26M64 0v14l22 22h70l30 30v29M186 0v10l20 20h34M170 134l16 16v30"/><circle cx="186" cy="102" r="7"/><circle cx="30" cy="84" r="16"/><circle cx="30" cy="84" r="6"/><rect x="142" y="60" width="26" height="40" rx="3"/><path d="M136 68h6M136 80h6M136 92h6M168 68h6M168 80h6M168 92h6"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#pcb)"/></svg>
   <div class="wrap">
-    <header><nav aria-label="Page">
-      <a class="me" href="#main"><img src="logo.png" alt="" width="38" height="38">nostalRE Nova</a>
-      <a href="#party">Companions</a><a href="#controls">Controls</a><a href="#styles">Play styles</a><a href="#state">Status</a>
-      <a href="https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/tree/nova">GitHub</a>
-    </nav></header>
-    <div id="top" class="intro">
-      <h1>Ragnarok Online, alone and offline, on the Retroid Pocket Nova</h1>
-      <div>
-        <p>One Android app holds the game, its servers and a world of AI players. Once it is set up, you need no computer, no network and no account.</p>
-        <p>An unofficial, open-source fan project. <b>The first version is finished, as source code to build yourself.</b> <a href="#state">See where it stands</a></p>
-      </div>
-    </div>
-
-    <svg class="device" id="device" viewBox="196 232 1122 578" role="img" aria-label="Drawing of an indigo Retroid Pocket Nova. Its screen shows a party of four adventurers facing two horned beetles in a meadow.">
-      <defs>
-        <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#474ba3"/><stop offset="1" stop-color="#34377f"/></linearGradient>
-        <clipPath id="scr"><rect width="480" height="360" rx="3"/></clipPath>
-      </defs>
-      <ellipse cx="757" cy="792" rx="500" ry="13" fill="#12061f" opacity=".5"/>
-      <path d="M466 256v-4q0-5 5-5h32q5 0 5 5v4zM778 256v-3q0-5 5-5h122q5 0 5 5v3zM930 256v-3q0-5 5-5h50q5 0 5 5v3zM1008 256v-4q0-5 5-5h32q5 0 5 5v4z" fill="#2b2e70"/>
-      <g class="k" data-k="skills"><path class="f" d="M207 336q8-93 123-93h104q6 0 6 6v18H330q-86 0-106 69z" fill="#c9ccd6"/><path class="f" d="M1307 336q-8-93-123-93h-104q-6 0-6 6v18h110q86 0 106 69z" fill="#c9ccd6"/></g>
-      <path d="M328 254h858q120 0 120 122v288q0 122-120 122H328q-120 0-120-122V376q0-122 120-122z" fill="url(#shell)"/>
-      <path d="M328 254h858q120 0 120 122v7q0-122-120-122H328q-120 0-120 122v-7q0-122 120-122z" fill="#7075c9"/>
-      <rect x="437" y="270" width="638" height="498" rx="8" fill="#0b0a14"/>
-      <g transform="translate(446.4 286) scale(1.29)"><g clip-path="url(#scr)">
-        <rect width="480" height="360" fill="#a9c96a"/>
-        <path d="M0 0h480v74q-90 26-190 6T0 92z" fill="#7fae58"/>
-        <path d="M0 262q120-60 214-50t112-70 154-54v66q-86 6-122 62t-146 66T60 360H0z" fill="#ecc98c"/>
-        <path d="M0 330q90-40 190-46t150-60 140-58v-12q-86 6-122 62t-146 66T60 360H0z" fill="#d6a768"/>
-        <g fill="#7fae58"><path d="M60 170l5-12 4 12 6-9-2 13H58zM250 290l5-12 4 12 6-9-2 13h-15zM420 262l5-12 4 12 6-9-2 13h-15zM200 120l5-12 4 12 6-9-2 13h-15z"/></g>
-        <g fill="#fff1d9"><circle cx="96" cy="196" r="4"/><circle cx="110" cy="204" r="3"/><circle cx="398" cy="238" r="4"/><circle cx="446" cy="300" r="3"/></g>
-        <use href="#tree" x="4" y="14" width="84" height="116"/><use href="#tree" x="74" y="-22" width="76" height="104"/><use href="#tree" x="404" y="-30" width="88" height="120"/>
-        <g id="ringL"><ellipse cx="288" cy="168" rx="42" ry="14" fill="none" stroke="#a63a16" stroke-width="4" stroke-dasharray="16 7"/></g>
-        <use href="#beetle" x="252" y="116" width="72" height="58"/><use href="#beetle" x="362" y="160" width="72" height="58"/>
-        <use href="#hero" x="196" y="128" width="60" height="92" style="--h:#6b4028;--c:#8794a8"/>
-        <path d="M238 172q14-5 24 0v18q-3 13-12 17-10-4-12-17z" fill="#ffd98a" stroke="#6b4028" stroke-width="3"/>
-        <use href="#hero" x="118" y="156" width="60" height="92" style="--h:#c4482a;--c:#3b6ea8"/>
-        <path d="M172 226l15-52 4 1-13 53z" fill="#fff1d9"/><path d="M168 222l16 5-1 5-16-5z" fill="#6b4028"/>
-        <use href="#hero" x="52" y="118" width="60" height="92" style="--h:#ffd98a;--c:#fff1d9"/>
-        <path d="M108 206v-58" stroke="#6b4028" stroke-width="4" stroke-linecap="round"/><path d="M108 132v20M98 142h20" stroke="#a63a16" stroke-width="5"/>
-        <use href="#hero" x="60" y="196" width="60" height="92" style="--h:#2f6b46;--c:#7b3f8f"/>
-        <path d="M112 236q24 18 0 50" fill="none" stroke="#6b4028" stroke-width="4"/><path d="M112 236v50" stroke="#fff1d9" stroke-width="1.5"/>
-        <g class="fx" data-fx="x"><path d="M262 104q50 14 54 66-20-34-54-66z" fill="#fff"/><path d="M288 100l8 14 16-2-8 14 8 14-16-3-8 14-8-14-16 3 8-14-8-14 16 2z" fill="#ffb469" stroke="#a63a16" stroke-width="2"/></g>
-        <g class="fx" data-fx="skills"><circle cx="148" cy="204" r="56" fill="none" stroke="#fff" stroke-width="5"/><circle cx="148" cy="204" r="68" fill="none" stroke="#ffd98a" stroke-width="4" stroke-dasharray="4 12"/></g>
-        <g class="fx" data-fx="y"><path d="M196 246l12-10 12 10-12 14z" fill="#a63a16" stroke="#fff" stroke-width="3"/><path d="M208 230v-22m-8 9l8-9 8 9" fill="none" stroke="#fff" stroke-width="4"/></g>
-        <g class="fx" data-fx="wheel"><circle cx="240" cy="172" r="104" fill="#2a1245" opacity=".88"/><circle cx="240" cy="172" r="36" fill="#ffb469"/>
-          <g fill="#fff1d9"><circle cx="240" cy="102" r="17"/><circle cx="289" cy="123" r="17"/><circle cx="310" cy="172" r="17"/><circle cx="289" cy="221" r="17"/><circle cx="240" cy="242" r="17"/><circle cx="191" cy="221" r="17"/><circle cx="170" cy="172" r="17"/><circle cx="191" cy="123" r="17"/></g></g>
-        <g class="fx" data-fx="menu"><rect x="316" y="24" width="146" height="246" rx="10" fill="#2a1245" opacity=".92"/><rect x="326" y="36" width="126" height="32" rx="6" fill="#ffb469"/><g fill="#fff1d9"><rect x="338" y="86" width="84" height="8" rx="4"/><rect x="338" y="122" width="98" height="8" rx="4"/><rect x="338" y="158" width="70" height="8" rx="4"/><rect x="338" y="194" width="92" height="8" rx="4"/><rect x="338" y="230" width="60" height="8" rx="4"/></g><rect x="338" y="48" width="76" height="8" rx="4" fill="#2a1245"/></g>
-        <g transform="translate(64 312)" id="bar"></g>
-      </g></g>
-      <path d="M287 708l11 15M308 708l11 15M329 708l11 15M350 708l11 15M1227 708l-11 15M1206 708l-11 15M1185 708l-11 15M1164 708l-11 15" stroke="#1d1f4d" stroke-width="8" stroke-linecap="round"/><circle cx="420" cy="380" r="3.5" fill="#1d1f4d"/>
-      <g class="k" data-k="lock"><path d="M308 330h36q10 0 10 10v31h34q10 0 10 10v42q0 10-10 10h-34v32q0 10-10 10h-36q-10 0-10-10v-32h-34q-10 0-10-10v-42q0-10 10-10h34v-31q0-10 10-10z" fill="#1d1f4d"/><path class="f" d="M308 334h32q9 0 9 9v36h36q9 0 9 9v28q0 9-9 9h-36v34q0 9-9 9h-32q-9 0-9-9v-34h-34q-9 0-9-9v-28q0-9 9-9h34v-36q0-9 9-9z" fill="#c9ccd6"/><path class="m" d="M273 402l12-7v14zM375 402l-12-7v14zM324 350l7 12h-14zM324 453l7-12h-14z" fill="#6a6e8c"/></g>
-      <g font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="30" text-anchor="middle">
-        <g class="k" data-k="x"><circle cx="1189" cy="352" r="29" fill="#1d1f4d"/><circle class="f" cx="1189" cy="348" r="27" fill="#c9ccd6"/><text x="1189" y="358" fill="#2a1245">X</text></g>
-        <g class="k" data-k="y"><circle cx="1135" cy="408" r="29" fill="#1d1f4d"/><circle class="f" cx="1135" cy="404" r="27" fill="#c9ccd6"/><text x="1135" y="414" fill="#2a1245">Y</text></g>
-        <g class="k" data-k="a"><circle cx="1244" cy="408" r="29" fill="#1d1f4d"/><circle class="f" cx="1244" cy="404" r="27" fill="#0b7d6b"/><text x="1244" y="414" fill="#fff">A</text></g>
-        <g class="k" data-k="b"><circle cx="1190" cy="464" r="29" fill="#1d1f4d"/><circle class="f" cx="1190" cy="460" r="27" fill="#c21a2f"/><text x="1190" y="470" fill="#fff">B</text></g>
-      </g>
-      <g class="k" data-k="walk"><circle cx="341" cy="587" r="69" fill="#2b2e70"/><circle cx="341" cy="592" r="54" fill="#1d1f4d"/><circle cx="341" cy="587" r="52" fill="#a4a8b8"/><circle class="f" cx="341" cy="585" r="42" fill="#c9ccd6"/></g>
-      <g class="k" data-k="cursor"><circle cx="1170" cy="587" r="69" fill="#2b2e70"/><circle cx="1170" cy="592" r="54" fill="#1d1f4d"/><circle cx="1170" cy="587" r="52" fill="#cf9508"/><circle class="f" cx="1170" cy="585" r="42" fill="#f7bd1c"/></g>
-      <g class="k" data-k="wheel"><circle cx="402" cy="312" r="19" fill="#2b2e70"/><circle class="f" cx="402" cy="312" r="16" fill="#474ba3"/><path class="m" d="M-6-6h12v12h-12z" transform="translate(402 312)" fill="none" stroke="#c9ccec" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></g>
-      <g class="k" data-k="menu"><circle cx="1110" cy="312" r="19" fill="#2b2e70"/><circle class="f" cx="1110" cy="312" r="16" fill="#474ba3"/><path class="m" d="M-5-7l12 7-12 7z" transform="translate(1110 312)" fill="none" stroke="#c9ccec" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></g>
-      <g><circle cx="398" cy="716" r="19" fill="#2b2e70"/><circle class="f" cx="398" cy="716" r="16" fill="#474ba3"/><path class="m" d="M-7 0l7-7 7 7M-5-1v7h10v-7" transform="translate(398 716)" fill="none" stroke="#c9ccec" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></g>
-      <g><circle cx="1113" cy="716" r="19" fill="#2b2e70"/><circle class="f" cx="1113" cy="716" r="16" fill="#474ba3"/><path class="m" d="M-3-7l-4 4 4 4M-7-3h9q5 0 5 4t-5 4h-5" transform="translate(1113 716)" fill="none" stroke="#c9ccec" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></g>
-    </svg>
-
-    <div class="say">
-      <output id="does" for="keys">D-pad left or right locks an enemy without attacking it: the nearest first, then the next on that side.</output>
-      <div class="keys" id="keys" hidden role="group" aria-label="Choose a button to see what it does">
-        <button data-k="lock">D-pad</button><button data-k="x">X</button><button data-k="y">Y</button><button data-k="a">A</button><button data-k="b">B</button><button data-k="skills">L1 / R1</button><button data-k="wheel">Select</button><button data-k="menu">Start</button><button data-k="walk">Left stick</button><button data-k="cursor">Right stick</button><button data-k="m1">M1</button><button data-k="m2">M2</button>
-      </div>
-      <p class="note" style="margin-top:10px"><span id="hint" hidden>Press a button to see its default. </span>The handheld and its scene are drawn for this page: this is not a screenshot.</p>
-    </div>
+    <nav aria-label="Page"><a class="me px" href="#main"><img src="logo.png" alt="" width="38" height="38">nostalRE Nova</a>
+      <a href="#clips">Footage</a><a href="#party">Companions</a><a href="#controls">Controls</a><a href="#styles">Play styles</a><a href="#state">Status</a><a href="https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/tree/nova">GitHub</a></nav>
+    <div class="intro" id="start" tabindex="-1"><h1>Ragnarok Online, alone and offline, on the Retroid Pocket Nova</h1>
+      <div><p>One Android app holds the game, its servers and a world of AI players. Once it is set up, you need no computer, no network and no account.</p>
+      <p>An unofficial, open-source fan project. <b>The first version is finished, as source code to build yourself.</b> <a href="#state">See where it stands</a></p></div></div>
+    <div class="nova" id="nova"><img id="body" src="media/nova-gc.webp" alt="A Retroid Pocket Nova, playing recorded game footage" width="1120" height="560"><video id="tv" src="media/poring.mp4" poster="media/poring.jpg" muted loop playsinline aria-label="Game footage"></video></div>
+    <h2 class="ask">Which Nova is yours?</h2>
+    <div class="pick" id="pick" role="group" aria-label="Choose the colour of the page"></div>
+    <div class="says"><div><h2>Press a button</h2><div class="row" id="keys" role="group" aria-label="Choose a button to see what it does"></div></div>
+      <div><output id="does" for="keys">D-pad left or right locks an enemy without attacking it: the nearest first, then the next on that side.</output><div class="row" style="margin-top:10px"><button id="pause" type="button">Pause the footage</button></div></div></div>
   </div>
 </div>
+<div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
-<section class="band dark" id="party"><div class="wrap two">
-  <div>
-    <h2>AI players fill the world, and some will join you</h2>
-    <p class="lead">They hunt, keep shops in towns and camp in parties. Three can travel with you, or up to five if you change the setting.</p>
-    <ul class="facts">
-      <li><b>Invite one you meet,</b> or hire a tank, a healer or a damage dealer from the Recruiter in Prontera.</li>
-      <li><b>They know their role.</b> Tanks stand in front and draw the monsters. Healers and casters stay behind.</li>
-      <li><b>They go where you go,</b> into instances and MVP fights too. Every instance also lets you in alone.</li>
-      <li><b>They are back when you log in,</b> until you send them off.</li>
-    </ul>
-  </div>
-  <figure><img src="settings.png" width="1280" height="960" alt="The AI Players tab of the settings: switches for AI players, parties, chat and replies, with 200 players at most and 3 companions." loading="lazy"><figcaption>The app's own settings screen, at the Nova's 4:3 size.</figcaption></figure>
+<section class="band" id="clips"><div class="wrap"><h2>Put in a cartridge</h2>
+  <p class="lead">Real footage from a Pocket Nova. Choose one and it plays on the handheld above.</p>
+  <div class="carts" id="carts"></div>
+  <p style="margin-top:28px;font-size:15px">Some names in the footage are question marks or Korean, because the optional English text was not installed for this recording. It shows the classic camera, not the third-person one.</p>
 </div></section>
 
-<section class="band down" id="controls"><div class="wrap">
-  <h2>Two cameras, made for the controller</h2>
-  <ul class="steps">
-    <li><h3>From behind</h3><p>The third-person camera sits low behind your character and turns as you walk. What stands in the way opens up around you.</p></li>
-    <li><h3>From above</h3><p>The classic view is one press of M2 away. In both, the left stick walks and the right stick turns the camera.</p></li>
-    <li><h3>A cursor when you need one</h3><p>M1 shows or hides a mouse cursor for the older windows. It comes by itself for trading and the mailbox.</p></li>
-    <li><h3>A clear screen</h3><p>Turn the on-screen stick and buttons off. Tapping windows and the ground still works.</p></li>
-  </ul>
+<section class="band dark" id="party"><div class="wrap two"><div>
+  <h2>AI players fill the world, and some will join you</h2>
+  <p class="lead">They hunt, keep shops in towns and camp in parties. Three can travel with you, or up to five if you change the setting.</p>
+  <ul class="facts"><li><b>Invite one you meet,</b> or hire a tank, a healer or a damage dealer from the Recruiter in Prontera.</li>
+  <li><b>They know their role.</b> Tanks stand in front and draw the monsters. Healers and casters stay behind.</li>
+  <li><b>They go where you go,</b> into instances and MVP fights too. Every instance also lets you in alone.</li>
+  <li><b>They are back when you log in,</b> until you send them off.</li></ul></div>
+  <figure><video data-loop src="media/town.mp4" poster="media/town.jpg" muted loop playsinline preload="none" aria-label="Walking through Prontera among AI players"></video><figcaption>Prontera, busy with AI players.</figcaption></figure>
 </div></section>
 
-<section class="band" id="styles"><div class="wrap">
-  <h2>Choose how fast you want to go</h2>
+<section class="shell band" id="controls"><div class="wrap"><h2>Two cameras, made for the controller</h2>
+  <ul class="steps"><li><h3>From behind</h3><p>The third-person camera sits low behind your character and turns as you walk. What stands in the way opens up around you.</p></li>
+  <li><h3>From above</h3><p>The classic view is one press of M2 away. In both, the left stick walks and the right stick turns the camera.</p></li>
+  <li><h3>A cursor when you need one</h3><p>M1 shows or hides a mouse cursor for the older windows. It comes by itself for trading and the mailbox.</p></li>
+  <li><h3>A clear screen</h3><p>Turn the on-screen stick and buttons off. Tapping windows and the ground still works.</p></li></ul></div></section>
+
+<section class="band" id="styles"><div class="wrap"><h2>Choose how fast you want to go</h2>
   <p class="lead">You pick a play style at the first start. Every number in it can be changed later.</p>
   <table class="rates">
     <thead><tr><td></td><th scope="col">Classic feel</th><th scope="col" class="pick">Solo Adventure</th><th scope="col">Weekend Hero</th></tr></thead>
@@ -257,29 +152,20 @@ footer p{max-width:90ch}footer p+p{margin-top:12px}
       <tr><th scope="row">Death penalty</th><td>Official</td><td class="pick">None</td><td>None</td></tr>
     </tbody>
   </table>
-  <p style="margin-top:16px">Solo Adventure is the recommended one.</p>
-</div></section>
+  <p style="margin-top:16px">Solo Adventure is the recommended one.</p></div></section>
 
-<section class="band down"><div class="wrap">
-  <h2>Made to be put down at any moment</h2>
-  <ul class="steps">
-    <li><h3>Sleep the Nova</h3><p>Your character is saved, and monsters leave it alone while the game is off the screen.</p></li>
-    <li><h3>Come back</h3><p>Tap the icon to return to the running game. If the connection was lost, it goes back in by itself.</p></li>
-    <li><h3>Keep your save</h3><p>The servers save every minute. The app makes backups after you play, and before a new version opens your save.</p></li>
-    <li><h3>Take it with you</h3><p>Export your characters and world settings into one file, and import it on another device.</p></li>
-  </ul>
-</div></section>
+<section class="band dark"><div class="wrap"><h2>Made to be put down at any moment</h2>
+  <ul class="steps"><li><h3>Sleep the Nova</h3><p>Your character is saved, and monsters leave it alone while the game is off the screen.</p></li>
+  <li><h3>Come back</h3><p>Tap the icon to return to the running game. If the connection was lost, it goes back in by itself.</p></li>
+  <li><h3>Keep your save</h3><p>The servers save every minute. The app makes backups after you play, and before a new version opens your save.</p></li>
+  <li><h3>Take it with you</h3><p>Export your characters and world settings into one file, and import it on another device.</p></li></ul></div></section>
 
-<section class="band dark"><div class="wrap">
-  <h2>Two worlds, each with its own characters</h2>
-  <div class="worlds">
-    <div><h3>Renewal</h3><p>The game as it is today, and the world you start in.</p></div>
-    <div><h3>Classic</h3><p>The game before 2010: level 99, transcendent jobs, the old damage and monsters. It is an optional part of the build, and nobody has played it through yet.</p></div>
-  </div>
-</div></section>
+<section class="shell band"><div class="wrap two"><div><h2>Two worlds, each with its own characters</h2>
+  <div class="worlds" style="grid-template-columns:1fr"><div><h3>Renewal</h3><p>The game as it is today, and the world you start in.</p></div>
+  <div><h3>Classic</h3><p>The game before 2010: level 99, transcendent jobs, the old damage and monsters. It is an optional part of the build, and nobody has played it through yet.</p></div></div></div>
+  <figure><video data-loop src="media/map.mp4" poster="media/map.jpg" muted loop playsinline preload="none" aria-label="Moving over the world map with the D-pad"></video><figcaption>The world map of Renewal, on the D-pad.</figcaption></figure></div></section>
 
-<section class="band" id="state"><div class="wrap">
-  <h2>Where it stands</h2>
+<section class="band" id="state"><div class="wrap"><h2>Where it stands</h2>
   <p class="lead">The first version is finished, and runs on a Retroid Pocket Nova. It is public as source code.</p>
   <div class="state">
     <div><h3>Today</h3><ul>
@@ -295,16 +181,15 @@ footer p{max-width:90ch}footer p+p{margin-top:12px}
       <li><code>official_data.grf</code> from ROenglishRE. Without it, many monsters, NPCs and items are invisible.</li>
       <li>A network connection once, if you want the app to install the English text.</li></ul></div>
   </div>
-  <div class="links"><a class="go" href="https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/tree/nova">Read more on GitHub</a><a href="https://github.com/si-klyde/nostalre-launcher">See the original nostalRE</a></div>
-</div></section>
+  <div class="links"><a class="go" href="https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/tree/nova">Read more on GitHub</a><a href="https://github.com/si-klyde/nostalre-launcher">See the original nostalRE</a></div></div></section>
 </main>
-
+<div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <footer><div class="wrap">
   <p>nostalRE Nova is a fork of <a href="https://github.com/si-klyde/nostalre-launcher">nostalRE</a> by si-klyde, who built the app, its game client and the offline servers. The client grew from <a href="https://github.com/nmeylan/nostalro-client">nostalro-client</a> and <a href="https://github.com/nmeylan/rust-ro">rust-ro</a> by Nicolas Meylan. Most of the controller work, and the AI players' parties and shops, are by <a href="https://github.com/alvarodms/nostalre">alvarodms</a>. The servers are <a href="https://github.com/rathena/rathena">rAthena</a>, and the AI players come from the <a href="https://github.com/YlenXWalker/Population-Engine">Population Engine</a>. The English text is <a href="https://github.com/llchrisll/ROenglishRE">ROenglishRE</a>.</p>
   <p>The launcher is free software under the <a href="https://github.com/mvgiacomello/nostalre-launcher-retroid-pocket-nova/blob/nova/LICENSE">GNU GPL v3</a>. The client and servers have licences of their own.</p>
   <p>A fan project, not affiliated with or endorsed by Gravity or Retroid. Ragnarok Online belongs to Gravity Co., Ltd. and its licensors.</p>
+  <p>The game footage was recorded on a Retroid Pocket Nova. Photos of the Pocket Nova: Retroid, found through <a href="https://steamdeckhq.com/news/retroid-screen-specs-colors-for-pocket-nova/">Steam Deck HQ</a>.</p>
 </div></footer>
-
 <script>
 {
   const says = {
@@ -321,28 +206,52 @@ footer p{max-width:90ch}footer p+p{margin-top:12px}
     m1: 'M1, on the back, shows or hides a mouse cursor for the older windows.',
     m2: 'M2, on the back, switches between the classic view from above and a third-person view from behind your character.'
   };
-  const ring = document.getElementById('ringL'), out = document.getElementById('does');
-  let far = false;
-  const press = (k, moved = true) => {
-    out.textContent = says[k];
-    for (const e of document.querySelectorAll('#device .k')) e.classList.toggle('on', e.dataset.k === k);
-    for (const e of document.querySelectorAll('.fx')) e.classList.toggle('on', e.dataset.fx === k);
-    for (const e of document.querySelectorAll('#keys button')) e.setAttribute('aria-pressed', e.dataset.k === k);
-    if (k === 'lock' && moved) far = !far;
-    if (k === 'x') far = false;
-    ring.style.transform = far ? 'translate(110px,44px)' : '';
-    ring.style.opacity = k === 'b' ? 0 : 1;
+  const novas = [['gc','GC'],['16bit','16Bit'],['black','Black'],['crystal','Crystal'],['watermelon','Watermelon'],['purple','Clear Purple'],['ice','Ice Blue']];
+  const screens = { black: [20.62, 7.77, 56.07, 84.11], gc: [21.25, 7.83, 56.7, 85.04], '16bit': [22.51, 9.46, 52.74, 79.11], crystal: [21.34, 8.17, 56.25, 84.38], watermelon: [21.43, 8.3, 55.71, 83.57], purple: [21.16, 8.42, 56.16, 84.24], ice: [21.52, 8.21, 56.07, 84.11] };
+  const clips = [['poring','Poring hunt','Out on the grass, one Poring at a time.'],['wreck','The wreck','Where a new character wakes up.'],['captain','The captain','A blessing before the first quest.'],['town','Prontera','The capital, busy with AI players.'],['hall','The clan hall','Lamplight and four clans.'],['map','World map','Every region, on the D-pad.'],['face','New face','Choosing a hair style, three times faster.'],['rules','House rules','The settings, eight times faster.']];
+  const keys = [['lock','D-pad',11.3,29.6,'big'],['x','X',88.3,19.8],['y','Y',83.6,29.8],['a','A',93.1,29.8],['b','B',88.4,40],['skills','L1 / R1',88,1.8,'sh'],['wheel','Select',18,13.6],['menu','Start',81.3,13.6],['walk','Left stick',12.6,62.7,'big'],['cursor','Right stick',86.6,62.7,'big'],['m1','M1'],['m2','M2']];
+  const $ = id => document.getElementById(id), root = document.documentElement, tv = $('tv');
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let paused = still;
+  const label = () => $('pause').textContent = paused ? 'Play the footage' : 'Pause the footage';
+  const go = v => { if (!paused) v.play().catch(() => {}); };
+
+  $('pick').innerHTML = novas.map(([k, n]) => `<button type="button" data-n="${k}"><img src="media/mini-${k}.webp" alt="" width="224" height="112">${n}</button>`).join('');
+  const wear = (k, keep) => {
+    root.dataset.nova = k; $('body').src = `media/nova-${k}.webp`;
+    const [x, y, w, h] = screens[k]; Object.assign(tv.style, { left: x + '%', top: y + '%', width: w + '%', height: h + '%' });
+    for (const b of $('pick').children) b.setAttribute('aria-pressed', b.dataset.n === k);
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--shell').trim();
+    if (keep) try { localStorage.setItem('nova', k); } catch {}
   };
-  document.getElementById('bar').innerHTML = [...'ABXYABXYABXY'].map((c, i) => {
-    const x = i * 29 + (i >> 2) * 6, col = ['#a63a16', '#3b6ea8', '#7b3f8f', '#3f8f8a', '#ffd98a'][i % 5];
-    return `<g transform="translate(${x} 0)"><rect width="27" height="34" rx="5" fill="#2a1245" opacity=".9"/><circle cx="13.5" cy="12" r="7.5" fill="${col}"/><text x="13.5" y="30" font-size="10" font-weight="700" text-anchor="middle" fill="#fff1d9" font-family="sans-serif">${c}</text></g>`;
-  }).join('');
-  for (const root of ['device', 'keys']) document.getElementById(root).addEventListener('click', e => {
-    const t = e.target.closest('[data-k]');
-    if (t) press(t.dataset.k);
-  });
-  document.getElementById('keys').hidden = document.getElementById('hint').hidden = false;
-  press('lock', false);
+  $('pick').onclick = e => { const b = e.target.closest('button'); if (b) wear(b.dataset.n, true); };
+  wear(root.dataset.nova);
+
+  $('keys').innerHTML = keys.map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('');
+  $('nova').insertAdjacentHTML('beforeend', keys.filter(k => k[2]).map(([k, n, x, y, c = '']) => `<button type="button" tabindex="-1" aria-hidden="true" class="hot ${c}" data-k="${k}" style="left:${x}%;top:${y}%"></button>`).join('') + '<button type="button" tabindex="-1" aria-hidden="true" class="hot sh" data-k="skills" style="left:12%;top:1.8%"></button>');
+  const press = k => {
+    $('does').textContent = says[k];
+    for (const e of document.querySelectorAll('.hot')) e.classList.toggle('on', e.dataset.k === k);
+    for (const e of $('keys').children) e.setAttribute('aria-pressed', e.dataset.k === k);
+  };
+  for (const id of ['keys', 'nova']) $(id).addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t) press(t.dataset.k); });
+  press('lock');
+
+  $('carts').innerHTML = clips.map(([k, n, t]) => `<button type="button" class="cart" data-c="${k}"><img src="media/${k}.jpg" alt="" loading="lazy" width="800" height="600"><b class="px">${n}</b><span>${t}</span></button>`).join('');
+  const insert = (k, move) => {
+    for (const b of $('carts').children) b.setAttribute('aria-pressed', b.dataset.c === k);
+    if (!move) return;
+    paused = false; label(); tv.poster = `media/${k}.jpg`; tv.src = `media/${k}.mp4`; go(tv);
+    $('nova').scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  };
+  $('carts').onclick = e => { const b = e.target.closest('.cart'); if (b) insert(b.dataset.c, true); };
+  insert('poring');
+
+  const all = [tv, ...document.querySelectorAll('[data-loop]')], seen = new Set();
+  const io = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: i }) => { i ? (seen.add(v), go(v)) : (seen.delete(v), v.pause()); }));
+  all.forEach(v => io.observe(v));
+  $('pause').onclick = () => { paused = !paused; label(); for (const v of all) paused ? v.pause() : seen.has(v) && go(v); };
+  label();
 }
 </script>
 </body>
