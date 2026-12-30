@@ -56,7 +56,7 @@ elif command.startswith("pidof "):
         looks.write_text(str(n - 1)); print("77")
 elif command.startswith("dumpsys window"):
     print("isKeyguardShowing=" + ("true" if (root / "locked").exists() else "false"))
-elif command.startswith("cd '/sdcard/nostalRE Nova'"):
+elif command.startswith("[ -d '/sdcard/nostalRE Nova' ] || exit 0; cd '/sdcard/nostalRE Nova' && "):
     if shared.exists():
         for f in sorted(shared.rglob("*")):
             if f.is_file(): print(f"{f.read_text()}  ./{f.name}")
