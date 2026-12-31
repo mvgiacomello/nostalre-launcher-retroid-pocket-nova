@@ -74,6 +74,24 @@ The *Commands* page does with one press what else had to be typed: recruit or di
 and `@go` and a few more where the account may use them. Recruited companions are members of your party, so they are listed
 under *Party*. *Pet & Helpers* is your pet, homunculus and mercenary.
 
+### The Game Master page
+
+With the account set to GM in the app's *Settings*, *Account*, the menu has one more entry under *Commands*. L1 and R1 turn its
+tabs, left and right the kinds of a long list, and X searches it by a part of the name or by number.
+
+| Tab | What it does |
+| --- | --- |
+| *Items* | Puts any item, gear or card in your bag, as many as you say; gear and pets up to 10 at once |
+| *Upgrade* | Sets something you wear to any +level: up to +20, in Classic +10 |
+| *Enchant* | Puts INT+3 and the like into a slot of something you wear, or takes it out (Y). A card stays where it is |
+| *Warp* | Takes you to any map your game files have |
+| *Monsters* | Brings any monster to you, up to 50 at once |
+| *Levels* | Gives you base or job levels |
+
+The page is in the frameless HUD's menu, not in the *Classic* one's windows. A change of the account counts from the next
+start of the game: leave one that is still open first. The lists hold what the servers come with; items and monsters of your
+own ([custom NPCs](custom-npcs.md)) are had by typing `@item` or `@monster` and their number in the chat.
+
 ## Auto-fight
 
 Off until you allow it in *Settings*, *Controller*. Then Select + X, or a tap on its sign, turns it on and off: it hunts the

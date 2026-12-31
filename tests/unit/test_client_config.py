@@ -66,6 +66,9 @@ class ClientConfig(unittest.TestCase):
         self.config()
         self.assertEqual(self.loose(f"{name}/x.txt"), "found")
 
+    def test_the_accounts_of_these_scripts_are_gms(self):
+        self.assertIs(self.config()["game_master"], True)
+
     def test_a_scripted_run_enters_its_character(self):
         self.assertIsNone(self.config()["solo"])
         self.assertEqual(self.config(NOSTALRE_CHAR_ID="150001")["solo"],

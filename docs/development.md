@@ -66,6 +66,7 @@ data, run `make generate`, and commit each table where it lands.
 | `scripts/skill-enum.py` | `client/rust-ro/models/src/enums/skill_enums.rs` |
 | `scripts/effect-id.py` | `client/rust-ro/models/src/enums/effect_id.rs` |
 | `scripts/item-tables.py` | `client/lib/game/src/item_tables.rs` |
+| `scripts/game-master.py` | `client/lib/game/data/game_master.tsv` |
 | `scripts/package-tables.py` | `client/lib/game/src/package_tables.rs` |
 | `scripts/upgrade-tables.py` | `client/lib/game/src/upgrade_tables.rs` |
 | `scripts/job-tables.py` | `client/lib/game/src/job_tables.rs` |

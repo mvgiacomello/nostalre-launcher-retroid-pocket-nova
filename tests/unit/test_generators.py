@@ -1,6 +1,7 @@
 """The Python that turns rAthena's sources into tables and queries, on small made-up inputs. That the committed tables
 match the real server is a component check (scripts/check-generated.sh)."""
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -46,6 +47,49 @@ class RathenaData(unittest.TestCase):
 
     def test_skill_variant(self):
         self.assertEqual(rathena_data.skill_variant("NV_BASIC"), "NvBasic")
+
+
+ITEMS = """
+Body:
+  - {Id: 501, AegisName: Red_Potion, Name: Red Potion, Type: Healing}
+  - {Id: 1201, AegisName: Knife, Name: Knife, Type: Weapon, Refineable: true}
+  - {Id: 2220, AegisName: Hat, Name: Hat, Type: Armor, Refineable: true, Locations: {Head_Top: true}}
+  - {Id: 2601, AegisName: Ring, Name: Ring, Type: Armor, Locations: {Both_Accessory: true}}
+  - {Id: 4001, AegisName: Poring_Card, Name: Poring Card, Type: Card}
+  - {Id: 4712, AegisName: Inteligence3, Name: INT+3, Type: Card, SubType: Enchant}
+  - {Id: 9001, AegisName: Poring_Egg, Name: Poring Egg, Type: Petegg}
+  - {Id: 19500, AegisName: C_Hat, Name: Costume Hat, Type: Armor, Locations: {Costume_Head_Top: true}}
+"""
+
+
+@unittest.skipIf(rathena_data is None, "PyYAML is not installed: make setup, then run through make")
+class GameMaster(unittest.TestCase):
+    def test_a_line_each_and_one_per_era_where_they_differ(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for era, level in (("re", 98), ("pre-re", 71)):
+                folder = root / "db" / era
+                folder.mkdir(parents=True)
+                (folder / "item_db_usable.yml").write_text(ITEMS)
+                (folder / "item_db_equip.yml").write_text("Body: []\n")
+                (folder / "item_db_etc.yml").write_text(
+                    "Body:\n  - {Id: 909, Name: Jellopy}\n" if era == "re" else "Body: []\n")
+                (folder / "mob_db.yml").write_text(
+                    f"Body:\n  - {{Id: 1201, Name: Rybio, Level: {level}}}\n  - {{Id: 1288, Name: Emperium, Level: 90}}\n"
+                    "  - {Id: 1039, Name: Baphomet, Level: 81, Class: Boss, Modes: {Mvp: true}}\n"
+                    "  - {Id: 1096, Name: Angeling, Level: 20, Class: Boss}\n")
+            (root / "conf").mkdir()
+            (root / "conf" / "maps_athena.conf").write_text("map: prontera\n//map: gone\nmap: 1@tower\nmap: prontera\n")
+            out = root / "out.tsv"
+            subprocess.run([sys.executable, SCRIPTS / "game-master.py", root, out], check=True, capture_output=True)
+            lines = [line.replace("\t", " ") for line in out.read_text().splitlines()[1:]]
+        self.assertEqual(lines, [
+            "item b 501 u - Red Potion", "item r 909 e - Jellopy", "item b 1201 w + Knife", "item b 2220 h + Hat",
+            "item b 2601 r - Ring", "item b 4001 c - Poring Card", "item b 4712 n - INT+3", "item b 9001 p - Poring Egg",
+            "item b 19500 o - Costume Hat",
+            # never an Emperium: the server refuses it
+            "monster b 1039 81 m Baphomet", "monster b 1096 20 b Angeling",
+            "monster r 1201 98 - Rybio", "monster c 1201 71 - Rybio", "map b 1@tower", "map b prontera"])
 
 
 class Queries(unittest.TestCase):

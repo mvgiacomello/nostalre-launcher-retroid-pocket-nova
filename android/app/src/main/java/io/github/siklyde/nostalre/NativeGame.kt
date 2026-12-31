@@ -23,8 +23,10 @@ object NativeGame {
 	fun prepare( activity: Activity, gameDir: File, charId: Int, pad: Boolean ) {
 		val world = World.current( activity )
 		val data = looseFiles( activity, gameDir, world )
+		// only what the menu shows: the servers go by the account itself
+		val gameMaster = runCatching { Account.group( activity, world ) }.getOrNull() == Account.Group.GM
 		GameConfig.save( activity ) { look, touchControls ->
-			GameConfig.Launch( gameDir, data, EnglishText.tableDirs( EnglishText.Dirs( activity ) ), Account.name( activity ), charId, GameConfig.frameRate( activity ), look, world, pad, touchControls )
+			GameConfig.Launch( gameDir, data, EnglishText.tableDirs( EnglishText.Dirs( activity ) ), Account.name( activity ), charId, GameConfig.frameRate( activity ), look, world, pad, touchControls, gameMaster )
 		}
 		GameSession.played( activity, charId )
 		// a crash of the last run goes on record with its log

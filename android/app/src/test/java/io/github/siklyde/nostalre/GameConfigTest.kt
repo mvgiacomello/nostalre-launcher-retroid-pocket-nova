@@ -51,6 +51,13 @@ class GameConfigTest {
 		assertEquals( true, written( """{ "start_with_pad": false }""", launch( true ) )["start_with_pad"] )
 	}
 
+	/** Written at every launch: an account that is no GM any more loses the page. */
+	@Test fun theGameIsToldWhetherTheAccountIsAGms() {
+		fun launch( gm: Boolean ) = GameConfig.Launch( folder.root, null, emptyList(), "player", 150000, 60, null, gameMaster = gm )
+		assertEquals( true, written( launch = launch( true ) )["game_master"] )
+		assertEquals( false, written( """{ "game_master": true }""", launch( false ) )["game_master"] )
+	}
+
 	/** Only a choice made in the hub is written: the game has the same setting. */
 	@Test fun theTouchControlsAreLeftToTheGameUnlessPicked() {
 		fun launch( picked: Boolean? ) = GameConfig.Launch( folder.root, null, emptyList(), "player", 150000, 60, null, touchControls = picked )
