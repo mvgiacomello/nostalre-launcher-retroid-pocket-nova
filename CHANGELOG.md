@@ -11,8 +11,9 @@ What this fork changes for players and builders, newest first. The original proj
 
 - **Dwarven Forge,** a new look in black iron and embers for the menu, the HUD, the shops, the talks and every other
   window, and for the app: your characters, the creation of a new one, the settings and the loading screen. The windows that
-  are still the original game's become old paper in an iron frame. Turn it on in the game, *Settings*, *Display*, *Window
-  look*; the app follows when you come back to it.
+  are still the original game's become old paper in an iron frame. The game and the app now start in it, after an update
+  too. For the look of before, choose *Plain* in the game's *Settings*, *Display*, *Window look*; the app follows when you
+  come back to it.
 - In that look an item's details are a large window that shows the cards in an item by name, scrolls with the right
   stick and closes with B.
 - **An HD-2D look:** the world as a miniature, sharp around your character and softly blurred nearer and farther, with warmer

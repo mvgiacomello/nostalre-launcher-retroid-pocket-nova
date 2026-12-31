@@ -42,7 +42,7 @@ object Ui {
 	val ON_GOLD get() = if( forge ) PARCHMENT else NIGHT
 
 	/** The game's Dwarven Forge look ([Forge]), for these screens too */
-	var forge = false
+	var forge = true
 		private set
 
 	private fun tone( plain: Long, forged: Long ) = ( if( forge ) forged else plain ).toInt()

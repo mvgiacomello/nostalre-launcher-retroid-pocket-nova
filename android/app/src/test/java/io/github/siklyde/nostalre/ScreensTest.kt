@@ -40,8 +40,7 @@ open class ScreensTest {
 		androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode( false )
 		activity = Robolectric.buildActivity( Activity::class.java ).setup().get()
 		activity.applicationInfo.nativeLibraryDir = "/none"
-		if( forge )
-			GameConfig.file( activity ).apply { parentFile!!.mkdirs() }.writeText( """{"ui_theme": "Forge"}""" )
+		GameConfig.file( activity ).apply { parentFile!!.mkdirs() }.writeText( """{"ui_theme": "${if( forge ) "Forge" else "Plain"}"}""" )
 		Ui.followGame( activity )
 		assertEquals( forge, Ui.forge )
 	}

@@ -32,13 +32,18 @@ class ForgeScreensTest : ScreensTest() {
 		assertEquals( true, chosen( """{"ui_theme": "forge", "hud_layout": "Modern"}""" ) )
 		assertEquals( "kRO's own windows have no such look", false, chosen( """{"ui_theme": "Forge", "hud_layout": "Classic"}""" ) )
 		assertEquals( false, chosen( """{"ui_theme": "Plain"}""" ) )
-		assertEquals( false, chosen( "{}" ) )
+		assertEquals( false, chosen( """{"ui_theme": "plain"}""" ) )
+		assertEquals( "a game from before the looks starts in it", true, chosen( "{}" ) )
+		assertEquals( "one it does not know, as the game", true, chosen( """{"ui_theme": "Gilded"}""" ) )
+		assertEquals( false, chosen( """{"hud_layout": "Classic"}""" ) )
+		write( "Plain" )
+		Ui.followGame( context )
 		assertNull( "half written", chosen( """{"ui_theme": "Fo""" ) )
 		Ui.followGame( context )
-		assertTrue( "it stays as it is until it can be read", Ui.forge )
+		assertFalse( "it stays as it is until it can be read", Ui.forge )
 		GameConfig.file( context ).delete()
 		Ui.followGame( context )
-		assertFalse( Ui.forge )
+		assertTrue( "before the first game", Ui.forge )
 	}
 
 	@Test fun everyPictureIsThereAndCutAsItIsPainted() {
