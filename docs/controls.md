@@ -79,6 +79,11 @@ under *Party*. *Pet & Helpers* is your pet, homunculus and mercenary.
 With the account set to GM in the app's *Settings*, *Account*, the menu has one more entry under *Commands*. L1 and R1 turn its
 tabs, left and right the kinds of a long list, and X searches it by a part of the name or by number.
 
+*Items* opens on a list of kinds, and each kind on its sorts: weapons on daggers, katars and the rest, gear on garments, shoes
+and every other place, cards on the gear they go into, consumables on mana, food, scrolls and more. The number beside each is
+how many it holds. B goes back a step. At first you see what your class can use at your level, of the items your game files
+have a picture of. Y goes on to every level of your class, then to everything the server has, then back.
+
 | Tab | What it does |
 | --- | --- |
 | *Items* | Puts any item, gear or card in your bag, as many as you say; gear and pets up to 10 at once |
