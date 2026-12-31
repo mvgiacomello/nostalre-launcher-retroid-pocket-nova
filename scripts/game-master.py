@@ -34,6 +34,7 @@ JOBS = ["Novice", "Swordman", "Mage", "Archer", "Acolyte", "Merchant", "Thief", 
 TIERS = ["Normal", "Upper", "Baby", "Third", "Third_Upper", "Third_Baby", "Fourth"]
 TIER_GROUPS = {"All": TIERS, "All_Upper": ["Upper", "Third_Upper", "Fourth"], "All_Baby": ["Baby", "Third_Baby"],
                "All_Third": ["Third", "Third_Upper", "Third_Baby"]}
+WEDDING_RINGS = {2634: "m", 2635: "f"}
 # where a card goes and what armour covers, by the item's Locations
 PLACES = {"right_hand": "weapon", "left_hand": "shield", "armor": "armor", "garment": "garment", "shoes": "shoes",
           "both_accessory": "accessory", "right_accessory": "accessory-right", "left_accessory": "accessory-left",
@@ -41,19 +42,20 @@ PLACES = {"right_hand": "weapon", "left_hand": "shield", "armor": "armor", "garm
 BOOSTS = r"SC_(EXPBOOST|JEXPBOOST|ITEMBOOST|LIFEINSURANCE|PERIOD_)"
 # what a consumable is for: the first that fits its script (s) and its lowercase name (n)
 USES = [
-    ("upgrade", lambda s, n: re.search(r"laphine_|item_reform|item_enchant|refineui", s)
-        or re.search(r"refine ticket|upgrade certificate", n)),
+    ("upgrade", lambda s, n: re.search(r"laphine_|item_reform|item_enchant|refineui", s)),
     ("mercenary", lambda s, n: "mercenary_" in s),
     ("taming", lambda s, n: re.search(r"\bpet\b\s*[;(\d]", s)),
     ("scroll", lambda s, n: "scroll" in n),
-    ("travel", lambda s, n: re.search(r"AL_TELEPORT|PARTYFLEE|\bwarp\b", s) and "heal" not in s),
+    ("travel", lambda s, n: re.search(r"AL_TELEPORT|PARTYFLEE|\bwarp\b|F_CashPartyCall|F_CashCity", s) and "heal" not in s),
     ("summon", lambda s, n: re.search(r"\bmonster[ (]", s)),
     ("boost", lambda s, n: re.search(BOOSTS, s)),
     ("transform", lambda s, n: "transform" in s),
-    ("sp", lambda s, n: healed(s) == (False, True)),
-    ("hp", lambda s, n: healed(s) == (True, False) and "potion" in n),
-    ("hpsp", lambda s, n: healed(s) == (True, True)),
+    # before what heals: many dishes restore a little SP too
     ("statfood", lambda s, n: re.search(r"SC_(\w*FOOD|INCALLSTATUS|INC(STR|AGI|VIT|INT|DEX|LUK)\b)", s)),
+    # the potions that heal little by little do it with a status
+    ("sp", lambda s, n: healed(s) == (False, True) or "MANAPOTION" in s),
+    ("hp", lambda s, n: healed(s) == (True, False) and "potion" in n or "LIFEPOTION" in s),
+    ("hpsp", lambda s, n: healed(s) == (True, True)),
     ("food", lambda s, n: any(healed(s))),
     ("cure", lambda s, n: "sc_end" in s),
     ("battle", lambda s, n: re.search(r"SC_(ASPDPOTION|M?ATKPOTION|SPEEDUP)", s)),
@@ -65,7 +67,9 @@ USES = [
 
 # what gives other items, by what its name says is in it
 GIVES = r"getgroupitem|getrandgroupitem|getitem|rentitem"
-BOXES = [("costume", r"costume"), ("shadow", r"shadow"), ("pet", r"\begg"), ("card", r"\bcard|album"),
+# not the element's arrows, kunai and scrolls
+SHADOW = r"(?<!scroll of )shadow(?! arrow quiver| armor scroll| kunai summon)"
+BOXES = [("costume", r"costume"), ("shadow", SHADOW), ("pet", r"\begg"), ("card", r"\bcard|album"),
          ("ammo", r"quiver|arrow|bullet|sphere|cannon|kunai|shuriken|magazine|cartridge"),
          ("potion", r"potion|food|juice|elixir|fruit")]
 
@@ -116,6 +120,9 @@ def shelf(item):
         return (costume or "armor-") + PLACES[places[0].removeprefix("costume_")]
     if kind in ("healing", "usable", "delayconsume", "cash"):
         script, name = str(item.get("Script") or ""), str(item["Name"]).lower()
+        # they give the ticket that is used up at the refiner
+        if re.search(r"refine ticket|upgrade certificate", name):
+            return "use-upgrade"
         if re.search(GIVES, script) and "heal" not in script:
             if "rentitem" in script:
                 return "box-rent"
@@ -140,7 +147,8 @@ def who(item):
     jobs = mask(item.get("Jobs"), JOBS, {"All": JOBS})
     tiers = mask(item.get("Classes"), TIERS, TIER_GROUPS)
     least, most = int(item.get("EquipLevelMin") or 0), int(item.get("EquipLevelMax") or 0)
-    sex = {"Female": "f", "Male": "m"}.get(item.get("Gender"), "-")
+    # whatever the file says (itemdb.cpp, defaultGender)
+    sex = WEDDING_RINGS.get(item["Id"]) or {"Female": "f", "Male": "m"}.get(item.get("Gender"), "-")
     if (jobs, tiers, most, sex) == (mask(None, JOBS, {}), mask(None, TIERS, {}), 0, "-") and least <= 1:
         return "-"
     return f"{jobs:x}/{tiers:x}/{least}/{most}/{sex}"

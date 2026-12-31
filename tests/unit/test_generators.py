@@ -53,6 +53,15 @@ ITEMS = """
 Body:
   - {Id: 501, AegisName: Red_Potion, Name: Red Potion, Type: Healing, Script: "itemheal rand(45,65),0;"}
   - {Id: 505, AegisName: Blue_Potion, Name: Blue Potion, Type: Healing, Script: "itemheal 0,rand(40,60);"}
+  - {Id: 12071, Name: Fried Monkey Tails, Type: Healing, Script: "sc_start SC_STRFOOD,1200000,6; percentheal 10,2;"}
+  - {Id: 12507, Name: Yellow Butterfly Wing, Type: Usable, Script: 'callfunc "F_CashCity",1;'}
+  - {Id: 23203, Name: Small Mana Potion, Type: Usable, Script: "sc_start2 SC_S_MANAPOTION,60000,5,5;"}
+  - {Id: 22816, Name: True Life Potion, Type: Usable, Script: "sc_start SC_SPEEDUP0,1,1; sc_start2 SC_L_LIFEPOTION,1,1,1;"}
+  - {Id: 22913, Name: Weapon +9 Refine Ticket, Type: Usable, Script: "getitem 6228,1;"}
+  - {Id: 12013, Name: Shadow Arrow Quiver, Type: Usable, Script: "getitem 1767,500;"}
+  - {Id: 14076, Name: 10 Scroll of Shadow Armor Box, Type: Usable, Script: "getitem 14539,10;"}
+  - {Id: 100994, Name: Arrow Shadow Cube, Type: Usable, Script: "getitem 24000,1;"}
+  - {Id: 2634, Name: Wedding Ring, Type: Armor, Locations: {Both_Accessory: true}}
   - {Id: 603, AegisName: Old_Blue_Box, Name: Old Blue Box, Type: Usable, Script: "getgroupitem(IG_BLUEBOX);"}
   - {Id: 1201, AegisName: Knife, Name: Knife, Type: Weapon, SubType: Dagger, Refineable: true, EquipLevelMin: 1,
      Jobs: {All: true, Mage: false}}
@@ -141,8 +150,15 @@ class GameMaster(unittest.TestCase):
             "item r 909 etc - - Jellopy",
             # everybody but the third job of the list, the Mage; the second an Assassin's of the higher tiers
             "item b 1201 weapon-dagger + 1ffffffb/7f/1/0/- Knife", "item b 1250 weapon-katar - 20000/52/18/0/f Jur",
-            "item b 2220 armor-head-top + - Hat", "item b 2601 armor-accessory - - Ring", "item b 4001 card-armor - - Poring Card",
-            "item b 4712 enchant - - INT+3", "item b 9001 pet-egg - - Poring Egg", "item b 19500 costume-head-top - - Costume Hat",
+            "item b 2220 armor-head-top + - Hat", "item b 2601 armor-accessory - - Ring", "item b 2634 armor-accessory - 1fffffff/7f/0/0/m Wedding Ring",
+            "item b 4001 card-armor - - Poring Card",
+            "item b 4712 enchant - - INT+3", "item b 9001 pet-egg - - Poring Egg",
+            # a dish that restores a little too, what heals or travels by a status or a function, a ticket, the element
+            "item b 12013 box-ammo - - Shadow Arrow Quiver", "item b 12071 use-statfood - - Fried Monkey Tails",
+            "item b 12507 use-travel - - Yellow Butterfly Wing", "item b 14076 box-other - - 10 Scroll of Shadow Armor Box",
+            "item b 19500 costume-head-top - - Costume Hat",
+            "item b 22816 use-hp - - True Life Potion", "item b 22913 use-upgrade - - Weapon +9 Refine Ticket",
+            "item b 23203 use-sp - - Small Mana Potion", "item b 100994 box-shadow - - Arrow Shadow Cube",
             # never an Emperium: the server refuses it
             "monster b 1039 81 m Baphomet", "monster b 1096 20 b Angeling",
             "monster r 1201 98 - Rybio", "monster c 1201 71 - Rybio", "map b 1@tower", "map b prontera",
