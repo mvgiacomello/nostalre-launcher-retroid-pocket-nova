@@ -13,6 +13,11 @@ What this fork changes for players and builders, newest first. The original proj
   item, gear or card, set what you wear to any +level, enchant it with INT+3 and the like, warp to any map, bring any monster
   to you, and gain base and job levels. Everything can be searched by name.
 
+#### Fixed
+
+- **Retry after a failed download of the English text** no longer runs beside what was left of the failed one, which could
+  write the same files and put the download's progress back over the message.
+
 ## 1.1.0 (2026-12-31)
 
 ### For players
