@@ -7,7 +7,8 @@ Nothing is public until you publish the draft.
    Date the *Unreleased* part of [CHANGELOG.md](../CHANGELOG.md).
 2. `make ci`, then `make test-device` on a Nova. Look at its screenshots.
 3. Push `client/` and `server/`, then this repository. CI must be green.
-4. Tag and push the tag: `git tag -a nova-vX.Y.Z -m "nostalRE Nova X.Y.Z"`, `git push origin nova-vX.Y.Z`.
+4. Tag and push the tag: `git tag -a nova-vX.Y.Z -m "nostalRE Nova X.Y.Z"`, `git push origin nova-vX.Y.Z`. First the same in
+   `client/` and `server/`, at the commits recorded here: their documents send readers to these tags for a release's sources.
 5. Read the draft, install its APK over the last version on a device, and publish.
 
 `make release` makes the same files on your machine, in `out/release/`: the APK, `SHA256SUMS`, and notes with the three

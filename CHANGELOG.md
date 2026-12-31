@@ -11,7 +11,9 @@ What this fork changes for players and builders, newest first. The original proj
 
 - **A Game Master page** in the menu, under *Commands*, when the account is set to GM in the app's settings: give yourself any
   item, gear or card, set what you wear to any +level, enchant it with INT+3 and the like, warp to any map, bring any monster
-  to you, and gain base and job levels. Everything can be searched by name.
+  to you, and gain base and job levels. Everything can be searched by name, and items are sorted: weapons into daggers, katars
+  and so on, gear and cards by where they are worn, consumables by what they do. At first it shows what your class can use at
+  your level and what has a picture; Y shows more.
 
 #### Fixed
 
