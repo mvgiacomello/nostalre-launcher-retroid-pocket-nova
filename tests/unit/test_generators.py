@@ -58,6 +58,14 @@ Body:
   - {Id: 23203, Name: Small Mana Potion, Type: Usable, Script: "sc_start2 SC_S_MANAPOTION,60000,5,5;"}
   - {Id: 22816, Name: True Life Potion, Type: Usable, Script: "sc_start SC_SPEEDUP0,1,1; sc_start2 SC_L_LIFEPOTION,1,1,1;"}
   - {Id: 22913, Name: Weapon +9 Refine Ticket, Type: Usable, Script: "getitem 6228,1;"}
+  - {Id: 1767, Name: Arrow of Shadow, Type: Ammo, SubType: Arrow}
+  - {Id: 6716, Name: CRI Stone, Type: Card}
+  - {Id: 12658, Name: Transformation Scroll, Type: Usable, Script: "transform 1109,1200000;"}
+  - {Id: 12684, Name: ASPD Potion, Type: Usable, Script: "sc_start SC_ATTHASTE_CASH,60000,0;"}
+  - {Id: 12909, Name: Kafra Card Box, Type: Usable, Script: "getitem 14539,10;"}
+  - {Id: 13517, Name: Blue Box, Type: Usable, Script: "getitem 505,10;"}
+  - {Id: 13558, Name: Weapon Card Album, Type: Usable, Script: "getrandgroupitem(IG_CARDS);"}
+  - {Id: 14539, Name: Shadow Armor Scroll, Type: Usable, Script: "sc_start4 SC_ARMOR_ELEMENT_WATER,1,1;"}
   - {Id: 12013, Name: Shadow Arrow Quiver, Type: Usable, Script: "getitem 1767,500;"}
   - {Id: 14076, Name: 10 Scroll of Shadow Armor Box, Type: Usable, Script: "getitem 14539,10;"}
   - {Id: 100994, Name: Arrow Shadow Cube, Type: Usable, Script: "getitem 24000,1;"}
@@ -150,13 +158,18 @@ class GameMaster(unittest.TestCase):
             "item r 909 etc - - Jellopy",
             # everybody but the third job of the list, the Mage; the second an Assassin's of the higher tiers
             "item b 1201 weapon-dagger + 1ffffffb/7f/1/0/- Knife", "item b 1250 weapon-katar - 20000/52/18/0/f Jur",
+            "item b 1767 ammo-arrow - - Arrow of Shadow",
             "item b 2220 armor-head-top + - Hat", "item b 2601 armor-accessory - - Ring", "item b 2634 armor-accessory - 1fffffff/7f/0/0/m Wedding Ring",
             "item b 4001 card-armor - - Poring Card",
-            "item b 4712 enchant - - INT+3", "item b 9001 pet-egg - - Poring Egg",
+            "item b 4712 enchant - - INT+3", "item b 6716 etc - - CRI Stone", "item b 9001 pet-egg - - Poring Egg",
             # a dish that restores a little too, what heals or travels by a status or a function, a ticket, the element
             "item b 12013 box-ammo - - Shadow Arrow Quiver", "item b 12071 use-statfood - - Fried Monkey Tails",
-            "item b 12507 use-travel - - Yellow Butterfly Wing", "item b 14076 box-other - - 10 Scroll of Shadow Armor Box",
-            "item b 19500 costume-head-top - - Costume Hat",
+            "item b 12507 use-travel - - Yellow Butterfly Wing", "item b 12658 use-transform - - Transformation Scroll",
+            # by what is in a box, and by its name where that is left to chance
+            "item b 12684 use-battle - - ASPD Potion", "item b 12909 box-other - - Kafra Card Box",
+            "item b 13517 box-potion - - Blue Box", "item b 13558 box-card - - Weapon Card Album",
+            "item b 14076 box-other - - 10 Scroll of Shadow Armor Box",
+            "item b 14539 use-scroll - - Shadow Armor Scroll", "item b 19500 costume-head-top - - Costume Hat",
             "item b 22816 use-hp - - True Life Potion", "item b 22913 use-upgrade - - Weapon +9 Refine Ticket",
             "item b 23203 use-sp - - Small Mana Potion", "item b 100994 box-shadow - - Arrow Shadow Cube",
             # never an Emperium: the server refuses it

@@ -45,11 +45,11 @@ USES = [
     ("upgrade", lambda s, n: re.search(r"laphine_|item_reform|item_enchant|refineui", s)),
     ("mercenary", lambda s, n: "mercenary_" in s),
     ("taming", lambda s, n: re.search(r"\bpet\b\s*[;(\d]", s)),
+    ("transform", lambda s, n: "transform" in s),
     ("scroll", lambda s, n: "scroll" in n),
     ("travel", lambda s, n: re.search(r"AL_TELEPORT|PARTYFLEE|\bwarp\b|F_CashPartyCall|F_CashCity", s) and "heal" not in s),
     ("summon", lambda s, n: re.search(r"\bmonster[ (]", s)),
     ("boost", lambda s, n: re.search(BOOSTS, s)),
-    ("transform", lambda s, n: "transform" in s),
     # before what heals: many dishes restore a little SP too
     ("statfood", lambda s, n: re.search(r"SC_(\w*FOOD|INCALLSTATUS|INC(STR|AGI|VIT|INT|DEX|LUK)\b)", s)),
     # the potions that heal little by little do it with a status
@@ -58,18 +58,21 @@ USES = [
     ("hpsp", lambda s, n: healed(s) == (True, True)),
     ("food", lambda s, n: any(healed(s))),
     ("cure", lambda s, n: "sc_end" in s),
-    ("battle", lambda s, n: re.search(r"SC_(ASPDPOTION|M?ATKPOTION|SPEEDUP)", s)),
+    ("battle", lambda s, n: re.search(
+        r"SC_(ASPDPOTION|M?ATKPOTION|SPEEDUP|ATTHASTE_CASH|2011RWC_SCROLL|COMBAT_PILL|LIMIT_POWER_BOOSTER|SKF_(M?ATK|ASPD))", s)),
     ("element", lambda s, n: re.search(r"ENCHANTARMS|ELEMENTALCHANGE|SC_ARMOR_ELEMENT|SC_ARMOR_PROPERTY", s)
         or re.search(r"(fire|cold|earth|thunder)proof", n)),
     ("skill", lambda s, n: re.search(r"itemskill|unitskilluseid", s)),
     ("buff", lambda s, n: re.search(r"sc_start|bonus_script", s)),
 ]
 
-# what gives other items, by what its name says is in it
+# what gives other items: by the sort of what it gives, or by its name where the script leaves that to chance
 GIVES = r"getgroupitem|getrandgroupitem|getitem|rentitem"
 # not the element's arrows, kunai and scrolls
 SHADOW = r"(?<!scroll of )shadow(?! arrow quiver| armor scroll| kunai summon)"
-BOXES = [("costume", r"costume"), ("shadow", SHADOW), ("pet", r"\begg"), ("card", r"\bcard|album"),
+HOLDS = {"card": r"card-", "ammo": r"ammo-", "costume": r"costume-", "shadow": r"shadow-",
+         "potion": r"use-(hp|sp|hpsp|food|statfood|cure)$"}
+BOXES = [("costume", r"costume"), ("shadow", SHADOW), ("card", r"(?<!christmas )(?<!lucky )\bcard|album"),
          ("ammo", r"quiver|arrow|bullet|sphere|cannon|kunai|shuriken|magazine|cartridge"),
          ("potion", r"potion|food|juice|elixir|fruit")]
 
@@ -95,7 +98,21 @@ def healed(script):
     return hp, sp
 
 
-def shelf(item):
+def box(script, name, shelves):
+    """The sort of a box; `shelves` are those of what is no box, by item ID."""
+    named = next((sort for sort, words in BOXES if re.search(words, name)), "other")
+    given = re.findall(r"\bgetitem\w*\s*\(?\s*([^,;]+)", script)
+    if not given or "group" in script or not all(one.isdigit() for one in given):
+        return named
+    sorts = {next((sort for sort, shelf in HOLDS.items() if re.match(shelf, shelves.get(int(one), ""))), "other")
+             for one in given}
+    if len(sorts) == 1 and sorts != {"other"}:
+        return sorts.pop()
+    # a Kafra Card is no monster's
+    return "other" if named == "card" and "card" not in sorts else named
+
+
+def shelf(item, shelves):
     kind = str(item.get("Type", "Etc")).lower()
     sort = str(item.get("SubType", "")).lower()
     places = [place.lower() for place, on in (item.get("Locations") or {}).items() if on]
@@ -110,8 +127,11 @@ def shelf(item):
     if kind == "card":
         if sort == "enchant":
             return "enchant"
+        # costumes' stones and the like, which no gear takes
+        if not places:
+            return "etc"
         if all(place.startswith("head_") for place in places):
-            return "card-head" if places else "card-any"
+            return "card-head"
         return "card-" + (PLACES[places[0]] if len(places) == 1 else "any")
     if kind == "armor":
         costume = "costume-" if places[0].startswith("costume_") else ""
@@ -126,7 +146,7 @@ def shelf(item):
         if re.search(GIVES, script) and "heal" not in script:
             if "rentitem" in script:
                 return "box-rent"
-            return "box-" + next((sort for sort, words in BOXES if re.search(words, name)), "other")
+            return "box-" + box(script, name, shelves)
         fallback = "food" if kind == "healing" else "other"
         return "use-" + next((use for use, fits in USES if fits(script, name)), fallback)
     return "etc"
@@ -154,8 +174,8 @@ def who(item):
     return f"{jobs:x}/{tiers:x}/{least}/{most}/{sex}"
 
 
-def item(entry):
-    return shelf(entry), "+" if entry.get("Refineable") else "-", who(entry), clean(entry["Name"])
+def item(entry, shelves):
+    return shelf(entry, shelves), "+" if entry.get("Refineable") else "-", who(entry), clean(entry["Name"])
 
 
 def job_bits(source):
@@ -226,9 +246,15 @@ def rows(word, per_era):
                 yield "\t".join([word, era, str(key), *per_era[era][key]])
 
 
+def items_of(folder):
+    entries = {e["Id"]: e for db in ITEM_DBS for e in load_body(folder / db)}
+    # twice: a box's sort needs those of the items in it
+    shelves = {key: shelf(e, {}) for key, e in entries.items()}
+    return {key: item(e, shelves) for key, e in entries.items()}
+
+
 def main():
-    items = {era: {e["Id"]: item(e) for db in ITEM_DBS for e in load_body(RATHENA / "db" / folder / db)}
-             for era, folder in ERAS.items()}
+    items = {era: items_of(RATHENA / "db" / folder) for era, folder in ERAS.items()}
     monsters = {era: {e["Id"]: monster(e) for e in load_body(RATHENA / "db" / folder / "mob_db.yml") if e["Id"] != EMPERIUM}
                 for era, folder in ERAS.items()}
     names = sorted(set(maps(RATHENA / "conf" / "maps_athena.conf")))
