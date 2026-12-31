@@ -31,7 +31,7 @@ Asked at the first start, changed at any time. A style only sets these values; c
 | Extras | Seasonal event, Explorer Warper, MVP Room, MVP Arena, MVP Ladder, Bank |
 | World | Renewal or Classic, when the app has both: [worlds](worlds.md) |
 | Look | Original, Enhanced (lighting, bloom, grass, shadows) or Battery (30 frames a second), the frame rate: 30, 60 or 120 ([measured](#look-and-frame-rate)), and whether the game has [touch controls](controls.md#touch). The windows have a look of their own, Dwarven Forge or Plain: in the game, *Settings*, *Display*, *Window look* |
-| Account | Which `@commands` you may type: Player, Adventurer (the ones that suit playing alone: `@go`, `@autoloot`, `@whodrops`, `@mobinfo`) or GM (all). And *Continue at once*, which skips the hub |
+| Account | Which `@commands` you may type: Player, Adventurer (the ones that suit playing alone: `@go`, `@autoloot`, `@whodrops`, `@mobinfo`) or GM (all, and a *Game Master* page in the game's menu: [controls](controls.md#the-game-master-page)). And *Continue at once*, which skips the hub |
 | Game text | The English text: install, update, remove |
 | Server files | Scripts, items and settings of your own for the servers: [your own NPCs](custom-npcs.md) |
 | Save | Export, import and automatic backups: [saves](saves.md) |

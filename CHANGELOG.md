@@ -3,6 +3,16 @@
 What this fork changes for players and builders, newest first. The original project's changes are in
 [its releases](https://github.com/si-klyde/nostalre-launcher/releases).
 
+## Unreleased
+
+### For players
+
+#### Added
+
+- **A Game Master page** in the menu, under *Commands*, when the account is set to GM in the app's settings: give yourself any
+  item, gear or card, set what you wear to any +level, enchant it with INT+3 and the like, warp to any map, bring any monster
+  to you, and gain base and job levels. Everything can be searched by name.
+
 ## 1.1.0 (2026-12-31)
 
 ### For players

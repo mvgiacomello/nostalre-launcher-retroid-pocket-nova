@@ -12,7 +12,7 @@ object Account {
 	enum class Group( val id: Int, val label: String, val about: String ) {
 		PLAYER( 0, "Player", "Just the game: no commands but the few every rAthena player has." ),
 		ADVENTURER( 1, "Adventurer", "The commands that suit playing alone, like @go, @autoloot, @whodrops, @mobinfo and @refresh. Type @commands in chat for all." ),
-		GM( 99, "GM", "Every command, @warp, @item and @job too. It can take the fun out of a world quickly." );
+		GM( 99, "GM", "Every command, and a Game Master page in the game's menu: any item, upgrade, map, monster or level. It can take the fun out of a world quickly." );
 
 		companion object {
 			/** The group an account of the database is in: a GM stays one, everyone else plays as an Adventurer. */

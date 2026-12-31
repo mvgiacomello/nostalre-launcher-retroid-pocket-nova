@@ -69,6 +69,8 @@ object GameConfig {
 		val pad: Boolean = true,
 		/** The on-screen stick and buttons: picked since the last run, else null, as with [look] */
 		val touchControls: Boolean? = null,
+		/** The account is a GM's: the game's menu has its Game Master page */
+		val gameMaster: Boolean = false,
 	)
 
 	fun file( context: Context ) = File( context.filesDir, "config.json" )
@@ -106,6 +108,7 @@ object GameConfig {
 		} )
 		config.put( "era", launch.world.era )
 		config.put( "start_with_pad", launch.pad )
+		config.put( "game_master", launch.gameMaster )
 		// the servers are this device's own, and come back by themselves (Supervisor): so does the game, unless turned off
 		if( !config.has( "auto_reconnect" ) )
 			config.put( "auto_reconnect", true )

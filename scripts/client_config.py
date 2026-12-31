@@ -52,6 +52,8 @@ config["login_servers"] = [{"name": "nostalRE", "host": "127.0.0.1", "port": 690
 # a scripted run logs in and enters its character by itself (the hub's solo launch)
 char_id = os.environ.get("NOSTALRE_CHAR_ID")
 user, password = os.environ.get("NOSTALRE_USER", "tester"), os.environ.get("NOSTALRE_PASS", "tester")
+# the accounts these scripts make (make-db.sh --test-account) are GMs
+config["game_master"] = True
 config["solo"] = {"username": user, "password": password, "char_id": int(char_id)} if char_id else None
 # every packet both ways goes to out/logs/nostalre-client.log, so a problem can be read back at once;
 # NOSTALRE_TRACE=0 logs only the unhandled ones
