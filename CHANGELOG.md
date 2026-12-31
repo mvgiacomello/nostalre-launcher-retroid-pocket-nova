@@ -3,7 +3,7 @@
 What this fork changes for players and builders, newest first. The original project's changes are in
 [its releases](https://github.com/si-klyde/nostalre-launcher/releases).
 
-## Unreleased
+## 1.2.0 (2026-12-31)
 
 ### For players
 
