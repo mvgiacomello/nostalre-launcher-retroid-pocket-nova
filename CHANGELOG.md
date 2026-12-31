@@ -9,9 +9,11 @@ What this fork changes for players and builders, newest first. The original proj
 
 #### Added
 
-- **Dwarven Forge,** a new look in black iron and embers, for an item's details so far: a large window that shows the cards
-  in an item by name, scrolls with the right stick and closes with B. Turn it on in the game, *Settings*, *Display*,
-  *Window look*.
+- **Dwarven Forge,** a new look in black iron and embers for the menu, the HUD, the shops, the talks and every other
+  window. The windows that are still the original game's become old paper in an iron frame. Turn it on in the game,
+  *Settings*, *Display*, *Window look*.
+- In that look an item's details are a large window that shows the cards in an item by name, scrolls with the right
+  stick and closes with B.
 
 ## 1.0.0 (2026-12-30)
 
