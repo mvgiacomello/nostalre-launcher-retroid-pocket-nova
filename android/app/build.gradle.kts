@@ -21,8 +21,8 @@ android {
 		// MANAGE_EXTERNAL_STORAGE: the game files are read in place from shared storage
 		minSdk = 30
 		targetSdk = 34
-		versionCode = 12
-		versionName = "1.1.0"
+		versionCode = 13
+		versionName = "1.2.0"
 		ndk { abiFilters += "arm64-v8a" }
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 	}
