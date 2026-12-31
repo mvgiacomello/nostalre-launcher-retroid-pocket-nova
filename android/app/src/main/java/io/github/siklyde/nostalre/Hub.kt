@@ -285,7 +285,7 @@ class Hub(
 		dots.removeAllViews()
 		repeat( stops ) { i ->
 			dots.addView( View( context ).apply {
-				background = Ui.rounded( context, if( i == selected ) Ui.ACCENT else 0x40D2EAFC, 4f )
+				background = Ui.rounded( context, if( i == selected ) Ui.ACCENT else Ui.FAINT, 4f )
 			}, LinearLayout.LayoutParams( Ui.dp( context, if( i == selected ) 18f else 7f ), Ui.dp( context, 7f ) ).apply { marginEnd = Ui.dp( context, 5f ) } )
 		}
 
@@ -459,7 +459,13 @@ class Hub(
 		root.requestFocus()
 	}
 
-	private fun selectedId() = characters.getOrNull( selected )?.id ?: 0
+	/** The look it is built in */
+	val forge = Ui.forge
+
+	/** Nothing is open over the line-up: it can be built anew without losing what the player is doing */
+	val atLineUp get() = creator == null && settingsScreen == null && helpScreen == null
+
+	fun selectedId() = characters.getOrNull( selected )?.id ?: 0
 
 	/** How [character] looks: the game's last snapshot (with headgear, equipment and mount), else drawn from its sprites. */
 	private fun look( character: Character, done: ( Bitmap? ) -> Unit ) {
@@ -606,6 +612,11 @@ class Hub(
 
 	/** A labelled HP/SP/AP bar like the game's own. */
 	private class Bar( context: Context, label: String, private val color: Int ) : LinearLayout( context ) {
+		private val trough = if( Ui.forge ) Forge.Bar( context, when( color ) {
+			Ui.HP -> Forge.Piece.FLUID_HP
+			Ui.SP -> Forge.Piece.FLUID_SP
+			else -> Forge.Piece.FLUID_XP
+		} ) else null
 		private val fill = object : View( context ) {
 			var fraction = 0f
 			private val paint = Paint( Paint.ANTI_ALIAS_FLAG )
@@ -623,7 +634,7 @@ class Hub(
 		init {
 			gravity = Gravity.CENTER_VERTICAL
 			addView( Ui.text( context, 11f, Ui.DIM ).apply { text = label }, LayoutParams( Ui.dp( context, 26f ), -2 ) )
-			addView( fill, LayoutParams( 0, Ui.dp( context, 8f ), 1f ) )
+			addView( trough ?: fill, LayoutParams( 0, Ui.dp( context, if( trough != null ) 12f else 8f ), 1f ) )
 			addView( value, LayoutParams( Ui.dp( context, 100f ), -2 ) )
 		}
 
@@ -631,6 +642,7 @@ class Hub(
 			visibility = VISIBLE
 			fill.fraction = if( max > 0 ) ( current.toFloat() / max ).coerceIn( 0f, 1f ) else 0f
 			fill.invalidate()
+			trough?.fraction = fill.fraction
 			value.text = "${"%,d".format( current )} / ${"%,d".format( max )}"
 		}
 	}

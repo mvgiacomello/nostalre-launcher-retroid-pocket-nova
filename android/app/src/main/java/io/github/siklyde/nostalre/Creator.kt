@@ -315,7 +315,7 @@ class Creator(
 					setColor( colors[color - hairLimits.colors.first] )
 					setStroke( Ui.dp( context, 2f ), if( color == hairColor ) Ui.ACCENT else 0 )
 				}
-				swatch.foreground = Ui.focusable( context, 0, 14f )
+				swatch.foreground = Ui.ring( context, 14f )
 			}
 		}
 	}

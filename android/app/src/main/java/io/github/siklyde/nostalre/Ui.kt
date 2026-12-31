@@ -22,19 +22,35 @@ import android.widget.TextView
 
 /** Colours, type and drawables shared by the app's own screens. */
 object Ui {
-	const val NIGHT = 0xFF1C2335.toInt()     // background
-	const val SLATE = 0xFF283149.toInt()     // panels, buttons
-	const val SLATE_LIGHT = 0xFF35405C.toInt()
-	const val PARCHMENT = 0xFFEFE7D2.toInt() // text, focus ring
-	const val MUTED = 0xFF8F98AE.toInt()
+	val NIGHT get() = tone( 0xFF1C2335, 0xFF120E0C )     // background
+	val SLATE get() = tone( 0xFF283149, 0xFF3A302A )     // panels, buttons
+	val SLATE_LIGHT get() = tone( 0xFF35405C, 0xFF7A4A24 )
+	val PARCHMENT get() = tone( 0xFFEFE7D2, 0xFFF0E4D2 ) // text, focus ring
+	val MUTED get() = tone( 0xFF8F98AE, 0xFF9A8B7A )
 	const val HP = 0xFF5DBB46.toInt()
 	const val SP = 0xFF4C8EDB.toInt()
-	const val GOLD = 0xFFE2B34A.toInt()      // zeny and Play only
-	const val ERROR = 0xFFE58A7A.toInt()
-	const val ACCENT = 0xFFD2EAFC.toInt()    // RO's pale blue: section labels, the cursor, focus
-	const val DIM = 0xFFAAB4CC.toInt()       // labels beside values
+	val GOLD get() = tone( 0xFFE2B34A, 0xFFFFC163 )      // zeny and Play only
+	val ERROR get() = tone( 0xFFE58A7A, 0xFFFF8A6A )
+	val ACCENT get() = tone( 0xFFD2EAFC, 0xFFFFC163 )    // RO's pale blue: section labels, the cursor, focus
+	val DIM get() = tone( 0xFFAAB4CC, 0xFFC4B4A0 )       // labels beside values
 	const val AP = 0xFFE8914A.toInt()
 	const val PICK = 0xBF8294C8.toInt()      // the chosen row's band, fading out to the right
+
+	/** Faint marks: the dots of those not chosen, a line between tabs */
+	val FAINT get() = tone( 0x40D2EAFC, 0x59FFB24A )
+	/** Letters on [GOLD], which is a button's iron in the forge */
+	val ON_GOLD get() = if( forge ) PARCHMENT else NIGHT
+
+	/** The game's Dwarven Forge look ([Forge]), for these screens too */
+	var forge = true
+		private set
+
+	private fun tone( plain: Long, forged: Long ) = ( if( forge ) forged else plain ).toInt()
+
+	/** Takes the look the player chose in the game, for the screens built from now on. */
+	fun followGame( context: Context ) {
+		forge = GameConfig.forge( context ) ?: return
+	}
 
 	private var regular: Typeface? = null
 	private var bold: Typeface? = null
@@ -68,6 +84,8 @@ object Ui {
 	 * a ripple on touch.
 	 */
 	fun focusable( context: Context, color: Int, radius: Float = 8f, selected: Boolean = false ): Drawable {
+		if( forge )
+			return Forge.focusable( context, color, selected )
 		val states = StateListDrawable().apply {
 			addState( intArrayOf( android.R.attr.state_focused ), rounded( context, color, radius, PARCHMENT ) )
 			addState( intArrayOf(), rounded( context, color, radius, if( selected ) MUTED else 0 ) )
@@ -75,6 +93,9 @@ object Ui {
 		// mask: the ripple shape, opaque also over a transparent fill
 		return RippleDrawable( ColorStateList.valueOf( 0x33FFFFFF ), states, rounded( context, PARCHMENT, radius ) )
 	}
+
+	/** The controller's mark over something to be seen under it: [focusable]'s, and nothing else. */
+	fun ring( context: Context, radius: Float ): Drawable = if( forge ) Forge.ring( context ) else focusable( context, 0, radius )
 
 	/** Full screen: status and navigation bars hidden, a swipe from the edge shows them for a moment. */
 	fun hideSystemBars( window: Window ) {
@@ -89,13 +110,27 @@ object Ui {
 		// not focusable while shown: a focused dialog window makes the bars appear
 		window?.setFlags( WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE )
 		show()
+		if( forge )
+			forged( this )
 		window?.let { hideSystemBars( it ) }
 		window?.clearFlags( WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE )
 	}
 
+	private fun forged( dialog: AlertDialog ) {
+		dialog.window?.setBackgroundDrawable( Forge.plate( dialog.context ) )
+		val title = dialog.context.resources.getIdentifier( "alertTitle", "id", "android" )
+		dialog.findViewById<TextView>( title )?.setTextColor( ACCENT )
+		dialog.findViewById<TextView>( android.R.id.message )?.setTextColor( PARCHMENT )
+		for( which in listOf( AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL ) )
+			dialog.getButton( which )?.apply {
+				setTextColor( PARCHMENT )
+				background = focusable( context, SLATE )
+			}
+	}
+
 	/** A hairline under a section label, fading out to the right like the in-game menu's. */
 	fun rule( context: Context ) = View( context ).apply {
-		background = GradientDrawable( GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf( 0x73D2EAFC, 0x00D2EAFC ) )
+		background = GradientDrawable( GradientDrawable.Orientation.LEFT_RIGHT, if( forge ) intArrayOf( 0x8CFFB24A.toInt(), 0x00FFB24A ) else intArrayOf( 0x73D2EAFC, 0x00D2EAFC ) )
 		minimumHeight = 1
 	}
 
@@ -109,7 +144,7 @@ object Ui {
 		text = label
 		gravity = android.view.Gravity.CENTER
 		minWidth = dp( context, 22f )
-		background = GradientDrawable().apply {
+		background = if( forge ) Forge.piece( context, Forge.Piece.TAG, 1f ) else GradientDrawable().apply {
 			cornerRadius = dp( context, 10f ).toFloat()
 			setColor( 0x14FFFFFF )
 			setStroke( dp( context, 1f ), if( color == PARCHMENT ) 0xFF9AA6C8.toInt() else color )
@@ -119,6 +154,8 @@ object Ui {
 
 	/** The chosen option's band, or none; a ring when the controller is on it. */
 	fun choice( context: Context, chosen: Boolean ): Drawable {
+		if( forge )
+			return Forge.choice( context, chosen )
 		val states = StateListDrawable().apply {
 			addState( intArrayOf( android.R.attr.state_focused ), ( if( chosen ) pick( context ) else rounded( context, 0x14FFFFFF, 17f ) ).apply {
 				setStroke( dp( context, 2f ), ACCENT )
@@ -129,7 +166,7 @@ object Ui {
 	}
 
 	/** A settings row the controller rests on: clear, with a faint fill and an accent ring while focused. */
-	fun row( context: Context ): Drawable = StateListDrawable().apply {
+	fun row( context: Context ): Drawable = if( forge ) Forge.row( context ) else StateListDrawable().apply {
 		addState( intArrayOf( android.R.attr.state_focused ), rounded( context, 0x14FFFFFF, 10f ).apply {
 			setStroke( dp( context, 2f ), ACCENT )
 		} )
@@ -183,7 +220,7 @@ object Ui {
 	fun hintLabel( hint: LinearLayout ) = hint.getChildAt( hint.childCount - 1 ) as TextView
 
 	/** The hub's background; the client's loading screen has the same (client/lib/ui-component/src/loading). */
-	fun backdrop() = GradientDrawable( GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf( 0xFF222B42.toInt(), NIGHT, 0xFF121726.toInt() ) )
+	fun backdrop( context: Context ): Drawable = if( forge ) Forge.page( context ) else GradientDrawable( GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf( 0xFF222B42.toInt(), NIGHT, 0xFF121726.toInt() ) )
 
 	/**
 	 * The one screen for every wait: [title] as the menus write a heading, over a thin bar with a light running along
@@ -192,13 +229,24 @@ object Ui {
 	fun loading( context: Context, title: String = "Loading" ) = LinearLayout( context ).apply {
 		orientation = LinearLayout.VERTICAL
 		gravity = android.view.Gravity.CENTER
-		background = backdrop()
+		background = backdrop( context )
+		if( forge )
+			addView( android.widget.ImageView( context ).apply { setImageDrawable( Forge.piece( context, Forge.Piece.CREST ) ) },
+				LinearLayout.LayoutParams( -2, -2 ).apply { bottomMargin = dp( context, 15f ) } )
 		addView( text( context, 14f, ACCENT ).apply {
 			text = title.uppercase()
 			letterSpacing = 0.15f
 			gravity = android.view.Gravity.CENTER
 		}, LinearLayout.LayoutParams( -2, -2 ) )
-		addView( Sweep( context ), LinearLayout.LayoutParams( dp( context, 150f ), dp( context, 1.5f ) ).apply { topMargin = dp( context, 9f ) } )
+		addView( if( forge ) Forge.Sweep( context ) else Sweep( context ),
+			( if( forge ) LinearLayout.LayoutParams( dp( context, 289f ), dp( context, 13f ) ) else LinearLayout.LayoutParams( dp( context, 150f ), dp( context, 1.5f ) ) )
+				.apply { topMargin = dp( context, if( forge ) 7f else 9f ) } )
+	}
+
+	/** The lit part of such a bar now, from and to */
+	fun sweep(): Pair<Float, Float> {
+		val head = SystemClock.uptimeMillis() % 1400 / 1400f * 1.3f
+		return ( head - 0.3f ).coerceAtLeast( 0f ) to head.coerceAtMost( 1f )
 	}
 
 	/** The bar of a wait whose length nobody knows, as the client's `sweep` draws it. */
@@ -208,8 +256,8 @@ object Ui {
 		init { setBackgroundColor( 0x33D2EAFC ) }
 
 		override fun onDraw( canvas: Canvas ) {
-			val head = SystemClock.uptimeMillis() % 1400 / 1400f * 1.3f
-			canvas.drawRect( width * ( head - 0.3f ).coerceAtLeast( 0f ), 0f, width * head.coerceAtMost( 1f ), height.toFloat(), light )
+			val ( from, to ) = sweep()
+			canvas.drawRect( width * from, 0f, width * to, height.toFloat(), light )
 			postInvalidateOnAnimation()
 		}
 	}
@@ -220,8 +268,10 @@ object Ui {
 	 */
 	fun screen( context: Context, title: View, corner: View?, body: View, help: View, hints: List<View> ) = LinearLayout( context ).apply {
 		orientation = LinearLayout.VERTICAL
-		background = backdrop()
-		setPadding( dp( context, 28f ), dp( context, 12f ), dp( context, 28f ), dp( context, 8f ) )
+		background = backdrop( context )
+		// clear of the frame, where there is one
+		val frame = if( forge ) 6f else 0f
+		setPadding( dp( context, 28f ), dp( context, 12f + frame ), dp( context, 28f ), dp( context, 8f + frame ) )
 		addView( LinearLayout( context ).apply {
 			gravity = android.view.Gravity.CENTER_VERTICAL
 			minimumHeight = dp( context, 32f )

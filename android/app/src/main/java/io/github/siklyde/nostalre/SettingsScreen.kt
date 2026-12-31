@@ -73,7 +73,7 @@ class SettingsScreen(
 	} + listOfNotNull(
 		// nothing to choose in an APK without the Classic servers
 		if( World.choices( context ).size > 1 ) Tab( "World", "Two games in one, each with its own characters, settings and backups.", null ) { worldRows() } else null,
-		Tab( "Look", "How the game looks, against how long the battery lasts. From your next game.", null ) { lookRows() },
+		Tab( "Look", "How the world looks, against how long the battery lasts, from your next game. The windows' look is in the game: Settings, Display, Window look.", null ) { lookRows() },
 		Tab( "Account", "What you can do with commands typed in chat. Saved now; from your next game.", null ) { groupRows() + continueRow() },
 		Tab( "Game text", "The language of the game's own text.", null ) { englishRows() },
 		Tab( "Save", "Your characters: copies of them, and going back to one.", null ) { saveRows() },
@@ -99,7 +99,7 @@ class SettingsScreen(
 	fun view(): View {
 		for( ( i, tab ) in tabs.withIndex() ) {
 			if( i > 0 && tabs[i - 1].settings != null && tab.settings == null )
-				strip.addView( View( context ).apply { setBackgroundColor( 0x40D2EAFC ) },
+				strip.addView( View( context ).apply { setBackgroundColor( Ui.FAINT ) },
 					LinearLayout.LayoutParams( Ui.dp( context, 1f ), Ui.dp( context, 18f ) ).apply { marginStart = Ui.dp( context, 8f ); marginEnd = Ui.dp( context, 8f ) } )
 			strip.addView( tabHeader( tab, i ) )
 			tab.built = tab.rows()
@@ -200,7 +200,10 @@ class SettingsScreen(
 			}
 			tab.label.setTextColor( if( chosen ) Ui.PARCHMENT else Ui.DIM )
 			tab.label.typeface = if( chosen ) Ui.bold( context ) else Ui.regular( context )
-			tab.bar.visibility = if( chosen ) View.VISIBLE else View.INVISIBLE
+			tab.bar.visibility = if( Ui.forge ) View.GONE else if( chosen ) View.VISIBLE else View.INVISIBLE
+			// the open tab's own plate glows
+			if( Ui.forge )
+				tab.header.background = Forge.choice( context, chosen )
 		}
 	}
 

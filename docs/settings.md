@@ -30,7 +30,7 @@ Asked at the first start, changed at any time. A style only sets these values; c
 | NPCs | On at first: Job Master, Warper, Healer, Stylist, Reset Girl, Arena Manager. Off at first: Platinum Skills, Mount Rental, Shop Street, Card Remover, Item Signer, Booster Event |
 | Extras | Seasonal event, Explorer Warper, MVP Room, MVP Arena, MVP Ladder, Bank |
 | World | Renewal or Classic, when the app has both: [worlds](worlds.md) |
-| Look | Original, Enhanced (lighting, bloom, grass, shadows) or Battery (30 frames a second), the frame rate: 30, 60 or 120 ([measured](#look-and-frame-rate)), and whether the game has [touch controls](controls.md#touch) |
+| Look | Original, Enhanced (lighting, bloom, grass, shadows) or Battery (30 frames a second), the frame rate: 30, 60 or 120 ([measured](#look-and-frame-rate)), and whether the game has [touch controls](controls.md#touch). The windows have a look of their own, Dwarven Forge or Plain: in the game, *Settings*, *Display*, *Window look* |
 | Account | Which `@commands` you may type: Player, Adventurer (the ones that suit playing alone: `@go`, `@autoloot`, `@whodrops`, `@mobinfo`) or GM (all). And *Continue at once*, which skips the hub |
 | Game text | The English text: install, update, remove |
 | Server files | Scripts, items and settings of your own for the servers: [your own NPCs](custom-npcs.md) |

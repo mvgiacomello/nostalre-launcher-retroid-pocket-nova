@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDiskIOException
 import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -40,6 +41,8 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
 
 	companion object {
+		/** Letters of a message, four lines of them, that the crest over it leaves room for */
+		private const val CREST_ROOM = 160
 		const val ACTION_CHOOSE_DIR = "io.github.siklyde.nostalre.CHOOSE_DIR"
 		private const val REQUEST_DIR = 1
 		private const val REQUEST_EXPORT = 2
@@ -105,6 +108,8 @@ class MainActivity : Activity() {
 			showFailure( status ) // back from a game the servers left
 		else if( hub != null && !busy && !GameSession.open( this ) && GameDir.get( this ) == null )
 			proceed() // the card with the game files was taken out: said now, not after Play
+		else if( hub != null && !busy && hub.atLineUp && lookChanged( hub ) )
+			showHub( hub.selectedId() ) // back from a game with another look
 		else if( hub != null )
 			hub.refresh() // back from another app: stats may have changed, creation in progress stays
 		else if( !busy )
@@ -117,8 +122,14 @@ class MainActivity : Activity() {
 			Ui.hideSystemBars( window )
 	}
 
+	private fun lookChanged( hub: Hub ): Boolean {
+		Ui.followGame( this )
+		return hub.forge != Ui.forge
+	}
+
 	/** Next missing setup step, or start the servers and the game. */
 	private fun proceed() {
+		Ui.followGame( this )
 		if( !Environment.isExternalStorageManager() ) {
 			screen( "The game files are read from your storage. Allow access to all files for ${getString( R.string.app_name )}.",
 				"Allow access" ) {
@@ -421,6 +432,7 @@ class MainActivity : Activity() {
 
 	/** The servers gave up: why, and what may help. */
 	private fun showFailure( failure: ServerStatus.Failed ) {
+		Ui.followGame( this )
 		val gameDir = GameDir.get( this ) ?: return
 		val again = {
 			ServerService.start( this, gameDir )
@@ -703,6 +715,7 @@ class MainActivity : Activity() {
 
 	/** Stops the servers (grf-server must reopen with the new folder) and shows setup again. */
 	private fun closeGame() {
+		Ui.followGame( this )
 		chooseDir = true
 		busy = true
 		loading( "Stopping servers" )
@@ -737,6 +750,20 @@ class MainActivity : Activity() {
 		return super.dispatchKeyEvent( event )
 	}
 
+	/** [page] on the ground of a screen, in the middle of it or, when it is longer, scrolling within its frame */
+	private fun scrolling( page: LinearLayout ) = ScrollView( this ).apply {
+		background = if( Ui.forge ) Forge.page( context ) else ColorDrawable( Ui.NIGHT )
+		if( Ui.forge ) {
+			val rail = Ui.dp( context, 14f )
+			setPadding( 0, rail, 0, rail )
+			// it also brings what the controller is on clear of that edge
+			isVerticalFadingEdgeEnabled = true
+			setFadingEdgeLength( rail )
+		}
+		isFillViewport = true
+		addView( page )
+	}
+
 	/** A message over a list of choices, the first one in front; it scrolls when they are many */
 	private fun menu( message: String, options: List<Pair<CharSequence, () -> Unit>> ) {
 		hub = null
@@ -750,7 +777,7 @@ class MainActivity : Activity() {
 			gravity = Gravity.CENTER
 		}, LinearLayout.LayoutParams( Ui.dp( this, 560f ), -2 ).apply { bottomMargin = Ui.dp( this@MainActivity, 20f ) } )
 		for( ( i, option ) in options.withIndex() )
-			list.addView( Ui.text( this, 17f, if( i == 0 ) Ui.NIGHT else Ui.PARCHMENT ).apply {
+			list.addView( Ui.text( this, 17f, if( i == 0 ) Ui.ON_GOLD else Ui.PARCHMENT ).apply {
 				text = option.first
 				gravity = Gravity.CENTER
 				isFocusable = true
@@ -759,11 +786,7 @@ class MainActivity : Activity() {
 				setPadding( Ui.dp( this@MainActivity, 24f ), Ui.dp( this@MainActivity, 12f ), Ui.dp( this@MainActivity, 24f ), Ui.dp( this@MainActivity, 12f ) )
 				setOnClickListener { option.second() }
 			}, LinearLayout.LayoutParams( Ui.dp( this, 480f ), -2 ).apply { bottomMargin = Ui.dp( this@MainActivity, 8f ) } )
-		setContentView( ScrollView( this ).apply {
-			setBackgroundColor( Ui.NIGHT )
-			isFillViewport = true
-			addView( list )
-		} )
+		setContentView( scrolling( list ) )
 		list.getChildAt( 1 )?.requestFocus()
 	}
 
@@ -779,15 +802,19 @@ class MainActivity : Activity() {
 		val layout = LinearLayout( this ).apply {
 			orientation = LinearLayout.VERTICAL
 			gravity = Gravity.CENTER
-			setBackgroundColor( Ui.NIGHT )
 			setPadding( 48, 48, 48, 48 )
 		}
 		layout.addView( Ui.text( this, 20f ).apply {
 			text = message
 			gravity = Gravity.CENTER
+			// a long question needs the room for itself
+			if( Ui.forge && message.length < CREST_ROOM ) {
+				setCompoundDrawablesWithIntrinsicBounds( null, Forge.piece( this@MainActivity, Forge.Piece.CREST ), null, null )
+				compoundDrawablePadding = Ui.dp( this@MainActivity, 16f )
+			}
 		}, LinearLayout.LayoutParams( Ui.dp( this, 560f ), -2 ).apply { bottomMargin = Ui.dp( this@MainActivity, 24f ) } )
 		if( button != null && action != null )
-			layout.addView( Ui.text( this, 20f, Ui.NIGHT ).apply {
+			layout.addView( Ui.text( this, 20f, Ui.ON_GOLD ).apply {
 				text = button
 				gravity = Gravity.CENTER
 				isFocusable = true
@@ -807,7 +834,8 @@ class MainActivity : Activity() {
 				setPadding( Ui.dp( this@MainActivity, 32f ), Ui.dp( this@MainActivity, 12f ), Ui.dp( this@MainActivity, 32f ), Ui.dp( this@MainActivity, 12f ) )
 				setOnClickListener { other.second() }
 			}, LinearLayout.LayoutParams( -2, -2 ).apply { topMargin = Ui.dp( this@MainActivity, 8f ) } )
-		setContentView( layout )
+		// it scrolls when there is much to say: the buttons under it are the way on, and out
+		setContentView( scrolling( layout ) )
 		return layout
 	}
 }

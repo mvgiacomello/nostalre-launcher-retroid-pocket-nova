@@ -28,7 +28,10 @@ import java.io.File
 @RunWith( RobolectricTestRunner::class )
 @Config( qualifiers = "w640dp-h480dp-land-xhdpi", shadows = [AllFilesEnvironment::class] )
 @GraphicsMode( GraphicsMode.Mode.NATIVE )
-class ScreensTest {
+open class ScreensTest {
+	/** Of the game, which these screens take over */
+	protected open val forge = false
+	private val picture get() = if( forge ) "forge-" else ""
 	private lateinit var activity: Activity
 	private lateinit var root: View
 
@@ -37,6 +40,9 @@ class ScreensTest {
 		androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode( false )
 		activity = Robolectric.buildActivity( Activity::class.java ).setup().get()
 		activity.applicationInfo.nativeLibraryDir = "/none"
+		GameConfig.file( activity ).apply { parentFile!!.mkdirs() }.writeText( """{"ui_theme": "${if( forge ) "Forge" else "Plain"}"}""" )
+		Ui.followGame( activity )
+		assertEquals( forge, Ui.forge )
 	}
 
 	private fun show( view: View ) {
@@ -57,7 +63,7 @@ class ScreensTest {
 		layOut()
 		val bitmap = Bitmap.createBitmap( 1280, 960, Bitmap.Config.ARGB_8888 )
 		root.draw( Canvas( bitmap ) )
-		File( "build/screens" ).apply { mkdirs() }.resolve( "$name.png" ).outputStream().use { bitmap.compress( Bitmap.CompressFormat.PNG, 100, it ) }
+		File( "build/screens" ).apply { mkdirs() }.resolve( "$picture$name.png" ).outputStream().use { bitmap.compress( Bitmap.CompressFormat.PNG, 100, it ) }
 	}
 
 	private fun texts( view: View = root ): List<TextView> = when {
@@ -120,6 +126,52 @@ class ScreensTest {
 		activity.applicationInfo.nativeLibraryDir = libs.path
 	}
 
+	@Test fun aQuestionFits() {
+		val dialog = Ui.show( android.app.AlertDialog.Builder( activity, android.R.style.Theme_DeviceDefault_Dialog_Alert )
+			.setTitle( "Delete ${"W".repeat( 23 )}?" )
+			.setMessage( "${"W".repeat( 23 )} and everything they carry will be gone for good." )
+			.setNegativeButton( "Keep", null )
+			.setPositiveButton( "Delete" ) { _, _ -> } )
+		val no = dialog.getButton( android.app.AlertDialog.BUTTON_NEGATIVE )
+		root = dialog.window!!.decorView
+		layOut()
+		no.requestFocus()
+		draw( "question" )
+		assertEquals( listOf( "Keep", "Delete" ), texts().filter { it.isClickable }.map { it.text.toString() } )
+		assertTrue( "${no.width}x${no.height}", no.height >= Ui.dp( activity, 36f ) )
+	}
+
+	/** Where the starting servers are waited for, the longest there is to say. */
+	@Test fun theStartFits() {
+		val main = Robolectric.buildActivity( MainActivity::class.java ).create().get()
+		MainActivity::class.java.declaredMethods.first { it.name == "screen" && it.parameterCount == 4 }.apply { isAccessible = true }
+			.invoke( main, "The app was updated, and your save should be backed up before it is opened. No room is left on the device.",
+				"Try again", "Continue without a backup" to { }, { } )
+		root = main.findViewById<ViewGroup>( android.R.id.content ).getChildAt( 0 )
+		draw( "start" )
+		fits( "start" )
+		assertTrue( "all in sight", texts().all { it.isLaidOut && it.top >= 0 && it.bottom <= 960 } )
+	}
+
+	/** The question before a save is replaced names everyone in it: the way out of it stays there however many they are. */
+	@Test fun aLongQuestionKeepsItsWayOut() {
+		val main = Robolectric.buildActivity( MainActivity::class.java ).create().get()
+		MainActivity::class.java.declaredMethods.first { it.name == "screen" && it.parameterCount == 4 }.apply { isAccessible = true }
+			.invoke( main, "Replace your characters?\n" + List( 14 ) { "Bartholomew$it, Dragon Knight 200" }.joinToString( "\n" ), "Replace", "Cancel" to { }, { } )
+		root = main.findViewById<ViewGroup>( android.R.id.content ).getChildAt( 0 )
+		// that activity is not on the screen: only there does a view take the focus
+		( root.parent as ViewGroup ).removeView( root )
+		show( root )
+		draw( "long-question" )
+		val cancel = text( "Cancel" )
+		assertTrue( "${cancel.height} high", cancel.height >= Ui.dp( activity, 40f ) )
+		assertTrue( "the pad reaches it", cancel.requestFocus() )
+		layOut()
+		val seen = android.graphics.Rect()
+		assertTrue( cancel.getGlobalVisibleRect( seen ) )
+		assertEquals( cancel.height, seen.height() )
+	}
+
 	/** Reached with the D-pad alone: L2 in the hub is only the short way. */
 	@Test fun theWorldTabIsThereWithTheClassicServers() {
 		assertFalse( settings().let { texts().any { it.text.toString() == "WORLD" } } )
@@ -165,7 +217,7 @@ class ScreensTest {
 			fits( title )
 			val heading = text( title.uppercase() )
 			assertEquals( 640f, heading.x + heading.width / 2f, 2f )
-			val bar = ( root as ViewGroup ).getChildAt( 1 )
+			val bar = ( root as ViewGroup ).run { getChildAt( childCount - 1 ) }
 			assertEquals( 640f, bar.x + bar.width / 2f, 2f )
 		}
 	}
