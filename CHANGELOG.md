@@ -3,6 +3,16 @@
 What this fork changes for players and builders, newest first. The original project's changes are in
 [its releases](https://github.com/si-klyde/nostalre-launcher/releases).
 
+## Unreleased
+
+### For players
+
+#### Added
+
+- **Dwarven Forge,** a new look in black iron and embers, for an item's details so far: a large window that shows the cards
+  in an item by name, scrolls with the right stick and closes with B. Turn it on in the game, *Settings*, *Display*,
+  *Window look*.
+
 ## 1.0.0 (2026-12-30)
 
 ### For players
