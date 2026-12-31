@@ -28,6 +28,8 @@ What this fork changes for players and builders, newest first. The original proj
 
 - The controller's wheel lies over the skill rows and the "up" buttons, which hid the names of some of its entries.
 - The question before a save is replaced scrolls when it names many characters: *Cancel* could be pushed off the screen.
+- In the storage and the cart, Select + B no longer opens an item's details over the question of how many to move.
+- A card's window closes with the others when the connection is lost.
 
 ## 1.0.0 (2026-12-30)
 
