@@ -73,7 +73,7 @@ class SettingsScreen(
 	} + listOfNotNull(
 		// nothing to choose in an APK without the Classic servers
 		if( World.choices( context ).size > 1 ) Tab( "World", "Two games in one, each with its own characters, settings and backups.", null ) { worldRows() } else null,
-		Tab( "Look", "How the game looks, against how long the battery lasts. From your next game.", null ) { lookRows() },
+		Tab( "Look", "How the world looks, against how long the battery lasts, from your next game. The windows' look is in the game: Settings, Display, Window look.", null ) { lookRows() },
 		Tab( "Account", "What you can do with commands typed in chat. Saved now; from your next game.", null ) { groupRows() + continueRow() },
 		Tab( "Game text", "The language of the game's own text.", null ) { englishRows() },
 		Tab( "Save", "Your characters: copies of them, and going back to one.", null ) { saveRows() },

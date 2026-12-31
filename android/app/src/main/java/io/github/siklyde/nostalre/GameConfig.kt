@@ -5,11 +5,13 @@ import android.view.Display
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import kotlin.math.abs
 
 /** How the game looks and how much battery that takes: a set of the client's own options, which it can change too. */
 enum class Look( val label: String, val about: String, val frameRate: Int ) {
-	ORIGINAL( "Original", "The game as it always looked, at 60 frames a second.", 60 ),
+	ORIGINAL( "Original", "The world as the original game draws it, at 60 frames a second.", 60 ),
 	ENHANCED( "Enhanced", "Lighting, bloom, grass and sun shadows at 60 frames a second, with crisper characters. Uses the most battery.", 60 ),
 	BATTERY( "Battery", "The original look at 30 frames a second: cooler, and the longest play on one charge.", 30 );
 
@@ -146,7 +148,9 @@ object GameConfig {
 	fun save( context: Context, launch: ( look: Look?, touchControls: Boolean? ) -> Launch ) {
 		val config = read( context )
 		write( config, launch( pickedLook( context ), pickedTouchControls( context ) ) )
-		file( context ).writeText( config.toString( 2 ) )
+		// whole or not at all: from half a file the next game would start without the player's settings
+		val whole = File( context.filesDir, "config.json.app" ).apply { writeText( config.toString( 2 ) ) }
+		Files.move( whole.toPath(), file( context ).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE )
 		prefs( context ).edit().remove( KEY_LOOK ).remove( KEY_TOUCH_CONTROLS ).apply()
 	}
 

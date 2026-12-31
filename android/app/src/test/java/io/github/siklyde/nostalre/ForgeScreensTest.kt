@@ -61,6 +61,21 @@ class ForgeScreensTest : ScreensTest() {
 		assertEquals( emptyList<Any>(), spans( 0 ) )
 	}
 
+	/** Android may end the app in the middle of a write: what a reader has open stays whole, and Plain stays chosen. */
+	@Test fun theGamesSettingsAreReplacedWhole() {
+		write( "Plain" )
+		val file = GameConfig.file( context )
+		val before = file.readText()
+		file.inputStream().use { open ->
+			GameConfig.save( context ) { look, touchControls ->
+				GameConfig.Launch( File( context.filesDir, "game" ), null, emptyList(), "player", 150000, 60, look, touchControls = touchControls )
+			}
+			assertEquals( before, open.readBytes().decodeToString() )
+		}
+		assertEquals( "Plain", GameConfig.read( context ).getString( "ui_theme" ) )
+		assertEquals( "nothing left beside it", listOf( file.name ), context.filesDir.list()!!.filter { it.startsWith( file.name ) } )
+	}
+
 	private fun hub( main: MainActivity ) = MainActivity::class.java.getDeclaredField( "hub" ).apply { isAccessible = true }.get( main )
 
 	private fun write( look: String ) = GameConfig.file( context ).writeText( """{"ui_theme": "$look"}""" )

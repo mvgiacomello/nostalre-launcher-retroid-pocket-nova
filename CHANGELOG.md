@@ -31,6 +31,7 @@ What this fork changes for players and builders, newest first. The original proj
 - The question before a save is replaced scrolls when it names many characters: *Cancel* could be pushed off the screen.
 - In the storage and the cart, Select + B no longer opens an item's details over the question of how many to move.
 - A card's window closes with the others when the connection is lost.
+- The game's settings survive when Android ends the app while it is writing them.
 
 ## 1.0.0 (2026-12-30)
 
