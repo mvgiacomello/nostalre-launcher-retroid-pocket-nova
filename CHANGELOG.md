@@ -14,6 +14,14 @@ What this fork changes for players and builders, newest first. The original proj
   *Settings*, *Display*, *Window look*.
 - In that look an item's details are a large window that shows the cards in an item by name, scrolls with the right
   stick and closes with B.
+- **An HD-2D look:** the world as a miniature, sharp around your character and softly blurred nearer and farther, with warmer
+  light, deeper shadows and darker corners. Off until you turn it on in the game's *Settings*, *Graphics*, *HD-2D look*, with
+  *Depth blur* for how soft it gets. It needs *HD graphics*, which the *Enhanced* look turns on.
+
+#### Changed
+
+- **One loading screen,** in the look of the menus, from the start of the app through *Play* to every new map, in place of the
+  original game's pictures and the app's plain messages.
 
 ## 1.0.0 (2026-12-30)
 

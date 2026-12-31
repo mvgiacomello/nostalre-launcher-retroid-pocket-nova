@@ -158,7 +158,7 @@ class MainActivity : Activity() {
 		( ServerService.status as? ServerStatus.Failed )?.let { return showFailure( it ) }
 
 		busy = true
-		screen( "Preparing…" )
+		loading()
 		thread( name = "start" ) {
 			// what is in the way, as the screen to show instead of the hub
 			val problem = runCatching { prepare( gameDir ) }.getOrElse { error ->
@@ -192,8 +192,9 @@ class MainActivity : Activity() {
 	 */
 	private fun prepare( gameDir: File ): ( () -> Unit )? {
 		if( ServerService.status is ServerStatus.Stopping ) {
-			runOnUiThread { screen( "Saving…" ) }
+			runOnUiThread { loading( "Saving" ) }
 			ServerService.awaitStopped()
+			runOnUiThread { loading() }
 		}
 		if( ServerService.status.alive ) {
 			ServerService.start( this, gameDir )
@@ -228,8 +229,6 @@ class MainActivity : Activity() {
 				screen( "Your device's storage is almost full. Your progress can't be saved without room for it: free some space first.",
 					"Try again", "Continue anyway" to { lowSpaceSeen = true; proceed() } ) { proceed() }
 			}
-		if( updated )
-			runOnUiThread { screen( "Unpacking game server…" ) }
 		if( health == SaveStore.Health.Missing )
 			Installer.createSave( this )
 		if( outdated || health == SaveStore.Health.Missing )
@@ -346,7 +345,7 @@ class MainActivity : Activity() {
 	/** Reads other saves with [inspect], [ask]s whether to replace the worlds' own, and does it with the servers stopped. */
 	private fun import( inspect: () -> Map<World, SaveStore.Candidate>, ask: Boolean = true ) {
 		busy = true
-		screen( "Reading the save…" )
+		loading( "Reading the save" )
 		// whatever happens, setup's next step: it checks the save there is then
 		val leave = { busy = false; proceed() }
 		thread( name = "import" ) {
@@ -370,7 +369,7 @@ class MainActivity : Activity() {
 	}
 
 	private fun replace( candidates: Map<World, SaveStore.Candidate>, leave: () -> Unit ) {
-		screen( "Stopping servers…" )
+		loading( "Stopping servers" )
 		ServerService.stop( this )
 		thread( name = "replace" ) {
 			val error = runCatching {
@@ -400,7 +399,7 @@ class MainActivity : Activity() {
 
 	private fun switchWorld( world: World ) {
 		busy = true
-		screen( "Saving…" )
+		loading( "Saving" )
 		ServerService.stop( this )
 		thread( name = "world" ) {
 			val error = runCatching {
@@ -535,21 +534,22 @@ class MainActivity : Activity() {
 		val pad = withPad
 		if( GameSession.open( this ) )
 			return NativeGame.start( this )
-		fun waiting( message: String ) {
-			val layout = screen( message )
+		fun waiting() {
+			val layout = loading()
 			if( stay != null )
-				layout.addView( Ui.hint( this, listOf( "B" ), "Characters" ) { stayAtHub() }, LinearLayout.LayoutParams( -2, -2 ) )
+				layout.addView( Ui.hint( this, listOf( "B" ), "Characters" ) { stayAtHub() },
+					LinearLayout.LayoutParams( -2, -2 ).apply { topMargin = Ui.dp( this@MainActivity, 24f ) } )
 		}
 		val gameDir = GameDir.get( this ) ?: return proceed()
 		busy = true
 		// stopped (or stopping) from the notification, or given up on since: Play means start
 		if( !ServerService.status.alive || ServerService.status is ServerStatus.Stopping )
 			ServerService.start( this, gameDir )
-		if( stay != null )
-			waiting( "Continuing your game…" )
+		// with the servers up the game is there at once, and the hub stays for the way back
+		if( stay != null || ServerService.status !== ServerStatus.Running )
+			waiting()
 		thread( name = "play" ) {
 			val deadline = SystemClock.elapsedRealtime() + START_TIMEOUT_MS
-			var shown: ServerStatus? = null
 			var stopped = 0L
 			// by their status, not their ports: another app's servers could be the ones that answer
 			while( ServerService.status !== ServerStatus.Running ) {
@@ -570,14 +570,6 @@ class MainActivity : Activity() {
 						else screen( "The servers did not start. Logs: ${Paths( this ).logs}", "Retry", "Back" to { showHub( charId ) } ) { play( charId ) }
 					}
 					return@thread
-				}
-				if( status !== shown ) {
-					shown = status
-					runOnUiThread { if( stay?.get() != true ) waiting( when( status ) {
-						is ServerStatus.Starting -> "Starting servers (${status.step}/${status.steps})…"
-						is ServerStatus.Restarting -> "${status.name} stopped, starting it again…"
-						else -> "Starting servers…"
-					} ) }
 				}
 				Thread.sleep( 100 )
 			}
@@ -649,7 +641,8 @@ class MainActivity : Activity() {
 	/** Downloads and converts the English text, then restarts the servers so grf-server reads it */
 	private fun installEnglish( selectId: Int ) {
 		busy = true
-		val text = screen( "Installing English text…" ).getChildAt( 0 ) as android.widget.TextView
+		val text = Ui.text( this, 13f, Ui.DIM )
+		loading( "Installing English text" ).addView( text, LinearLayout.LayoutParams( -2, -2 ).apply { topMargin = Ui.dp( this@MainActivity, 16f ) } )
 		thread( name = "english" ) {
 			EnglishText.install( this ).run { status ->
 				runOnUiThread {
@@ -677,7 +670,7 @@ class MainActivity : Activity() {
 
 	private fun removeEnglish( selectId: Int ) {
 		busy = true
-		screen( "Removing English text…" )
+		loading( "Removing English text" )
 		thread( name = "english" ) {
 			EnglishText.remove( EnglishText.Dirs( this ) )
 			runOnUiThread { restartServers( selectId ) }
@@ -688,7 +681,7 @@ class MainActivity : Activity() {
 	private fun restartServers( selectId: Int ) {
 		val gameDir = GameDir.get( this ) ?: return
 		busy = true
-		screen( "Restarting server…" )
+		loading()
 		ServerService.stop( this )
 		thread( name = "restart" ) {
 			val stopped = ServerService.awaitStopped()
@@ -712,7 +705,7 @@ class MainActivity : Activity() {
 	private fun closeGame() {
 		chooseDir = true
 		busy = true
-		screen( "Stopping servers…" )
+		loading( "Stopping servers" )
 		ServerService.stop( this )
 		thread( name = "stop" ) {
 			// as long as it takes: proceed() starts them again
@@ -772,6 +765,12 @@ class MainActivity : Activity() {
 			addView( list )
 		} )
 		list.getChildAt( 1 )?.requestFocus()
+	}
+
+	/** Something is under way and there is nothing to choose: [Ui.loading] */
+	private fun loading( title: String = "Loading" ): LinearLayout {
+		hub = null
+		return Ui.loading( this, title ).also { setContentView( it ) }
 	}
 
 	/** A message, a button doing [action], and [other]'s button under it */
