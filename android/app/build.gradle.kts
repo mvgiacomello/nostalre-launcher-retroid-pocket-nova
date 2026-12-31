@@ -51,6 +51,8 @@ android {
 		getByName( "main" ) {
 			jniLibs.directories.add( stage.resolve( "jniLibs" ).path )
 			assets.directories.add( stage.resolve( "assets" ).path )
+			// the game's Dwarven Forge pictures (forge/), for the app's own screens
+			assets.directories.add( rootProject.file( "../client/lib/renderer/src/theme" ).path )
 		}
 	}
 

@@ -10,8 +10,9 @@ What this fork changes for players and builders, newest first. The original proj
 #### Added
 
 - **Dwarven Forge,** a new look in black iron and embers for the menu, the HUD, the shops, the talks and every other
-  window. The windows that are still the original game's become old paper in an iron frame. Turn it on in the game,
-  *Settings*, *Display*, *Window look*.
+  window, and for the app: your characters, the creation of a new one, the settings and the loading screen. The windows that
+  are still the original game's become old paper in an iron frame. Turn it on in the game, *Settings*, *Display*, *Window
+  look*; the app follows when you come back to it.
 - In that look an item's details are a large window that shows the cards in an item by name, scrolls with the right
   stick and closes with B.
 - **An HD-2D look:** the world as a miniature, sharp around your character and softly blurred nearer and farther, with warmer
@@ -22,6 +23,11 @@ What this fork changes for players and builders, newest first. The original proj
 
 - **One loading screen,** in the look of the menus, from the start of the app through *Play* to every new map, in place of the
   original game's pictures and the app's plain messages.
+
+#### Fixed
+
+- The controller's wheel lies over the skill rows and the "up" buttons, which hid the names of some of its entries.
+- The question before a save is replaced scrolls when it names many characters: *Cancel* could be pushed off the screen.
 
 ## 1.0.0 (2026-12-30)
 

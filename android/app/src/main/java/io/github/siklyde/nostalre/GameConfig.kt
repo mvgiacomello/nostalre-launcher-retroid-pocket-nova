@@ -73,6 +73,17 @@ object GameConfig {
 
 	fun read( context: Context ): JSONObject = runCatching { JSONObject( file( context ).readText() ) }.getOrElse { JSONObject() }
 
+	/**
+	 * Whether the game's windows are in its Dwarven Forge look, which only its frameless HUD has. Null while the file
+	 * cannot be read: the game may be writing it.
+	 */
+	fun forge( context: Context ): Boolean? {
+		if( !file( context ).exists() )
+			return false
+		val config = runCatching { JSONObject( file( context ).readText() ) }.getOrNull() ?: return null
+		return config.optString( "ui_theme" ).equals( "forge", ignoreCase = true ) && config.optString( "hud_layout" ) != "Classic"
+	}
+
 	fun write( config: JSONObject, launch: Launch ) {
 		config.put( "grf_paths", JSONArray( GameDir.archives( launch.gameDir ).map { it.path } ) )
 		config.put( "bgm_path", File( launch.gameDir, "BGM" ).path )
