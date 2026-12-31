@@ -8,6 +8,7 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** ROenglishRE, the English fan translation of kRO: fetched by the player's app at one pinned commit, never shipped */
 object English {
@@ -113,7 +114,7 @@ class EnglishDownload(
 			val jobs = wanted.map { ( path, blob ) ->
 				pool.submit {
 					val file = File( src, path )
-					if( !( file.isFile && English.blobSha( file.readBytes() ) == blob.sha ) ) get( path, blob, file )
+					if( !( file.isFile && English.blobSha( file.readBytes() ) == blob.sha ) ) get( path, blob, file, pool::isShutdown )
 					done( blob.size )
 				}
 			}
@@ -126,6 +127,8 @@ class EnglishDownload(
 			}
 		} finally {
 			pool.shutdownNow()
+			// an open request ends only with its answer or timeout: after a failure, Retry must not find it still writing
+			pool.awaitTermination( Long.MAX_VALUE, TimeUnit.NANOSECONDS )
 		}
 	}
 
@@ -142,10 +145,14 @@ class EnglishDownload(
 		return blobs
 	}
 
-	/** One file, retried after 1, 2 and 4 seconds; written as `.part` and renamed once its contents check out */
-	private fun get( path: String, blob: Blob, file: File ) {
+	/**
+	 * One file, retried after 1, 2 and 4 seconds; written as `.part` and renamed once its contents check out. No request
+	 * starts once [stopped].
+	 */
+	private fun get( path: String, blob: Blob, file: File, stopped: () -> Boolean ) {
 		var wait = 1000L
 		while( true ) {
+			if( stopped() ) throw InterruptedException()
 			val problem = try {
 				val response = http.get( English.rawUrl( path ) )
 				when {

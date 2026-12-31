@@ -9,6 +9,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 
 class EnglishDownloadTest {
@@ -161,6 +162,34 @@ class EnglishDownloadTest {
 		assertFalse( File( src, broken ).exists() )
 		// the good files stay for the next try
 		assertTrue( File( src, "Translation/Renewal/data/msgstringtable.txt" ).exists() )
+	}
+
+	/** The player can press Retry as soon as it fails: a request still open then would write the same files as the new try */
+	@Test fun nothingRunsOnAfterAFailure() {
+		val broken = "Translation/Renewal/data/book/prontera bible01.txt"
+		val slow = "Translation/Renewal/data/texture/À¯ÀúÀÎÅÍÆäÀÌ½º/btn_skill_a.bmp"
+		val open = CountDownLatch( 1 )
+		val answered = AtomicInteger()
+		val http = object : FakeHttp() {
+			override fun body( path: String ): ByteArray {
+				if( path == broken ) open.await()
+				if( path == slow ) {
+					open.countDown()
+					try {
+						Thread.sleep( 10_000 )
+					} catch( e: InterruptedException ) {
+						// told to stop, but a socket's read goes on until its answer
+						Thread.sleep( 300 )
+					}
+					answered.incrementAndGet()
+				}
+				return if( path == broken || path == slow ) "truncat".toByteArray() else super.body( path )
+			}
+		}
+		val message = failure { download( http ).download( tmp.newFolder() ) }
+		assertEquals( "requests over when it fails", 1, answered.get() )
+		assertTrue( message, message.contains( broken ) )
+		assertEquals( "no retry after the failure", 1, http.fetched.count { it == English.rawUrl( slow ) } )
 	}
 
 	@Test fun recoversFromAnHttpErrorAndANetworkError() {
